@@ -23,6 +23,11 @@ dependencies = [
     "scikit-learn>=1.3.0"
 ]
 
+[project.urls]
+Homepage = "https://sponsorshipscout.co.uk/"
+Repository = "https://github.com/godspowerwodi/uk-sponsorship-scraper"
+Funding = "https://ko-fi.com/sponsorshipscout"
+
 [project.scripts]
 sponsorship-scout = "sponsorship_scout.cli:app"
 
