@@ -352,9 +352,9 @@ if st.session_state.search_done:
     broader_matches = st.session_state.get('broader_matches', [])
     
     kofi_banner_html = (
-        "<div style='background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: #475569; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;'>"
-        "<span>💡 <b>Sponsorship job-seekers spend an average of £150+</b> on paywalled directories and subscriptions to find sponsored roles. <b>Sponsorship Scout is 100% free & open-source</b>—if this helps your UK job hunt, consider buying us a coffee to keep this platform free to use forever.</span>"
-        "<a href='https://ko-fi.com/sponsorshipscout' target='_blank' style='background-color: #4f46e5; color: white; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;'>☕ Support on Ko-fi</a>"
+        "<div style='background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 16px; margin-bottom: 12px; font-size: 13px; color: #475569; display: flex; align-items: center; justify-content: space-between; gap: 16px;'>"
+        "<div style='flex: 1;'>💡 <b>Sponsorship job-seekers spend an average of £150+</b> on paywalled directories and subscriptions to find sponsored roles. <b>Sponsorship Scout is 100% free & open-source</b>—if this helps your UK job hunt, consider buying us a coffee to keep this platform free to use forever.</div>"
+        "<div style='flex-shrink: 0;'><a href='https://ko-fi.com/sponsorshipscout' target='_blank' style='display: inline-block; background-color: #4f46e5; color: white; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;'>☕ Support on Ko-fi</a></div>"
         "</div>"
     )
 
@@ -410,16 +410,16 @@ if st.session_state.search_done:
 
 st.markdown(
     """
-    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 18px; border-radius: 12px; margin-top: 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-        <div style="text-align: left; max-width: 650px;">
+    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 18px; border-radius: 12px; margin-top: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+        <div style="text-align: left; flex: 1;">
             <div style="color: #1e293b; font-size: 14px; font-weight: 600; margin-bottom: 3px;">☕ Keep Sponsorship Scout Free</div>
             <div style="color: #64748b; font-size: 12px; line-height: 1.5;">
                 We maintain a refreshing database of 20,000+ UK sponsored jobs completely free. Support our server costs on <b>Ko-fi</b> to keep this platform free to use forever. Also, check out <b>TinyToolz</b> for AI ATS CV Optimization and useful web micro-tools.
             </div>
         </div>
-        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-            <a href="https://ko-fi.com/sponsorshipscout" target="_blank" style="display: inline-block; background-color: #4f46e5; color: white; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;">☕ Support on Ko-fi</a>
-            <a href="https://tinytoolzhub.org/?utm_source=sponsorship_scouter" target="_blank" style="display: inline-block; background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px;">🧰 TinyToolz</a>
+        <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
+            <a href="https://ko-fi.com/sponsorshipscout" target="_blank" style="display: inline-block; background-color: #4f46e5; color: white; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;">☕ Support on Ko-fi</a>
+            <a href="https://tinytoolzhub.org/?utm_source=sponsorship_scouter" target="_blank" style="display: inline-block; background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;">🧰 TinyToolz</a>
         </div>
     </div>
     <div style="height: 65px;"></div>
