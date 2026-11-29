@@ -1,4 +1,4 @@
-﻿<h1 align="center">
+<h1 align="center">
   🚀 Sponsorship Scout
 </h1>
 
@@ -8,6 +8,12 @@
 
 <p align="center">
   <a href="https://sponsorshipscout.co.uk/"><strong>🔥 Try the Live Public App Here! 🔥</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://ko-fi.com/sponsorshipscout" target="_blank">
+    <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support on Ko-fi" />
+  </a>
 </p>
 
 ![Sponsorship Scout Dashboard](docs/screenshot.png)
