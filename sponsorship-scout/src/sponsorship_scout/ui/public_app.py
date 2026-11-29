@@ -364,6 +364,14 @@ if st.session_state.search_done:
             with col2:
                 st.metric("Unique Companies", df_exact['company'].nunique())
             
+            st.markdown(
+                "<div style='background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 14px; margin-bottom: 12px; font-size: 13px; color: #475569; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;'>"
+                "<span>☕ <b>Sponsorship Scout is 100% free & open-source.</b> Server and database costs are paid out of pocket—if this helps your UK job hunt, consider buying us a coffee!</span>"
+                "<a href='https://ko-fi.com/sponsorshipscout' target='_blank' style='background-color: #FF5E5B; color: white; padding: 5px 14px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 12px; white-space: nowrap;'>☕ Support on Ko-fi</a>"
+                "</div>",
+                unsafe_allow_html=True
+            )
+            
             if 'ATS Status' in df_exact.columns and (df_exact['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
                 st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link in the table below to have our AI automatically rewrite your CV for that specific role.**")
             
@@ -399,13 +407,17 @@ if st.session_state.search_done:
 
 st.markdown(
     """
-    <div style="background-color: #f5f5f7; padding: 40px 20px; border-radius: 16px; margin-top: 40px; text-align: center;">
-        <p style="margin-bottom: 8px; color: #86868b; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em;">See other toolz built by me</p>
-        <h3 style="margin-bottom: 16px; color: #1d1d1f; font-size: 28px; font-weight: 600; letter-spacing: -0.01em;">AI shortcuts for your career and the modern web.</h3>
-        <p style="margin-bottom: 24px; color: #515154; font-size: 17px; line-height: 1.5; max-width: 500px; margin-left: auto; margin-right: auto;">
-            Meet <b>TinyToolz</b>. A constantly expanding ecosystem of AI-powered micro-tools designed to remove digital friction from your day. From reverse-engineering ATS algorithms to instantly generate job-winning CVs, to bypassing news paywalls and transforming web tables into spreadsheets—we build cheat codes for modern professionals.
-        </p>
-        <a href="https://tinytoolzhub.org/?utm_source=sponsorship_scouter" target="_blank" style="display: inline-block; background-color: #4f46e5; color: white; padding: 12px 24px; border-radius: 980px; text-decoration: none; font-weight: 400; font-size: 16px; transition: all 0.3s ease;">Explore TinyToolz</a>
+    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 18px; border-radius: 12px; margin-top: 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+        <div style="text-align: left; max-width: 600px;">
+            <div style="color: #1e293b; font-size: 14px; font-weight: 600; margin-bottom: 2px;">❤️ Keep Sponsorship Scout Free & Explore Our Other Tools</div>
+            <div style="color: #64748b; font-size: 12px; line-height: 1.4;">
+                We maintain this database of 20,000+ UK sponsored jobs completely free. Support our server costs on <b>Ko-fi</b>, or check out <b>TinyToolz</b> for AI ATS CV optimization and web micro-tools.
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <a href="https://ko-fi.com/sponsorshipscout" target="_blank" style="display: inline-block; background-color: #FF5E5B; color: white; padding: 7px 14px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 12px;">☕ Buy us a Coffee</a>
+            <a href="https://tinytoolzhub.org/?utm_source=sponsorship_scouter" target="_blank" style="display: inline-block; background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 7px 14px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 12px;">🧰 TinyToolz</a>
+        </div>
     </div>
     <div style="height: 65px;"></div>
     """,
