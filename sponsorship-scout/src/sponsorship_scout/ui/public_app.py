@@ -307,8 +307,8 @@ if st.session_state.is_searching:
                                 job['ATS Status'] = "⚠️ Low Score (Fails ATS)"
                             if score < 95:
                                 import urllib.parse
-                                encoded_url = urllib.parse.quote_plus(job.get('url') or '')
-                                job['Boost ATS Score'] = f"https://tinytoolzhub.org/ats-matcher?utm_source=sponsorship_scout_table&cv_id={cv_uuid}&job_url={encoded_url}"
+                                encoded_job_id = urllib.parse.quote_plus(str(job.get('id') or ''))
+                                job['Boost ATS Score'] = f"https://sponsorshipscout.co.uk/ats-optimizer/?cv_id={cv_uuid}&job_id={encoded_job_id}"
                             else:
                                 job['Boost ATS Score'] = None
                         
