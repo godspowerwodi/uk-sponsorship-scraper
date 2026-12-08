@@ -48,6 +48,44 @@ h1, h2, h3 {
 div[data-testid="stMetricValue"] {
     color: #2563EB;
 }
+.scout-banner {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.scout-banner-text {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+.scout-banner-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+}
+@media (max-width: 640px) {
+    .scout-banner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px 14px;
+    }
+    .scout-banner-actions {
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+    .scout-banner-actions a {
+        flex: 1 1 auto;
+        text-align: center;
+    }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -236,7 +274,10 @@ if st.session_state.is_searching:
                         matches_salary = job['Salary Check'] in ['🟢 Green', '🟠 Amber']
                 
                     if matches_salary:
+                        import urllib.parse
                         job['routes'] = job.get('visa_routes', 'Unknown')
+                        encoded_track_id = urllib.parse.quote_plus(str(job.get('id') or ''))
+                        job['Track Job'] = f"https://sponsorshipscout.co.uk/tracker/?add_job_id={encoded_track_id}" if encoded_track_id else None
                         new_jobs.append(job)
         
             if new_jobs:
@@ -307,8 +348,8 @@ if st.session_state.is_searching:
                                 job['ATS Status'] = "⚠️ Low Score (Fails ATS)"
                             if score < 95:
                                 import urllib.parse
-                                encoded_url = urllib.parse.quote_plus(job.get('url') or '')
-                                job['Boost ATS Score'] = f"https://tinytoolzhub.org/ats-matcher?utm_source=sponsorship_scout_table&cv_id={cv_uuid}&job_url={encoded_url}"
+                                encoded_job_id = urllib.parse.quote_plus(str(job.get('id') or ''))
+                                job['Boost ATS Score'] = f"https://sponsorshipscout.co.uk/ats-optimizer/?cv_id={cv_uuid}&job_id={encoded_job_id}"
                             else:
                                 job['Boost ATS Score'] = None
                         
@@ -352,17 +393,26 @@ if st.session_state.search_done:
     broader_matches = st.session_state.get('broader_matches', [])
     
     kofi_banner_html = (
-        "<div style='background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 16px; margin-bottom: 12px; font-size: 13px; color: #475569; display: flex; align-items: center; justify-content: space-between; gap: 16px;'>"
-        "<div style='flex: 1;'>💡 <b>Sponsorship job-seekers spend an average of £150+</b> on paywalled directories and subscriptions to find sponsored roles. <b>Sponsorship Scout is 100% free & open-source</b>—if this helps your UK job hunt, consider buying us a coffee to keep this platform free to use forever.</div>"
-        "<div style='flex-shrink: 0;'><a href='https://ko-fi.com/sponsorshipscout' target='_blank' style='display: inline-block; background-color: #4f46e5; color: white; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;'>☕ Support on Ko-fi</a></div>"
+        "<div class='scout-banner' style='margin-bottom: 12px; font-size: 13px; color: #475569;'>"
+        "<div class='scout-banner-text'>💡 <b>UK sponsorship job-seekers spend £150+</b> on paywalled directories. Our <b>Job Search &amp; Application Tracker are 100% free forever</b>—support our server costs on Ko-fi, or try our <b>AI CV ATS Optimizer</b> (30 free tokens) to boost your interview chances.</div>"
+        "<div class='scout-banner-actions'>"
+        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' style='display: inline-block; background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;'>🎯 Optimize CV</a>"
+        "<a href='https://ko-fi.com/sponsorshipscout' target='_blank' style='display: inline-block; background-color: #4f46e5; color: white; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;'>☕ Support on Ko-fi</a>"
+        "</div>"
         "</div>"
     )
+
+    table_col_config = {
+        "url": st.column_config.LinkColumn("Apply Link"),
+        "Track Job": st.column_config.LinkColumn("Track Job", display_text="📌 Save"),
+        "Boost ATS Score": st.column_config.LinkColumn("Boost ATS Score", display_text="⚠️ Optimize CV")
+    }
 
     if exact_matches or broader_matches:
         if exact_matches:
             st.success(f"Found {len(exact_matches)} exact matches!")
             df_exact = pd.DataFrame(exact_matches)
-            cols = ['company', 'title', 'location', 'url', 'salary', 'Salary Check', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
+            cols = ['company', 'title', 'location', 'url', 'Track Job', 'salary', 'Salary Check', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
             df_exact = df_exact[[c for c in cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
         
             col1, col2 = st.columns(2)
@@ -376,7 +426,7 @@ if st.session_state.search_done:
             if 'ATS Status' in df_exact.columns and (df_exact['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
                 st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link in the table below to have our AI automatically rewrite your CV for that specific role.**")
             
-            st.dataframe(df_exact, use_container_width=True, column_config={"url": st.column_config.LinkColumn("Apply Link"), "Boost ATS Score": st.column_config.LinkColumn("Boost ATS Score", display_text="⚠️ Optimize CV")}, hide_index=True)
+            st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
         else:
             st.warning("We couldn't find an exact match for your search, but here are other roles like it:")
         
@@ -384,7 +434,7 @@ if st.session_state.search_done:
             if exact_matches:
                 st.info(f"Found {len(broader_matches)} broader matches similar to your search:")
             df_broad = pd.DataFrame(broader_matches)
-            cols = ['company', 'title', 'location', 'url', 'salary', 'Salary Check', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
+            cols = ['company', 'title', 'location', 'url', 'Track Job', 'salary', 'Salary Check', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
             df_broad = df_broad[[c for c in cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
         
             st.markdown(kofi_banner_html, unsafe_allow_html=True)
@@ -392,7 +442,7 @@ if st.session_state.search_done:
             if 'ATS Status' in df_broad.columns and (df_broad['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
                 st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link in the table below to have our AI automatically rewrite your CV for that specific role.**")
             
-            st.dataframe(df_broad, use_container_width=True, column_config={"url": st.column_config.LinkColumn("Apply Link"), "Boost ATS Score": st.column_config.LinkColumn("Boost ATS Score", display_text="⚠️ Optimize CV")}, hide_index=True)
+            st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
     else:
         st.warning("No sponsored jobs found matching your criteria.")
 
@@ -410,16 +460,17 @@ if st.session_state.search_done:
 
 st.markdown(
     """
-    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 18px; border-radius: 12px; margin-top: 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
-        <div style="text-align: left; flex: 1;">
-            <div style="color: #1e293b; font-size: 14px; font-weight: 600; margin-bottom: 3px;">☕ Keep Sponsorship Scout Free</div>
+    <div class="scout-banner" style="padding: 14px 18px; border-radius: 12px; margin-top: 28px;">
+        <div class="scout-banner-text">
+            <div style="color: #1e293b; font-size: 14px; font-weight: 600; margin-bottom: 3px;">☕ Keep Sponsorship Scout Job Search Free Forever</div>
             <div style="color: #64748b; font-size: 12px; line-height: 1.5;">
-                We maintain a refreshing database of 20,000+ UK sponsored jobs completely free. Support our server costs on <b>Ko-fi</b> to keep this platform free to use forever. Also, check out <b>TinyToolz</b> for AI ATS CV Optimization and useful web micro-tools.
+                We maintain a refreshing database of 20,000+ UK sponsored jobs and a free <b>Job Tracker</b> completely free. Support our server costs on <b>Ko-fi</b>, tailor your resume with our <b>AI CV ATS Optimizer</b>, or check out <b>TinyToolz</b> for useful web micro-tools.
             </div>
         </div>
-        <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
-            <a href="https://ko-fi.com/sponsorshipscout" target="_blank" style="display: inline-block; background-color: #4f46e5; color: white; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;">☕ Support on Ko-fi</a>
-            <a href="https://tinytoolzhub.org/?utm_source=sponsorship_scouter" target="_blank" style="display: inline-block; background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;">🧰 TinyToolz</a>
+        <div class="scout-banner-actions">
+            <a href="https://sponsorshipscout.co.uk/tracker/" target="_blank" style="display: inline-block; background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;">📋 Job Tracker</a>
+            <a href="https://ko-fi.com/sponsorshipscout" target="_blank" style="display: inline-block; background-color: #4f46e5; color: white; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;">☕ Support on Ko-fi</a>
+            <a href="https://tinytoolzhub.org/?utm_source=sponsorship_scouter" target="_blank" style="display: inline-block; background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;">🧰 TinyToolz</a>
         </div>
     </div>
     <div style="height: 65px;"></div>
