@@ -58,8 +58,8 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
         link_sem = asyncio.Semaphore(100)
         async def check_link(job, session):
             url = job.get('url')
-            if not url or "jobs.nhs.uk" in url:
-                return job # NHS blocks head requests
+            if not url or "jobs.nhs.uk" in url or "jobs.ac.uk" in url:
+                return job # NHS and jobs.ac.uk were just fetched live directly
             try:
                 async with link_sem:
                     async with session.head(url, timeout=10, ssl=False, allow_redirects=True) as resp:

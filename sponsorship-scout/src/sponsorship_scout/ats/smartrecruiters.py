@@ -1,16 +1,77 @@
+import asyncio
 import aiohttp
 from typing import List, Tuple, Dict
+from bs4 import BeautifulSoup
+from .salary_utils import extract_gbp_salary, clean_whitespace
 
 async def fetch_smartrecruiters(session: aiohttp.ClientSession, company: str) -> Tuple[str, List[Dict]]:
+    jobs: List[Dict] = []
+    limit = 100
+    max_pages = 5  # Up to 500 UK jobs per company
     try:
-        async with session.get(f"https://api.smartrecruiters.com/v1/companies/{company}/postings", timeout=15, ssl=False) as resp:
-            if resp.status == 200:
+        for page in range(max_pages):
+            offset = page * limit
+            url = f"https://api.smartrecruiters.com/v1/companies/{company}/postings?country=gb&limit={limit}&offset={offset}"
+            async with session.get(url, timeout=15, ssl=False) as resp:
+                if resp.status != 200:
+                    break
                 data = await resp.json()
-                jobs = []
-                for j in data.get('content', []):
-                    loc_name = j.get('location', {}).get('city') or ''
-                    url = f"https://jobs.smartrecruiters.com/{company}/{j.get('id') or ''}"
-                    jobs.append({'title': j.get('name') or '', 'location': loc_name, 'url': url, 'salary': ''})
-                return company, jobs
-    except: pass
+                content = data.get('content', [])
+                if not content:
+                    break
+                for j in content:
+                    loc = j.get('location') or {}
+                    city = clean_whitespace(loc.get('city') or '')
+                    is_remote = bool(loc.get('remote'))
+                    if city:
+                        loc_name = f"{city}, UK (Remote)" if is_remote else f"{city}, UK"
+                    else:
+                        loc_name = "Remote, UK" if is_remote else "United Kingdom"
+                    posting_id = j.get('id') or ''
+                    jobs.append({
+                        'title': clean_whitespace(j.get('name') or ''),
+                        'location': loc_name,
+                        'url': f"https://jobs.smartrecruiters.com/{company}/{posting_id}" if posting_id else '',
+                        'salary': '',
+                        'description': '',
+                        '_ref': j.get('ref') or ''
+                    })
+                total_found = int(data.get('totalFound') or 0)
+                if offset + len(content) >= total_found or len(content) < limit:
+                    break
+
+        if not jobs:
+            return company, []
+
+        # Fetch full JD text & parse GBP salary for up to 120 UK postings per company
+        sem = asyncio.Semaphore(5)
+        async def fetch_detail(job: Dict):
+            ref = job.pop('_ref', '')
+            if not ref:
+                return
+            async with sem:
+                try:
+                    async with session.get(ref, timeout=10, ssl=False) as r:
+                        if r.status == 200:
+                            detail = await r.json()
+                            sections = detail.get('jobAd', {}).get('sections', {})
+                            parts = []
+                            for key in ('jobDescription', 'qualifications', 'additionalInformation', 'companyDescription'):
+                                sec = sections.get(key)
+                                if isinstance(sec, dict) and sec.get('text'):
+                                    parts.append(BeautifulSoup(sec['text'], 'html.parser').get_text(separator=' ', strip=True))
+                            full_desc = ' '.join(parts).strip()
+                            if full_desc:
+                                job['description'] = full_desc
+                                job['salary'] = extract_gbp_salary(full_desc)
+                except Exception:
+                    pass
+
+        await asyncio.gather(*(fetch_detail(j) for j in jobs[:120]))
+        for j in jobs[120:]:
+            j.pop('_ref', None)
+
+        return company, jobs
+    except Exception:
+        pass
     return company, []
