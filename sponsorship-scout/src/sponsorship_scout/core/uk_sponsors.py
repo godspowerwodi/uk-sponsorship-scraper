@@ -49,6 +49,16 @@ def fetch_sponsors_and_generate_tenants(industry_keywords: Set[str]) -> Tuple[Di
                     if len(clean_name) > 3:
                         tenant_ids.add(clean_name)
                         
+        # Ensure high-demand UK licensed sponsors whose Home Office legal name differs from
+        # their ATS board slug (e.g. "Monzo Bank Limited" -> "monzo", "Roofoods Ltd" -> "deliveroo")
+        # are always included in the ATS scan.
+        priority_tenants = {
+            "monzo", "stripe", "deliveroo", "cloudflare", "oaknorth",
+            "wise", "palantir", "revolut", "starlingbank", "checkout"
+        }
+        if not industry_keywords:
+            tenant_ids.update(priority_tenants)
+
         print(f"Loaded {len(sponsors)} licensed sponsors.")
         print(f"Generated {len(tenant_ids)} potential ATS tenant IDs from target industries.")
         return sponsors, tenant_ids
@@ -63,7 +73,14 @@ CUSTOM_COMPANY_MAPPING = {
     "google": "google uk",
     "monzo": "monzo bank",
     "revolut": "revolut ltd",
-    "amazon": "amazon uk services"
+    "amazon": "amazon uk services",
+    "stripe": "stripe payments uk",
+    "deliveroo": "roofoods ltd",
+    "cloudflare": "cloudflare ltd",
+    "oaknorth": "oaknorth bank",
+    "palantir": "palantir technologies uk",
+    "starlingbank": "starling bank",
+    "checkout": "checkout ltd"
 }
 
 def is_sponsored(company_name: str, sponsors_dict: Dict[str, Set[str]]) -> Tuple[bool, List[str]]:
