@@ -139,20 +139,27 @@ with st.expander("ℹ️ How to use this search", expanded=True):
     st.markdown("""
     **Welcome! Here's how to fill out the search fields:**
     
-    * **Job Title Keywords:** Enter comma-separated keywords for the roles you want (e.g., `Data Engineer, Software Developer, Python, Machine Learning Engineer, Carer, Doctor, Nurse`). The search is flexible and will find similar titles.
+    * **Job Title Keywords:** Enter comma-separated keywords for the roles you want (e.g., `Data Engineer, Software Developer, Python, Machine Learning Engineer, Carer, Doctor, Nurse`). Leave blank when searching by Company to view all roles at that sponsor.
+    * **Company (Optional):** Filter by one or more licensed UK sponsors (e.g., `Monzo`, `Wise`, `NHS`, `Palantir`).
     * **Location:** Enter your target cities or regions, separated by commas (e.g., `London, Manchester, Bristol`). You can also just enter `UK` for nationwide searches.
     """)
 
-col1, col2, col3, col4 = st.columns(4)
-with col1:
-    default_title = st.query_params.get("search", "Data Engineer")
-    job_title = st.text_input("Job Title Keywords", default_title, help="Comma-separated keywords for job titles.")
-with col2:
-    default_loc = st.query_params.get("location", "London")
-    location = st.text_input("Location", default_loc, help="Comma-separated locations.")
-with col3:
+default_company = st.query_params.get("company", "")
+default_title = st.query_params.get("search", "" if default_company else "Data Engineer")
+default_loc = st.query_params.get("location", "UK" if default_company else "London")
+
+row1_col1, row1_col2, row1_col3 = st.columns([2, 1.5, 1.5])
+with row1_col1:
+    job_title = st.text_input("Job Title Keywords", default_title, help="Comma-separated keywords for job titles. Leave blank to show all roles for a specific company.")
+with row1_col2:
+    company_filter = st.text_input("Company (Optional)", default_company, help="Comma-separated sponsor names (e.g. Monzo, Wise, NHS, Palantir).")
+with row1_col3:
+    location = st.text_input("Location", default_loc, help="Comma-separated locations (or UK for nationwide).")
+
+row2_col1, row2_col2 = st.columns(2)
+with row2_col1:
     role_level = st.selectbox("Role Level", ["Any", "Junior / Entry", "Mid Level", "Senior / Lead", "Director / Exec"])
-with col4:
+with row2_col2:
     salary_threshold = st.selectbox("Salary Threshold", ["Any", "Meets Threshold or Unknown", "Strictly Meets Threshold"])
 
 cv_text = st.text_area("Paste your CV (Optional for ATS Match)", help="Paste your CV text to get a match score against full job descriptions.", max_chars=50000)
@@ -181,6 +188,103 @@ with btn_col2:
     st.button("🚀 Find Sponsored Jobs", type="primary", use_container_width=True, disabled=st.session_state.is_searching, on_click=trigger_search)
 st.divider()
 
+def _matches_company(company_lower: str, company_terms: list) -> bool:
+    if not company_terms:
+        return True
+    for term in company_terms:
+        if len(term) <= 4:
+            # Strict word-boundary match for short company names (e.g. arm, ey, meta, wise, gsk, nhs)
+            if re.search(r'\b' + re.escape(term) + r'\b', company_lower):
+                return True
+        else:
+            if term in company_lower:
+                return True
+    return False
+
+def _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_threshold):
+    broad_uk_terms = {"uk", "gb", "united kingdom"}
+    user_searched_broad_loc = any(l in broad_uk_terms for l in locs) if locs else False
+    uk_terms = set()
+    if user_searched_broad_loc:
+        uk_terms = {"uk", "united kingdom", "gb", "england", "scotland", "wales", "northern ireland", "london", "manchester", "birmingham", "leeds", "glasgow", "liverpool", "newcastle", "sheffield", "belfast", "bristol", "edinburgh", "cardiff", "cambridge", "oxford", "reading", "derby", "southampton", "stevenage", "bournemouth", "farnborough"}
+
+    matched = []
+    for job in all_jobs:
+        title_lower = str(job.get('title') or '').lower()
+        loc_lower = str(job.get('location') or '').lower()
+        company = str(job.get('company') or '')
+        company_lower = company.lower()
+
+        if company_terms and not _matches_company(company_lower, company_terms):
+            continue
+
+        matches_title = True
+        if titles:
+            from rapidfuzz import fuzz
+            matches_title = False
+            for term in titles:
+                if len(term) <= 3:
+                    # Require strict word boundary for short acronyms like "AI", "HR", "UX" to prevent "Trainee" matching "ai"
+                    if re.search(r'\b' + re.escape(term) + r'\b', title_lower):
+                        matches_title = True
+                        break
+                else:
+                    if fuzz.partial_ratio(term, title_lower) > 75 or fuzz.token_set_ratio(term, title_lower) > 75:
+                        matches_title = True
+                        break
+
+        matches_loc = True
+        if locs:
+            url_lower = (job.get('url') or '').lower()
+            is_nhs = "jobs.nhs.uk" in url_lower or "nhs" in company_lower
+
+            if is_nhs and user_searched_broad_loc:
+                matches_loc = True
+            else:
+                if user_searched_broad_loc:
+                    matches_loc = any(re.search(r'\b' + re.escape(uk_term) + r'\b', loc_lower) for uk_term in uk_terms)
+                else:
+                    def _check_loc(user_loc, job_loc):
+                        if re.search(r'\b' + re.escape(user_loc) + r'\b', job_loc):
+                            if user_loc == 'york' and 'new york' in job_loc:
+                                return False
+                            return True
+                        return False
+                    matches_loc = any(_check_loc(l, loc_lower) for l in locs)
+
+        matches_level = True
+        if role_level != "Any":
+            level_keywords_junior = ["junior", "jr", "entry", "graduate", "trainee", "intern"]
+            level_keywords_senior = ["senior", "sr", "lead", "principal", "head", "staff", "manager"]
+            level_keywords_director = ["director", "vp", "chief"]
+            if role_level == "Junior / Entry":
+                matches_level = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in level_keywords_junior)
+            elif role_level == "Senior / Lead":
+                matches_level = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in level_keywords_senior)
+            elif role_level == "Director / Exec":
+                matches_level = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in level_keywords_director)
+            elif role_level == "Mid Level":
+                matches_level = not any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in (level_keywords_junior + level_keywords_senior + level_keywords_director))
+
+        if matches_title and matches_loc and matches_level:
+            salary = job.get('salary', '')
+            job_copy = dict(job)
+            job_copy['Salary Check'] = parse_salary_and_check(salary)
+
+            matches_salary = True
+            if salary_threshold == "Strictly Meets Threshold":
+                matches_salary = job_copy['Salary Check'] == '🟢 Green'
+            elif salary_threshold == "Meets Threshold or Unknown":
+                matches_salary = job_copy['Salary Check'] in ['🟢 Green', '🟠 Amber']
+
+            if matches_salary:
+                import urllib.parse
+                job_copy['routes'] = job_copy.get('visa_routes', 'Unknown')
+                encoded_track_id = urllib.parse.quote_plus(str(job_copy.get('id') or ''))
+                job_copy['Track Job'] = f"https://sponsorshipscout.co.uk/tracker/?add_job_id={encoded_track_id}" if encoded_track_id else None
+                matched.append(job_copy)
+    return matched
+
 if st.session_state.is_searching:
     with st.spinner("🚀 Searching database and analyzing CV..."):
         if 0 < len(cv_text.strip()) < 300:
@@ -189,6 +293,7 @@ if st.session_state.is_searching:
         
         titles = [t.strip().lower() for t in job_title.split(",") if t.strip()]
         locs = [l.strip().lower() for l in location.split(",") if l.strip()]
+        company_terms = [c.strip().lower() for c in company_filter.split(",") if c.strip()]
     
         all_jobs = fetch_all_jobs_from_db()
         if not all_jobs:
@@ -200,85 +305,22 @@ if st.session_state.is_searching:
             st.session_state.search_messages.append(("info", f"Loaded **{len(all_jobs)}** sponsored jobs from the database."))
 
         if all_jobs:
-            broad_uk_terms = {"uk", "gb", "united kingdom"}
-            user_searched_broad_loc = any(l in broad_uk_terms for l in locs) if locs else False
-            uk_terms = set()
-            if user_searched_broad_loc:
-                uk_terms = {"uk", "united kingdom", "gb", "england", "scotland", "wales", "northern ireland", "london", "manchester", "birmingham", "leeds", "glasgow", "liverpool", "newcastle", "sheffield", "belfast", "bristol", "edinburgh", "cardiff"}
-            
-            new_jobs = []
-            for job in all_jobs:
-                title_lower = str(job.get('title') or '').lower()
-                loc_lower = str(job.get('location') or '').lower()
-                company = str(job.get('company') or '')
-            
-                matches_title = True
-                if titles:
-                    from rapidfuzz import fuzz
-                    matches_title = False
-                    for term in titles:
-                        if len(term) <= 3:
-                            # Require strict word boundary for short acronyms like "AI", "HR", "UX" to prevent "Trainee" matching "ai"
-                            if re.search(r'\b' + re.escape(term) + r'\b', title_lower):
-                                matches_title = True
-                                break
-                        else:
-                            if fuzz.partial_ratio(term, title_lower) > 75 or fuzz.token_set_ratio(term, title_lower) > 75:
-                                matches_title = True
-                                break
-                
-                matches_loc = True
-                if locs:
-                    is_nhs = False
-                    url_lower = (job.get('url') or '').lower()
-                    company_lower = company.lower()
-                    if "jobs.nhs.uk" in url_lower or "nhs" in company_lower:
-                        is_nhs = True
-                
-                    if is_nhs and user_searched_broad_loc:
-                        matches_loc = True
-                    else:
-                        if user_searched_broad_loc:
-                            matches_loc = any(re.search(r'\b' + re.escape(uk_term) + r'\b', loc_lower) for uk_term in uk_terms)
-                        else:
-                            def _check_loc(user_loc, job_loc):
-                                if re.search(r'\b' + re.escape(user_loc) + r'\b', job_loc):
-                                    if user_loc == 'york' and 'new york' in job_loc:
-                                        return False
-                                    return True
-                                return False
-                            matches_loc = any(_check_loc(l, loc_lower) for l in locs)
-            
-                matches_level = True
-                if role_level != "Any":
-                    level_keywords_junior = ["junior", "jr", "entry", "graduate", "trainee", "intern"]
-                    level_keywords_senior = ["senior", "sr", "lead", "principal", "head", "staff", "manager"]
-                    level_keywords_director = ["director", "vp", "chief"]
-                    if role_level == "Junior / Entry":
-                        matches_level = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in level_keywords_junior)
-                    elif role_level == "Senior / Lead":
-                        matches_level = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in level_keywords_senior)
-                    elif role_level == "Director / Exec":
-                        matches_level = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in level_keywords_director)
-                    elif role_level == "Mid Level":
-                        matches_level = not any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in (level_keywords_junior + level_keywords_senior + level_keywords_director))
+            new_jobs = _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_threshold)
 
-                if matches_title and matches_loc and matches_level:
-                    salary = job.get('salary', '')
-                    job['Salary Check'] = parse_salary_and_check(salary)
-                
-                    matches_salary = True
-                    if salary_threshold == "Strictly Meets Threshold":
-                        matches_salary = job['Salary Check'] == '🟢 Green'
-                    elif salary_threshold == "Meets Threshold or Unknown":
-                        matches_salary = job['Salary Check'] in ['🟢 Green', '🟠 Amber']
-                
-                    if matches_salary:
-                        import urllib.parse
-                        job['routes'] = job.get('visa_routes', 'Unknown')
-                        encoded_track_id = urllib.parse.quote_plus(str(job.get('id') or ''))
-                        job['Track Job'] = f"https://sponsorshipscout.co.uk/tracker/?add_job_id={encoded_track_id}" if encoded_track_id else None
-                        new_jobs.append(job)
+            # If a sponsor hub filtered by company has 0 openings in the current public ATS snapshot,
+            # fall back transparently to similar roles across verified UK licensed sponsors so the user never hits a dead end.
+            if company_terms and not new_jobs:
+                fallback_raw = st.query_params.get("fallback_search", "")
+                fallback_titles = titles or [t.strip().lower() for t in fallback_raw.split(",") if t.strip()]
+                if fallback_titles:
+                    fallback_jobs = _filter_jobs(all_jobs, fallback_titles, locs, [], role_level, salary_threshold)
+                    if fallback_jobs:
+                        st.session_state.search_messages.append((
+                            "warning",
+                            f"ℹ️ No live openings directly from **{company_filter}** were detected in today's public ATS snapshot (some employers post exclusively on private portals or update on our next daily scan). Showing **{len(fallback_jobs)} verified UK licensed sponsor openings** for similar roles below — or clear the Company filter to browse all jobs."
+                        ))
+                        titles = fallback_titles
+                        new_jobs = fallback_jobs
         
             if new_jobs:
                 if cv_text.strip():
