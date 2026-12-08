@@ -44,17 +44,42 @@ def fetch_sponsors_and_generate_tenants(industry_keywords: Set[str]) -> Tuple[Di
                     sponsors[raw_name].add(visa_route)
                 
                 if not industry_keywords or any(kw in raw_name for kw in industry_keywords):
-                    clean_name = raw_name.replace(" ltd", "").replace(" limited", "").replace(" uk", "")
+                    clean_name = (
+                        raw_name.replace(" (uk)", "")
+                        .replace(" ltd", "")
+                        .replace(" limited", "")
+                        .replace(" plc", "")
+                        .replace(" llp", "")
+                        .replace(" uk", "")
+                    )
                     clean_name = re.sub(r'[^a-z0-9]', '', clean_name)
                     if len(clean_name) > 3:
                         tenant_ids.add(clean_name)
                         
-        # Ensure high-demand UK licensed sponsors whose Home Office legal name differs from
-        # their ATS board slug (e.g. "Monzo Bank Limited" -> "monzo", "Roofoods Ltd" -> "deliveroo")
-        # are always included in the ATS scan.
+        # Ensure verified high-demand UK licensed sponsors whose Home Office legal name differs
+        # from their ATS board slug (e.g. "Monzo Bank Limited" -> "monzo", "Roofoods Ltd" -> "deliveroo")
+        # are always included in the ATS scan. Every returned job is still strictly verified
+        # against the live UK Home Office Register via is_sponsored().
         priority_tenants = {
-            "monzo", "stripe", "deliveroo", "cloudflare", "oaknorth",
-            "wise", "palantir", "revolut", "starlingbank", "checkout"
+            # UK FinTech, Digital Banks & Payments
+            "monzo", "stripe", "wise", "revolut", "starlingbank", "checkout", "checkoutcom",
+            "oaknorth", "tide", "lendable", "airwallex", "adyen", "sumup", "mollie",
+            "plaid", "coinbase", "binance", "brex", "payoneer", "gocardless", "zopa",
+            "truelayer", "curve", "cleo", "marshmallow", "moneybox", "pleo", "klarna",
+            # UK & London AI, Frontier Tech & Biotech
+            "openai", "anthropic", "wayve", "elevenlabs", "cohere", "isomorphiclabs",
+            "scaleai", "deepmind", "synthesia", "quantexa", "darktrace", "benevolentai",
+            "oxfordnanopore", "healx",
+            # Cloud, Data, Cyber & Enterprise SaaS with UK Hubs
+            "cloudflare", "palantir", "databricks", "snowflake", "datadog", "okta",
+            "gitlab", "figma", "notion", "vercel", "samsara", "intercom", "asana",
+            "twilio", "snyk", "grafana", "hashicorp", "atlassian", "canva", "hubspot",
+            "crowdstrike", "wiz", "zendesk", "miro",
+            # Consumer Tech, Retail, Travel & Quant with UK Hubs
+            "deliveroo", "trainline", "asos", "farfetch", "gousto", "skyscanner",
+            "spotify", "airbnb", "reddit", "pinterest", "duolingo", "roblox", "wolt",
+            "getyourguide", "lyft", "ocado", "ocadotechnology", "octopusenergy",
+            "multiverse", "paddle", "janestreet", "imc", "optiver", "citadel", "twosigma"
         }
         if not industry_keywords:
             tenant_ids.update(priority_tenants)
@@ -80,7 +105,54 @@ CUSTOM_COMPANY_MAPPING = {
     "oaknorth": "oaknorth bank",
     "palantir": "palantir technologies uk",
     "starlingbank": "starling bank",
-    "checkout": "checkout ltd"
+    "checkout": "checkout ltd",
+    "checkoutcom": "checkout ltd",
+    "tide": "tide platform",
+    "lendable": "lendable ltd",
+    "wayve": "wayve technologies",
+    "elevenlabs": "eleven labs",
+    "isomorphiclabs": "isomorphic labs",
+    "janestreet": "jane street",
+    "imc": "imc trading",
+    "twosigma": "two sigma",
+    "trainline": "trainline.com",
+    "asos": "asos.com",
+    "farfetch": "farfetch uk",
+    "openai": "openai uk",
+    "anthropic": "anthropic uk",
+    "databricks": "databricks uk",
+    "snowflake": "snowflake computing uk",
+    "datadog": "datadog uk",
+    "airwallex": "airwallex (uk)",
+    "adyen": "adyen uk",
+    "sumup": "sumup payments",
+    "coinbase": "cb payments",
+    "spotify": "spotify ltd",
+    "airbnb": "airbnb uk",
+    "figma": "figma uk",
+    "notion": "notion labs",
+    "gitlab": "gitlab uk",
+    "okta": "okta uk",
+    "twilio": "twilio uk",
+    "samsara": "samsara networks",
+    "quantexa": "quantexa ltd",
+    "octopusenergy": "octopus energy",
+    "ocadotechnology": "ocado group",
+    "gocardless": "gocardless ltd",
+    "truelayer": "truelayer ltd",
+    "moneybox": "digital moneybox",
+    "multiverse": "multiverse group",
+    "synthesia": "synthesia ltd",
+    "oxfordnanopore": "oxford nanopore technologies",
+    "deepmind": "deepmind technologies",
+    "cohere": "cohere uk",
+    "intercom": "intercom r&d",
+    "asana": "asana uk",
+    "reddit": "reddit uk",
+    "pinterest": "pinterest europe",
+    "duolingo": "duolingo uk",
+    "roblox": "roblox uk",
+    "vercel": "vercel uk"
 }
 
 def is_sponsored(company_name: str, sponsors_dict: Dict[str, Set[str]]) -> Tuple[bool, List[str]]:

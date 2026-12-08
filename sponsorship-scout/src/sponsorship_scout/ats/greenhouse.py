@@ -1,6 +1,7 @@
 import aiohttp
 from typing import List, Tuple, Dict
 from bs4 import BeautifulSoup
+from .salary_utils import extract_gbp_salary
 
 async def fetch_greenhouse(session: aiohttp.ClientSession, company: str) -> Tuple[str, List[Dict]]:
     try:
@@ -14,7 +15,7 @@ async def fetch_greenhouse(session: aiohttp.ClientSession, company: str) -> Tupl
                         'title': j.get('title') or '',
                         'location': j.get('location',{}).get('name') or '',
                         'url': j.get('absolute_url') or '',
-                        'salary': '',
+                        'salary': extract_gbp_salary(desc),
                         'description': desc
                     })
                 return company, jobs

@@ -31,7 +31,7 @@ def _parse_tracjobs_html(text: str) -> List[Dict]:
             if salary_elem:
                 strong = salary_elem.find('strong')
                 if strong:
-                    salary = strong.get_text(strip=True)
+                    salary = " ".join(strong.get_text(" ", strip=True).split())
             
             jobs.append({
                 'title': title,
@@ -62,9 +62,14 @@ async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]
             pass
         return []
 
-    terms_to_search = search_terms if search_terms else ["", "doctor", "nurse", "carer", "healthcare assistant", "consultant", "surgeon", "physiotherapist", "midwife", "paramedic", "software", "data", "manager"]
+    terms_to_search = search_terms if search_terms else [
+        "", "doctor", "nurse", "carer", "healthcare assistant", "consultant",
+        "surgeon", "physiotherapist", "midwife", "paramedic", "pharmacist",
+        "radiographer", "biomedical", "scientist", "psychologist", "therapist",
+        "dentist", "software", "data", "analyst", "engineer", "finance", "manager"
+    ]
     for term in terms_to_search:
-        pages = 50 if term == "" else 5
+        pages = 60 if term == "" else 5
         tasks = [fetch_page(term, page) for page in range(1, pages + 1)]
         results = await asyncio.gather(*tasks)
         
@@ -74,15 +79,15 @@ async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]
             
     # Deduplicate jobs by URL
     unique_jobs = list({j['url']: j for j in jobs if j.get('url')}.values())
-    final_jobs = unique_jobs[:1500]
+    final_jobs = unique_jobs[:2500]
     
-    sem = asyncio.Semaphore(5)
+    sem = asyncio.Semaphore(10)
     import random
     async def fetch_desc(job):
         async with sem:
             if job.get('url'):
                 try:
-                    await asyncio.sleep(random.uniform(0.1, 0.5))
+                    await asyncio.sleep(random.uniform(0.05, 0.25))
                     async with session.get(job['url'], timeout=10, ssl=False) as r:
                         if r.status == 200:
                             html = await r.text()

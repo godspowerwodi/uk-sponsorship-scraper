@@ -1,0 +1,79 @@
+import re
+from typing import Optional
+
+# Negative context words immediately before/after a £ amount that indicate funding, budgets, perks, or bonuses
+_NEGATIVE_CONTEXT_RE = re.compile(
+    r'\b(raised|funding|series\s+[a-f]|valuation|revenue|arr|gmv|turnover|market\s+cap|assets|aum|'
+    r'billion|million|bn|mn|stipend|budget|allowance|voucher|sign[\-\s]?on|relocation|referral|'
+    r'learning|training|wellbeing|equipment|home\s+office|desk|wfh|per\s+day|daily|day\s+rate|'
+    r'per\s+hour|hourly|p/h|per\s+week|weekly|per\s+month|monthly|pcm|grant|award|prize|fine|fee|cost)\b',
+    re.IGNORECASE,
+)
+
+# Match GBP salary ranges first: "£55,000 - £75,000", "£55,000 to £75,000", "£60k - £80k", "GBP 60,000 - 80,000"
+_RANGE_RE = re.compile(
+    r'(?:£|GBP\s*)\s*(\d{2,3}(?:,\d{3})+|\d{2,3}\s*[kK])\s*(?:-|–|—|to)\s*(?:£|GBP\s*)?\s*(\d{2,3}(?:,\d{3})+|\d{2,3}\s*[kK])(?![mMbB]\b)',
+    re.IGNORECASE,
+)
+
+# Match single annual GBP salary: "£65,000", "£70k", "GBP 55,000"
+_SINGLE_RE = re.compile(
+    r'(?:£|GBP\s*)\s*(\d{2,3}(?:,\d{3})+|\d{2,3}\s*[kK])(?![mMbB]\b)',
+    re.IGNORECASE,
+)
+
+
+def _parse_amount(token: str) -> Optional[int]:
+    t = token.strip().lower().replace(',', '').replace(' ', '')
+    if not t:
+        return None
+    try:
+        if t.endswith('k'):
+            val = int(float(t[:-1]) * 1000)
+        else:
+            val = int(float(t))
+    except ValueError:
+        return None
+    if 18000 <= val <= 450000:
+        return val
+    return None
+
+
+def _is_negative_context(text: str, start: int, end: int) -> bool:
+    window_start = max(0, start - 45)
+    window_end = min(len(text), end + 45)
+    window = text[window_start:window_end]
+    return bool(_NEGATIVE_CONTEXT_RE.search(window))
+
+
+def clean_whitespace(text: Optional[str]) -> str:
+    if not text:
+        return ''
+    return re.sub(r'\s+', ' ', str(text)).strip()
+
+
+def extract_gbp_salary(text: Optional[str]) -> str:
+    """Extract a clean annual GBP salary or range (e.g. '£55,000 - £75,000') from job description text."""
+    if not text or not isinstance(text, str):
+        return ''
+    if '£' not in text and 'GBP' not in text.upper():
+        return ''
+
+    for m in _RANGE_RE.finditer(text):
+        if _is_negative_context(text, m.start(), m.end()):
+            continue
+        low = _parse_amount(m.group(1))
+        high = _parse_amount(m.group(2))
+        if low and high:
+            if low > high:
+                low, high = high, low
+            return f"£{low:,} - £{high:,}"
+
+    for m in _SINGLE_RE.finditer(text):
+        if _is_negative_context(text, m.start(), m.end()):
+            continue
+        val = _parse_amount(m.group(1))
+        if val:
+            return f"£{val:,}"
+
+    return ''
