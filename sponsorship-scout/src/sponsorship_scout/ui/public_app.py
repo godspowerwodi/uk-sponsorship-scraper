@@ -17,9 +17,12 @@ header {visibility: hidden !important;}
 footer {visibility: hidden !important;}
 button[title="View fullscreen"] {display: none !important;}
 
-/* Cohesive Sponsorship Scout SaaS Surface */
-[data-testid="stAppViewContainer"] {
-    background-color: #f8fafc;
+/* Cohesive Sponsorship Scout SaaS Surface (explicit contrast even if OS is in Dark Mode) */
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+.stApp {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
 }
 .block-container {
     padding-top: 1.1rem !important;
@@ -29,10 +32,42 @@ button[title="View fullscreen"] {display: none !important;}
 
 /* White Card Container Polish */
 [data-testid="stVerticalBlockBorderWrapper"] {
-    background-color: #ffffff;
+    background-color: #ffffff !important;
     border: 1px solid #e2e8f0 !important;
     border-radius: 14px !important;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    color: #0f172a !important;
+}
+
+/* Explicit high-contrast form labels, inputs, expanders, radios & metrics */
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary p,
+[data-testid="stExpanderDetails"],
+[data-testid="stExpanderDetails"] p,
+[data-testid="stExpanderDetails"] li,
+[data-testid="stRadio"] label,
+[data-testid="stRadio"] p,
+[data-testid="stMetricLabel"] p,
+[data-testid="stCaptionContainer"] p {
+    color: #1e293b !important;
+}
+[data-testid="stExpander"] {
+    background-color: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+}
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+}
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
 }
 
 /* Sleek Hero Card */
