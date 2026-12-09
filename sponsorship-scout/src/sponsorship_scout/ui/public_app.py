@@ -181,6 +181,8 @@ div[data-testid="stMetricValue"] {
 .jc-btn-save:hover { background: #f8fafc; border-color: #94a3b8; }
 .jc-btn-ats { background: #eef2ff; color: #4338ca !important; border: 1px solid #c7d2fe; }
 .jc-btn-ats:hover { background: #e0e7ff; }
+.jc-btn-warn { background: #fef2f2; color: #b91c1c !important; border: 1px solid #fca5a5; }
+.jc-btn-warn:hover { background: #fee2e2; border-color: #f87171; }
 details.jc-more {
     margin: 8px 0 14px 0;
 }
@@ -572,8 +574,23 @@ def _build_single_card_html(job: dict) -> str:
         pill_txt = f"🟠 {_html.escape(salary_raw) if salary_raw else 'Salary unlisted'}"
 
     ats_badge = ""
+    is_low_ats = False
     if job.get("CV Match Score"):
-        ats_badge = f"<span class='jc-pill jc-pill-ats'>ATS: {_clean_inline(job['CV Match Score'])}</span>"
+        raw_score = job.get("_raw_score")
+        if raw_score is None:
+            try:
+                raw_score = float(str(job.get("CV Match Score")).replace("%", "").strip())
+            except ValueError:
+                raw_score = 0.0
+        score_txt = _clean_inline(job["CV Match Score"])
+        if raw_score >= 95:
+            ats_badge = f"<span class='jc-pill jc-pill-green'>✅ ATS: {score_txt}</span>"
+        elif raw_score >= 65:
+            is_low_ats = True
+            ats_badge = f"<span class='jc-pill jc-pill-amber'>⚠️ ATS: {score_txt}</span>"
+        else:
+            is_low_ats = True
+            ats_badge = f"<span class='jc-pill jc-pill-red'>⚠️ ATS: {score_txt}</span>"
 
     apply_href = _safe_http_url(job.get("url"))
     track_href = _safe_http_url(job.get("Track Job"))
@@ -589,7 +606,10 @@ def _build_single_card_html(job: dict) -> str:
     if track_href:
         actions.append(f"<a href='{track_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-save'>📌 Save</a>")
     if ats_href:
-        actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Optimize CV</a>")
+        if is_low_ats:
+            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Optimize CV</a>")
+        else:
+            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Optimize CV</a>")
 
     return (
         "<div class='job-card'>"
