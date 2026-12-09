@@ -86,10 +86,128 @@ div[data-testid="stMetricValue"] {
         text-align: center;
     }
 }
+
+/* Mobile-First Job Cards */
+.job-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 12px;
+    margin: 10px 0 14px 0;
+}
+.job-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 15px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.job-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.jc-company {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+    background: #f1f5f9;
+    padding: 3px 9px;
+    border-radius: 999px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.jc-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.jc-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.jc-pill-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.jc-pill-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.jc-pill-red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.jc-pill-ats { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+.job-card-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.35;
+    word-break: break-word;
+}
+.job-card-meta {
+    font-size: 12.5px;
+    color: #475569;
+    line-height: 1.45;
+}
+.job-card-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid #f1f5f9;
+}
+.jc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none !important;
+    flex: 1 1 auto;
+    min-height: 36px;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+.jc-btn-primary { background: #4f46e5; color: #ffffff !important; border: 1px solid #4f46e5; }
+.jc-btn-primary:hover { background: #4338ca; }
+.jc-btn-save { background: #ffffff; color: #1e293b !important; border: 1px solid #cbd5e1; }
+.jc-btn-save:hover { background: #f8fafc; border-color: #94a3b8; }
+.jc-btn-ats { background: #eef2ff; color: #4338ca !important; border: 1px solid #c7d2fe; }
+.jc-btn-ats:hover { background: #e0e7ff; }
+details.jc-more {
+    margin: 8px 0 14px 0;
+}
+details.jc-more > summary {
+    cursor: pointer;
+    list-style: none;
+    text-align: center;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+}
+details.jc-more > summary::-webkit-details-marker { display: none; }
+details.jc-more > summary:hover { background: #f8fafc; border-color: #4f46e5; color: #4f46e5; }
+@media (max-width: 640px) {
+    .job-cards-grid { grid-template-columns: 1fr; }
+}
 </style>
 """, unsafe_allow_html=True)
 
+import html as _html
 import re
+import urllib.parse
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def fetch_all_jobs_from_db():
@@ -422,7 +540,128 @@ if st.session_state.is_searching:
         st.session_state.search_done = True
         st.rerun()
 
+def _safe_http_url(url_val) -> str:
+    s = str(url_val or "").strip()
+    if s.startswith("https://") or s.startswith("http://"):
+        return _html.escape(s, quote=True)
+    return ""
+
+
+def _build_single_card_html(job: dict) -> str:
+    company = _html.escape(str(job.get("company") or "Verified Sponsor"))
+    title = _html.escape(str(job.get("title") or "UK Sponsored Role"))
+    loc = _html.escape(str(job.get("location") or "United Kingdom"))
+    routes = _html.escape(str(job.get("routes") or job.get("visa_routes") or "Skilled Worker"))
+    salary_raw = str(job.get("salary") or "").strip()
+    salary_check = str(job.get("Salary Check") or "🟠 Amber")
+
+    if "Green" in salary_check:
+        pill_cls = "jc-pill-green"
+        pill_txt = f"🟢 {_html.escape(salary_raw) if salary_raw else 'Meets £41.7k'}"
+    elif "Red" in salary_check:
+        pill_cls = "jc-pill-red"
+        pill_txt = f"🔴 {_html.escape(salary_raw) if salary_raw else 'Below £41.7k'}"
+    else:
+        pill_cls = "jc-pill-amber"
+        pill_txt = f"🟠 {_html.escape(salary_raw) if salary_raw else 'Salary unlisted'}"
+
+    ats_badge = ""
+    if job.get("CV Match Score"):
+        ats_badge = f"<span class='jc-pill jc-pill-ats'>ATS: {_html.escape(str(job['CV Match Score']))}</span>"
+
+    apply_href = _safe_http_url(job.get("url"))
+    track_href = _safe_http_url(job.get("Track Job"))
+
+    ats_href = _safe_http_url(job.get("Boost ATS Score"))
+    if not ats_href and job.get("id"):
+        enc_id = urllib.parse.quote_plus(str(job.get("id")))
+        ats_href = f"https://sponsorshipscout.co.uk/ats-optimizer/?job_id={enc_id}"
+
+    actions = []
+    if apply_href:
+        actions.append(f"<a href='{apply_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-primary'>Apply ↗</a>")
+    if track_href:
+        actions.append(f"<a href='{track_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-save'>📌 Save</a>")
+    if ats_href:
+        actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Optimize CV</a>")
+
+    return (
+        "<div class='job-card'>"
+        f"<div class='job-card-top'><span class='jc-company'>{company}</span>"
+        f"<div class='jc-badges'><span class='jc-pill {pill_cls}'>{pill_txt}</span>{ats_badge}</div></div>"
+        f"<div class='job-card-title'>{title}</div>"
+        f"<div class='job-card-meta'>📍 {loc}<br>🛂 {routes}</div>"
+        f"<div class='job-card-actions'>{''.join(actions)}</div>"
+        "</div>"
+    )
+
+
+def _render_auto_mobile_cards(jobs_list: list, wrap_class: str = "mobile-cards-wrap"):
+    """Render responsive HTML job cards in clean native expandable batches (zero desktop clutter)."""
+    total = len(jobs_list)
+    if not total:
+        return
+    batch_size = 20
+    max_batches = 6  # Up to 120 cards inline without bloating DOM
+    first_html = "".join(_build_single_card_html(j) for j in jobs_list[:batch_size])
+    parts = [f"<div class='{wrap_class}'><div class='job-cards-grid'>{first_html}</div>"]
+
+    shown = min(batch_size, total)
+    for b in range(1, max_batches):
+        start = b * batch_size
+        if start >= total:
+            break
+        end = min(start + batch_size, total)
+        batch_html = "".join(_build_single_card_html(j) for j in jobs_list[start:end])
+        parts.append(
+            f"<details class='jc-more'><summary>👇 Show more jobs ({start + 1}–{end} of {total})</summary>"
+            f"<div class='job-cards-grid'>{batch_html}</div></details>"
+        )
+        shown = end
+
+    if total > shown:
+        parts.append(
+            f"<p style='text-align:center; font-size:12.5px; color:#64748b; margin:6px 0 12px;'>"
+            f"Showing top {shown} of {total} roles. Narrow your search or switch to <b>📱 Cards</b> / <b>📊 Table</b> above to browse all {total}.</p>"
+        )
+    parts.append("</div>")
+    st.markdown("".join(parts), unsafe_allow_html=True)
+
+
+def _render_paginated_cards(jobs_list: list, state_key: str, page_size: int = 25):
+    total = len(jobs_list)
+    if not total:
+        return
+    total_pages = max(1, (total + page_size - 1) // page_size)
+    if state_key not in st.session_state or st.session_state[state_key] > total_pages:
+        st.session_state[state_key] = 1
+    page = st.session_state[state_key]
+    start = (page - 1) * page_size
+    end = min(start + page_size, total)
+
+    cards_html = "".join(_build_single_card_html(j) for j in jobs_list[start:end])
+    st.markdown(f"<div class='job-cards-grid'>{cards_html}</div>", unsafe_allow_html=True)
+
+    if total_pages > 1:
+        p1, p2, p3 = st.columns([1, 2, 1])
+        with p1:
+            if st.button("⬅️ Previous", key=f"{state_key}_prev", disabled=(page <= 1), use_container_width=True):
+                st.session_state[state_key] = page - 1
+                st.rerun()
+        with p2:
+            st.markdown(
+                f"<div style='text-align:center; padding-top:8px; font-size:13px; color:#475569; font-weight:600;'>"
+                f"Showing {start + 1}–{end} of {total} (Page {page} / {total_pages})</div>",
+                unsafe_allow_html=True,
+            )
+        with p3:
+            if st.button("Next ➡️", key=f"{state_key}_next", disabled=(page >= total_pages), use_container_width=True):
+                st.session_state[state_key] = page + 1
+                st.rerun()
+
+
 if st.session_state.search_done:
+    st.markdown("<div id='results-anchor'></div>", unsafe_allow_html=True)
     for msg_type, msg in st.session_state.get('search_messages', []):
         if msg_type == "warning":
             st.warning(msg)
@@ -445,17 +684,37 @@ if st.session_state.search_done:
     )
 
     table_col_config = {
-        "url": st.column_config.LinkColumn("Apply Link"),
-        "Track Job": st.column_config.LinkColumn("Track Job", display_text="📌 Save"),
+        "Track Job": st.column_config.LinkColumn("Track Job", display_text="📌 Save", width="small"),
+        "url": st.column_config.LinkColumn("Apply Link", display_text="Apply ↗", width="small"),
         "Boost ATS Score": st.column_config.LinkColumn("Boost ATS Score", display_text="⚠️ Optimize CV")
     }
+    ordered_cols = ['Track Job', 'company', 'title', 'url', 'Salary Check', 'salary', 'location', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
 
     if exact_matches or broader_matches:
+        view_mode = st.radio(
+            "Display Mode",
+            ["Auto (Table on Desktop, Cards on Mobile)", "📱 Cards", "📊 Table"],
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+        if view_mode.startswith("Auto"):
+            st.markdown(
+                """<style>
+                @media (max-width: 768px) {
+                    div[data-testid="stDataFrame"] { display: none !important; }
+                    .mobile-cards-wrap { display: block !important; }
+                }
+                @media (min-width: 769px) {
+                    .mobile-cards-wrap { display: none !important; }
+                }
+                </style>""",
+                unsafe_allow_html=True,
+            )
+
         if exact_matches:
             st.success(f"Found {len(exact_matches)} exact matches!")
             df_exact = pd.DataFrame(exact_matches)
-            cols = ['company', 'title', 'location', 'url', 'Track Job', 'salary', 'Salary Check', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
-            df_exact = df_exact[[c for c in cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
+            df_exact = df_exact[[c for c in ordered_cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
         
             col1, col2 = st.columns(2)
             with col1:
@@ -466,9 +725,15 @@ if st.session_state.search_done:
             st.markdown(kofi_banner_html, unsafe_allow_html=True)
             
             if 'ATS Status' in df_exact.columns and (df_exact['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
-                st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link in the table below to have our AI automatically rewrite your CV for that specific role.**")
+                st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link below to have our AI automatically rewrite your CV for that specific role.**")
             
-            st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
+            if view_mode == "📱 Cards":
+                _render_paginated_cards(exact_matches, "exact_cards_page")
+            elif view_mode == "📊 Table":
+                st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
+            else:
+                st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
+                _render_auto_mobile_cards(exact_matches)
         else:
             st.warning("We couldn't find an exact match for your search, but here are other roles like it:")
         
@@ -476,24 +741,29 @@ if st.session_state.search_done:
             if exact_matches:
                 st.info(f"Found {len(broader_matches)} broader matches similar to your search:")
             df_broad = pd.DataFrame(broader_matches)
-            cols = ['company', 'title', 'location', 'url', 'Track Job', 'salary', 'Salary Check', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
-            df_broad = df_broad[[c for c in cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
+            df_broad = df_broad[[c for c in ordered_cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
         
             st.markdown(kofi_banner_html, unsafe_allow_html=True)
 
             if 'ATS Status' in df_broad.columns and (df_broad['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
-                st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link in the table below to have our AI automatically rewrite your CV for that specific role.**")
+                st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link below to have our AI automatically rewrite your CV for that specific role.**")
             
-            st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
+            if view_mode == "📱 Cards":
+                _render_paginated_cards(broader_matches, "broad_cards_page")
+            elif view_mode == "📊 Table":
+                st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
+            else:
+                st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
+                _render_auto_mobile_cards(broader_matches)
     else:
         st.warning("No sponsored jobs found matching your criteria.")
 
     components.html(
         """
         <script>
-        const df = window.parent.document.querySelector('.stDataFrame, [data-testid="stDataFrame"]');
-        if(df) {
-            df.scrollIntoView({behavior: 'smooth', block: 'start'});
+        const target = window.parent.document.querySelector('#results-anchor, .stDataFrame, [data-testid="stDataFrame"]');
+        if(target) {
+            target.scrollIntoView({behavior: 'smooth', block: 'start'});
         }
         </script>
         """,
