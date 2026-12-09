@@ -9,6 +9,29 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 from bs4 import BeautifulSoup
 from typing import Set, Tuple, List, Dict
 
+PRIORITY_TENANTS = {
+    # UK FinTech, Digital Banks & Payments
+    "monzo", "stripe", "wise", "revolut", "starlingbank", "checkout", "checkoutcom",
+    "oaknorth", "tide", "lendable", "airwallex", "adyen", "sumup", "mollie",
+    "plaid", "coinbase", "binance", "brex", "payoneer", "gocardless", "zopa",
+    "truelayer", "curve", "cleo", "marshmallow", "moneybox", "pleo", "klarna",
+    # UK & London AI, Frontier Tech & Biotech
+    "openai", "anthropic", "wayve", "elevenlabs", "cohere", "isomorphiclabs",
+    "scaleai", "deepmind", "synthesia", "quantexa", "darktrace", "benevolentai",
+    "oxfordnanopore", "healx",
+    # Cloud, Data, Cyber & Enterprise SaaS with UK Hubs
+    "cloudflare", "palantir", "databricks", "snowflake", "datadog", "okta",
+    "gitlab", "figma", "notion", "vercel", "samsara", "intercom", "asana",
+    "twilio", "snyk", "grafana", "hashicorp", "atlassian", "canva", "hubspot",
+    "crowdstrike", "wiz", "zendesk", "miro",
+    # Consumer Tech, Retail, Travel & Quant with UK Hubs
+    "deliveroo", "trainline", "asos", "farfetch", "gousto", "skyscanner",
+    "spotify", "airbnb", "reddit", "pinterest", "duolingo", "roblox", "wolt",
+    "getyourguide", "lyft", "ocado", "ocadotechnology", "octopusenergy",
+    "multiverse", "paddle", "janestreet", "imc", "optiver", "citadel", "twosigma"
+}
+
+
 def fetch_sponsors_and_generate_tenants(industry_keywords: Set[str]) -> Tuple[Dict[str, Set[str]], Set[str]]:
     print(f"Fetching the latest UK Register of Licensed Sponsors CSV and filtering by {len(industry_keywords)} industry keywords...")
     
@@ -60,29 +83,8 @@ def fetch_sponsors_and_generate_tenants(industry_keywords: Set[str]) -> Tuple[Di
         # from their ATS board slug (e.g. "Monzo Bank Limited" -> "monzo", "Roofoods Ltd" -> "deliveroo")
         # are always included in the ATS scan. Every returned job is still strictly verified
         # against the live UK Home Office Register via is_sponsored().
-        priority_tenants = {
-            # UK FinTech, Digital Banks & Payments
-            "monzo", "stripe", "wise", "revolut", "starlingbank", "checkout", "checkoutcom",
-            "oaknorth", "tide", "lendable", "airwallex", "adyen", "sumup", "mollie",
-            "plaid", "coinbase", "binance", "brex", "payoneer", "gocardless", "zopa",
-            "truelayer", "curve", "cleo", "marshmallow", "moneybox", "pleo", "klarna",
-            # UK & London AI, Frontier Tech & Biotech
-            "openai", "anthropic", "wayve", "elevenlabs", "cohere", "isomorphiclabs",
-            "scaleai", "deepmind", "synthesia", "quantexa", "darktrace", "benevolentai",
-            "oxfordnanopore", "healx",
-            # Cloud, Data, Cyber & Enterprise SaaS with UK Hubs
-            "cloudflare", "palantir", "databricks", "snowflake", "datadog", "okta",
-            "gitlab", "figma", "notion", "vercel", "samsara", "intercom", "asana",
-            "twilio", "snyk", "grafana", "hashicorp", "atlassian", "canva", "hubspot",
-            "crowdstrike", "wiz", "zendesk", "miro",
-            # Consumer Tech, Retail, Travel & Quant with UK Hubs
-            "deliveroo", "trainline", "asos", "farfetch", "gousto", "skyscanner",
-            "spotify", "airbnb", "reddit", "pinterest", "duolingo", "roblox", "wolt",
-            "getyourguide", "lyft", "ocado", "ocadotechnology", "octopusenergy",
-            "multiverse", "paddle", "janestreet", "imc", "optiver", "citadel", "twosigma"
-        }
         if not industry_keywords:
-            tenant_ids.update(priority_tenants)
+            tenant_ids.update(PRIORITY_TENANTS)
 
         print(f"Loaded {len(sponsors)} licensed sponsors.")
         print(f"Generated {len(tenant_ids)} potential ATS tenant IDs from target industries.")

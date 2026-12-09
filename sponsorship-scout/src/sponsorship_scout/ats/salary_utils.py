@@ -1,5 +1,19 @@
+import html as _html
 import re
 from typing import Optional
+
+_SCRIPT_STYLE_RE = re.compile(r'<(script|style)[^>]*>.*?</\1>', re.IGNORECASE | re.DOTALL)
+_TAG_RE = re.compile(r'<[^>]+>')
+
+
+def strip_html_fast(raw_html: Optional[str]) -> str:
+    """Fast, non-blocking HTML-to-text converter (avoids BeautifulSoup CPU stalls on huge ATS JSON payloads)."""
+    if not raw_html or not isinstance(raw_html, str):
+        return ''
+    unescaped = _html.unescape(raw_html)
+    no_scripts = _SCRIPT_STYLE_RE.sub(' ', unescaped)
+    text = _TAG_RE.sub(' ', no_scripts)
+    return re.sub(r'\s+', ' ', text).strip()
 
 # Negative context words immediately before/after a £ amount that indicate funding, budgets, perks, or bonuses
 _NEGATIVE_CONTEXT_RE = re.compile(
