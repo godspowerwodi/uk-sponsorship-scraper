@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import List, Dict, Set
 
 from .config import Config, Profile, DestinationType, DiscordDestination, GistDestination, SqliteDestination, SupabaseDestination
-from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored
+from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored, PRIORITY_TENANTS
 from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS
 from ..destinations import send_to_discord, send_to_gist, send_to_sqlite, send_to_supabase
 
@@ -24,6 +24,30 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
     all_jobs = []
 
     async with aiohttp.ClientSession(connector=connector, headers=headers) as session:
+        # Phase 1: Scan high-priority verified UK sponsors FIRST before the 125k speculative
+        # register scan, so ATS rate limits or event-loop contention never drop Monzo, Stripe,
+        # Deliveroo, Cloudflare, OakNorth, OpenAI, Anthropic, Wayve, Wise, Palantir, etc.
+        priority_list = sorted(t for t in tenant_ids if t in PRIORITY_TENANTS)
+        if priority_list:
+            print(f"[Phase 1] Scanning {len(priority_list)} priority UK sponsors first...")
+            priority_sem = asyncio.Semaphore(15)
+            p_tasks = [
+                fetch_with_sem(scraper, session, company, priority_sem)
+                for company in priority_list
+                for scraper in TENANT_SCRAPERS
+            ]
+            p_results = await asyncio.gather(*p_tasks)
+            p_counts = {}
+            for company, jobs in p_results:
+                if jobs:
+                    p_counts[company] = p_counts.get(company, 0) + len(jobs)
+                for job in jobs:
+                    job['company'] = job.get('company') or company
+                    job['added_date'] = datetime.now().strftime('%Y-%m-%d')
+                    all_jobs.append(job)
+            top_hits = sorted(p_counts.items(), key=lambda x: -x[1])[:12]
+            print(f"[Phase 1] Priority scan complete: {sum(p_counts.values())} jobs across {len(p_counts)} active sponsors. Top: {top_hits}")
+
         centralized_tasks = []
         for scraper in CENTRALIZED_SCRAPERS:
             centralized_tasks.append(fetch_with_sem(scraper, session, search_terms, sem))
@@ -35,7 +59,7 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
                 job['added_date'] = datetime.now().strftime('%Y-%m-%d')
                 all_jobs.append(job)
 
-        tenant_list = list(tenant_ids)
+        tenant_list = [t for t in tenant_ids if t not in PRIORITY_TENANTS]
         chunk_size = 5000
         for i in range(0, len(tenant_list), chunk_size):
             chunk = tenant_list[i:i + chunk_size]
