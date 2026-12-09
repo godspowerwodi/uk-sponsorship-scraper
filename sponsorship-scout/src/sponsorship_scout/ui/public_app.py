@@ -460,7 +460,7 @@ st.markdown(
     f"{hero_nav_html}"
     "</div>"
     "<div class='scout-legend-row'>"
-    "<strong>Salary Check:</strong>"
+    "<strong>Salary Threshold Checker:</strong>"
     "<span class='scout-legend-pill slp-green'>🟢 ≥ £41,700</span>"
     "<span class='scout-legend-pill slp-red'>🔴 &lt; £41,700</span>"
     "<span class='scout-legend-pill slp-amber'>🟠 Unlisted / Varies</span>"
@@ -908,6 +908,7 @@ if st.session_state.search_done:
     table_col_config = {
         "Track Job": st.column_config.LinkColumn("Track Job", display_text="📌 Save", width="small"),
         "url": st.column_config.LinkColumn("Apply Link", display_text="Apply ↗", width="small"),
+        "Salary Check": st.column_config.TextColumn("Salary Threshold Checker"),
         "Boost ATS Score": st.column_config.LinkColumn("Boost ATS Score", display_text="⚠️ Optimize CV")
     }
     ordered_cols = ['Track Job', 'company', 'title', 'url', 'Salary Check', 'salary', 'location', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
