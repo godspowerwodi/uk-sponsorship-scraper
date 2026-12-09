@@ -45,6 +45,7 @@ def _parse_tracjobs_html(text: str) -> List[Dict]:
 
 async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]) -> Tuple[str, List[Dict]]:
     jobs = []
+    page_sem = asyncio.Semaphore(10)
     
     async def fetch_page(term: str, page: int):
         if term:
@@ -53,13 +54,14 @@ async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]
         else:
             url = f"https://www.jobs.nhs.uk/candidate/search/results?page={page}"
             
-        try:
-            async with session.get(url, timeout=15, ssl=False) as resp:
-                if resp.status == 200:
-                    text = await resp.text()
-                    return _parse_tracjobs_html(text)
-        except Exception:
-            pass
+        async with page_sem:
+            try:
+                async with session.get(url, timeout=15, ssl=False) as resp:
+                    if resp.status == 200:
+                        text = await resp.text()
+                        return _parse_tracjobs_html(text)
+            except Exception:
+                pass
         return []
 
     terms_to_search = search_terms if search_terms else [
@@ -69,7 +71,7 @@ async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]
         "dentist", "software", "data", "analyst", "engineer", "finance", "manager"
     ]
     for term in terms_to_search:
-        pages = 60 if term == "" else 5
+        pages = 100 if term == "" else 5
         tasks = [fetch_page(term, page) for page in range(1, pages + 1)]
         results = await asyncio.gather(*tasks)
         
@@ -79,7 +81,7 @@ async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]
             
     # Deduplicate jobs by URL
     unique_jobs = list({j['url']: j for j in jobs if j.get('url')}.values())
-    final_jobs = unique_jobs[:2500]
+    final_jobs = unique_jobs[:3000]
     
     sem = asyncio.Semaphore(10)
     import random

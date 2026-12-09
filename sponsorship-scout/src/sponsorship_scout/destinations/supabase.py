@@ -55,6 +55,7 @@ def send_to_supabase(jobs: List[Dict]):
             
             three_days_ago_string = (datetime.utcnow() - timedelta(days=3)).isoformat()
             fourteen_days_ago_string = (datetime.utcnow() - timedelta(days=14)).isoformat()
+            twenty_eight_days_ago_string = (datetime.utcnow() - timedelta(days=28)).isoformat()
             
             def batch_delete_ids(ids_to_delete: List[str], label: str):
                 if not ids_to_delete:
@@ -99,17 +100,17 @@ def send_to_supabase(jobs: List[Dict]):
             except Exception as e:
                 print(f"[Supabase] Error purging dead ATS jobs: {e}")
 
-            # 3. Purge Ghost Jobs (created_at > 14 days ago)
+            # 3. Purge Ghost Jobs (created_at > 28 days ago)
             try:
                 while True:
-                    resp = supabase.table("jobs").select("id").lt("created_at", fourteen_days_ago_string).limit(1000).execute()
+                    resp = supabase.table("jobs").select("id").lt("created_at", twenty_eight_days_ago_string).limit(1000).execute()
                     if not resp.data:
                         break
                     chunk_ids = [r["id"] for r in resp.data]
-                    batch_delete_ids(chunk_ids, "ghost jobs (created_at > 14 days)")
+                    batch_delete_ids(chunk_ids, "ghost jobs (created_at > 28 days)")
                     if len(chunk_ids) < 1000:
                         break
-                print("[Supabase] Cleaned up ghost jobs (>14 days old).")
+                print("[Supabase] Cleaned up ghost jobs (>28 days old).")
             except Exception as e:
                 print(f"[Supabase] Error purging ghost jobs: {e}")
                 
