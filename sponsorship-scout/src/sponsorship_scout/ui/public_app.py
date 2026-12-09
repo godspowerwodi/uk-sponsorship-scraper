@@ -622,40 +622,7 @@ def _build_single_card_html(job: dict) -> str:
     )
 
 
-def _render_auto_mobile_cards(jobs_list: list, wrap_class: str = "mobile-cards-wrap", initial_count: int = 20):
-    """Render responsive HTML job cards in clean native expandable batches (guaranteed single-line HTML so Markdown never breaks)."""
-    total = len(jobs_list)
-    if not total:
-        return
-    batch_size = initial_count
-    max_batches = 5  # Up to 100 cards inline without bloating DOM
-    first_html = "".join(_build_single_card_html(j) for j in jobs_list[:batch_size])
-    parts = [f"<div class='{wrap_class}'><div class='job-cards-grid'>{first_html}</div>"]
-
-    shown = min(batch_size, total)
-    for b in range(1, max_batches):
-        start = b * batch_size
-        if start >= total:
-            break
-        end = min(start + batch_size, total)
-        batch_html = "".join(_build_single_card_html(j) for j in jobs_list[start:end])
-        parts.append(
-            f"<details class='jc-more'><summary>👇 Show more jobs ({start + 1}–{end} of {total})</summary>"
-            f"<div class='job-cards-grid'>{batch_html}</div></details>"
-        )
-        shown = end
-
-    if total > shown:
-        parts.append(
-            f"<p style='text-align:center; font-size:12.5px; color:#64748b; margin:6px 0 12px;'>"
-            f"Showing top {shown} of {total} roles. Narrow your search or switch to <b>📱 Cards</b> / <b>📊 Table</b> above to browse all {total}.</p>"
-        )
-    parts.append("</div>")
-    # Strip any stray newlines so CommonMark never terminates the HTML block
-    st.markdown("".join(parts).replace("\n", " "), unsafe_allow_html=True)
-
-
-def _render_paginated_cards(jobs_list: list, state_key: str, page_size: int = 25):
+def _render_paginated_cards(jobs_list: list, state_key: str, page_size: int = 20):
     total = len(jobs_list)
     if not total:
         return
@@ -729,10 +696,10 @@ if st.session_state.search_done:
                 """<style>
                 @media (max-width: 768px) {
                     div[data-testid="stDataFrame"] { display: none !important; }
-                    .mobile-cards-wrap { display: block !important; }
                 }
                 @media (min-width: 769px) {
-                    .mobile-cards-wrap { display: none !important; }
+                    .st-key-mobile_exact_cards,
+                    .st-key-mobile_broad_cards { display: none !important; }
                 }
                 </style>""",
                 unsafe_allow_html=True,
@@ -755,12 +722,13 @@ if st.session_state.search_done:
                 st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link below to have our AI automatically rewrite your CV for that specific role.**")
             
             if view_mode == "📱 Cards":
-                _render_paginated_cards(exact_matches, "exact_cards_page")
+                _render_paginated_cards(exact_matches, "exact_cards_page", page_size=24)
             elif view_mode == "📊 Table":
                 st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
             else:
                 st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
-                _render_auto_mobile_cards(exact_matches, initial_count=20)
+                with st.container(key="mobile_exact_cards"):
+                    _render_paginated_cards(exact_matches, "exact_cards_page", page_size=20)
         else:
             st.warning("We couldn't find an exact match for your search, but here are other roles like it:")
         
@@ -777,12 +745,13 @@ if st.session_state.search_done:
                 st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link below to have our AI automatically rewrite your CV for that specific role.**")
             
             if view_mode == "📱 Cards":
-                _render_paginated_cards(broader_matches, "broad_cards_page")
+                _render_paginated_cards(broader_matches, "broad_cards_page", page_size=24)
             elif view_mode == "📊 Table":
                 st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
             else:
                 st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
-                _render_auto_mobile_cards(broader_matches, initial_count=15)
+                with st.container(key="mobile_broad_cards"):
+                    _render_paginated_cards(broader_matches, "broad_cards_page", page_size=20)
     else:
         st.warning("No sponsored jobs found matching your criteria.")
 
