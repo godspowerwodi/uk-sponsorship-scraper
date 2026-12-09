@@ -934,7 +934,7 @@ if st.session_state.search_done:
         "<div class='scout-banner' style='margin-bottom: 12px; font-size: 13px; color: #475569;'>"
         "<div class='scout-banner-text'><strong style='color: #0f172a;'>🎯 Stop Getting Filtered Out by Automated ATS Screens</strong><br>Top UK licensed sponsors receive hundreds of applications per opening. Tailor your full CV &amp; cover letter to any role below in seconds — <b>30 free tokens included, no subscription</b>.</div>"
         "<div class='scout-banner-actions'>"
-        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' style='display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 4px rgba(79,70,229,0.2);'>🎯 Optimize My CV (30 Free)</a>"
+        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' style='display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 4px rgba(79,70,229,0.2);'>🎯 Optimize My CV</a>"
         "<a href='https://sponsorshipscout.co.uk/tracker/' target='_blank' style='display: inline-block; background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;'>📋 Free Job Tracker</a>"
         "</div>"
         "</div>"
@@ -1002,8 +1002,7 @@ if st.session_state.search_done:
             df_broad = pd.DataFrame(broader_matches)
             df_broad = df_broad[[c for c in ordered_cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
         
-            if not exact_matches:
-                st.markdown(ats_cta_banner_html, unsafe_allow_html=True)
+            st.markdown(ats_cta_banner_html, unsafe_allow_html=True)
 
             if 'ATS Status' in df_broad.columns and (df_broad['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
                 st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link below to have our AI automatically rewrite your CV for that specific role.**")
