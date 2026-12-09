@@ -15,48 +15,247 @@ st.markdown("""
 /* Hide Streamlit header (hamburger menu) and footer (watermark) */
 header {visibility: hidden !important;}
 footer {visibility: hidden !important;}
-/* Hide full screen button just in case */
 button[title="View fullscreen"] {display: none !important;}
 
-/* Professional Startup Style */
-.stButton>button {
+/* Cohesive Sponsorship Scout SaaS Surface (explicit contrast even if OS is in Dark Mode) */
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+.stApp {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+}
+.block-container {
+    padding-top: 1.1rem !important;
+    padding-bottom: 2rem !important;
+    max-width: 1180px !important;
+}
+
+/* White Card Container Polish */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    color: #0f172a !important;
+}
+
+/* Explicit high-contrast form labels, inputs, expanders, radios & metrics */
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary p,
+[data-testid="stExpanderDetails"],
+[data-testid="stExpanderDetails"] p,
+[data-testid="stExpanderDetails"] li,
+[data-testid="stRadio"] label,
+[data-testid="stRadio"] p,
+[data-testid="stMetricLabel"] p,
+[data-testid="stCaptionContainer"] p {
+    color: #1e293b !important;
+}
+[data-testid="stExpander"] {
+    background-color: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+}
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+}
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+}
+
+/* Sleek Hero Card */
+.scout-hero {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+.scout-hero-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.scout-hero-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.scout-hero-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+.scout-hero-pill {
+    background: #eef2ff;
+    color: #4f46e5;
+    border: 1px solid #c7d2fe;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.scout-hero-sub {
+    margin: 6px 0 0 0;
+    font-size: 13.5px;
+    color: #475569;
+    line-height: 1.45;
+}
+.scout-hero-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.scout-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
     border-radius: 8px;
+    font-size: 12.5px;
     font-weight: 600;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    text-decoration: none !important;
+    white-space: nowrap;
 }
-.stButton>button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+.scout-nav-ghost {
+    background: #f8fafc;
+    color: #1e293b !important;
+    border: 1px solid #cbd5e1;
 }
-/* Primary button custom color (ToolzHub blue) */
-.stButton button[kind="primary"],
-.stButton button[data-testid="baseButton-primary"],
-.stButton button[data-testid="stBaseButton-primary"] {
+.scout-nav-ghost:hover { background: #eef2ff; border-color: #a5b4fc; color: #3730a3 !important; }
+.scout-nav-primary {
+    background: #4f46e5;
+    color: #ffffff !important;
+    border: 1px solid #4f46e5;
+}
+.scout-nav-primary:hover { background: #4338ca; }
+.scout-legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+    font-size: 12px;
+    color: #64748b;
+}
+.scout-legend-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.slp-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.slp-red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.slp-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.scout-card-heading {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 8px 0;
+}
+
+/* Buttons & Explicit Disabled Loading State (Mobile + Desktop) */
+.stButton>button {
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.06);
+}
+.stButton>button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 12px rgba(79, 70, 229, 0.18);
+}
+.stButton button[kind="primary"]:not(:disabled),
+.stButton button[data-testid="baseButton-primary"]:not(:disabled),
+.stButton button[data-testid="stBaseButton-primary"]:not(:disabled) {
     background-color: #4f46e5 !important;
-    color: white !important;
+    color: #ffffff !important;
     border: none !important;
 }
-.stButton button[kind="primary"]:hover,
-.stButton button[data-testid="baseButton-primary"]:hover,
-.stButton button[data-testid="stBaseButton-primary"]:hover {
+.stButton button[kind="primary"]:hover:not(:disabled),
+.stButton button[data-testid="baseButton-primary"]:hover:not(:disabled),
+.stButton button[data-testid="stBaseButton-primary"]:hover:not(:disabled) {
     background-color: #4338ca !important;
 }
+.stButton button:disabled,
+.stButton button[disabled] {
+    background-color: #cbd5e1 !important;
+    color: #475569 !important;
+    border: 1px solid #94a3b8 !important;
+    cursor: not-allowed !important;
+    opacity: 0.85 !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* Unmistakable Loading Indicator directly beneath button on Mobile & Desktop */
+.scout-loading-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    color: #3730a3;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 10px auto 4px auto;
+    max-width: 520px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+.scout-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid #c7d2fe;
+    border-top-color: #4f46e5;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+    animation: scout-spin 0.75s linear infinite;
+}
+@keyframes scout-spin {
+    to { transform: rotate(360deg); }
+}
+
 h1, h2, h3 {
-    color: #1E3A8A;
+    color: #0f172a;
 }
 div[data-testid="stMetricValue"] {
-    color: #2563EB;
+    color: #4f46e5;
 }
 .scout-banner {
-    background-color: #f8fafc;
+    background-color: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 12px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 .scout-banner-text {
     flex: 1;
@@ -70,6 +269,29 @@ div[data-testid="stMetricValue"] {
     flex-shrink: 0;
 }
 @media (max-width: 640px) {
+    .block-container {
+        padding-top: 0.65rem !important;
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }
+    .scout-hero {
+        padding: 14px 14px;
+    }
+    .scout-hero-title {
+        font-size: 18px;
+    }
+    .scout-hero-sub {
+        font-size: 12.5px;
+    }
+    .scout-hero-nav {
+        width: 100%;
+    }
+    .scout-nav-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        font-size: 12px;
+        padding: 7px 10px;
+    }
     .scout-banner {
         flex-direction: column;
         align-items: stretch;
@@ -86,10 +308,130 @@ div[data-testid="stMetricValue"] {
         text-align: center;
     }
 }
+
+/* Mobile-First Job Cards */
+.job-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 12px;
+    margin: 10px 0 14px 0;
+}
+.job-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 15px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.job-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.jc-company {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+    background: #f1f5f9;
+    padding: 3px 9px;
+    border-radius: 999px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.jc-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.jc-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.jc-pill-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.jc-pill-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.jc-pill-red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.jc-pill-ats { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+.job-card-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.35;
+    word-break: break-word;
+}
+.job-card-meta {
+    font-size: 12.5px;
+    color: #475569;
+    line-height: 1.45;
+}
+.job-card-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid #f1f5f9;
+}
+.jc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none !important;
+    flex: 1 1 auto;
+    min-height: 36px;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+.jc-btn-primary { background: #4f46e5; color: #ffffff !important; border: 1px solid #4f46e5; }
+.jc-btn-primary:hover { background: #4338ca; }
+.jc-btn-save { background: #ffffff; color: #1e293b !important; border: 1px solid #cbd5e1; }
+.jc-btn-save:hover { background: #f8fafc; border-color: #94a3b8; }
+.jc-btn-ats { background: #eef2ff; color: #4338ca !important; border: 1px solid #c7d2fe; }
+.jc-btn-ats:hover { background: #e0e7ff; }
+.jc-btn-warn { background: #fef2f2; color: #b91c1c !important; border: 1px solid #fca5a5; }
+.jc-btn-warn:hover { background: #fee2e2; border-color: #f87171; }
+details.jc-more {
+    margin: 8px 0 14px 0;
+}
+details.jc-more > summary {
+    cursor: pointer;
+    list-style: none;
+    text-align: center;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+}
+details.jc-more > summary::-webkit-details-marker { display: none; }
+details.jc-more > summary:hover { background: #f8fafc; border-color: #4f46e5; color: #4f46e5; }
+@media (max-width: 640px) {
+    .job-cards-grid { grid-template-columns: 1fr; }
+}
 </style>
 """, unsafe_allow_html=True)
 
+import html as _html
 import re
+import urllib.parse
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def fetch_all_jobs_from_db():
@@ -126,47 +468,43 @@ def parse_salary_and_check(salary_str: str) -> str:
     max_sal = max(clean_nums)
     return '🟢 Green' if max_sal >= 41700 else '🔴 Red'
 
-st.title("💼 UK Sponsorship Job Scout")
-st.markdown("Scan for live jobs from UK companies that offer visa sponsorship, straight from ATS platforms.")
+# Detect whether we are inside one of the 80 /jobs/ or /sponsors/ SEO hubs (which already render a top nav bar)
+is_hub_embed = st.query_params.get("auto_search") == "true"
 
-st.info("**Salary Check Legend**: 🟢 >= £41,700 | 🔴 < £41,700 | 🟠 Missing or Unclear (Depends on experience, hourly rate, etc.)\n\n*Note: We use the standard £41,700 Skilled Worker rate to calculate the salary traffic light. Sponsorship criteria may differ based on your visa type (e.g., Health and Care visas or New Entrants have a much lower threshold).*")
+hero_nav_html = (
+    ""
+    if is_hub_embed
+    else (
+        "<div class='scout-hero-nav'>"
+        "<a href='https://sponsorshipscout.co.uk/tracker/' target='_blank' class='scout-nav-btn scout-nav-ghost'>📋 Free Job Tracker</a>"
+        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' class='scout-nav-btn scout-nav-primary'>🎯 AI CV Optimizer · 30 Free Tokens</a>"
+        "</div>"
+    )
+)
 
-st.divider()
+st.markdown(
+    "<div class='scout-hero'>"
+    "<div class='scout-hero-top'>"
+    "<div>"
+    "<div class='scout-hero-brand'>"
+    "<h1 class='scout-hero-title'>💼 Sponsorship Scout</h1>"
+    "<span class='scout-hero-pill'>100% Free · Latest Licensed Sponsor Jobs</span>"
+    "</div>"
+    "<p class='scout-hero-sub'><strong>UK Sponsorship Job Scout</strong> — Search 20,000+ live UK visa-sponsored roles pulled directly from employer ATS boards, NHS Trusts, and UK Universities.</p>"
+    "</div>"
+    f"{hero_nav_html}"
+    "</div>"
+    "<div class='scout-legend-row'>"
+    "<strong>Salary Threshold Checker:</strong>"
+    "<span class='scout-legend-pill slp-green'>🟢 ≥ £41,700</span>"
+    "<span class='scout-legend-pill slp-red'>🔴 &lt; £41,700</span>"
+    "<span class='scout-legend-pill slp-amber'>🟠 Unlisted / Varies</span>"
+    "<span>Standard Skilled Worker rate (lower thresholds apply for Health &amp; Care and New Entrants)</span>"
+    "</div>"
+    "</div>",
+    unsafe_allow_html=True,
+)
 
-st.subheader("🎯 Search Criteria")
-
-with st.expander("ℹ️ How to use this search", expanded=True):
-    st.markdown("""
-    **Welcome! Here's how to fill out the search fields:**
-    
-    * **Job Title Keywords:** Enter comma-separated keywords for the roles you want (e.g., `Data Engineer, Software Developer, Python, Machine Learning Engineer, Carer, Doctor, Nurse`). Leave blank when searching by Company to view all roles at that sponsor.
-    * **Company (Optional):** Filter by one or more licensed UK sponsors (e.g., `Monzo`, `Wise`, `NHS`, `Palantir`).
-    * **Location:** Enter your target cities or regions, separated by commas (e.g., `London, Manchester, Bristol`). You can also just enter `UK` for nationwide searches.
-    """)
-
-default_company = st.query_params.get("company", "")
-default_title = st.query_params.get("search", "" if default_company else "Data Engineer")
-default_loc = st.query_params.get("location", "UK" if default_company else "London")
-
-row1_col1, row1_col2, row1_col3 = st.columns([2, 1.5, 1.5])
-with row1_col1:
-    job_title = st.text_input("Job Title Keywords", default_title, help="Comma-separated keywords for job titles. Leave blank to show all roles for a specific company.")
-with row1_col2:
-    company_filter = st.text_input("Company (Optional)", default_company, help="Comma-separated sponsor names (e.g. Monzo, Wise, NHS, Palantir).")
-with row1_col3:
-    location = st.text_input("Location", default_loc, help="Comma-separated locations (or UK for nationwide).")
-
-row2_col1, row2_col2 = st.columns(2)
-with row2_col1:
-    role_level = st.selectbox("Role Level", ["Any", "Junior / Entry", "Mid Level", "Senior / Lead", "Director / Exec"])
-with row2_col2:
-    salary_threshold = st.selectbox("Salary Threshold", ["Any", "Meets Threshold or Unknown", "Strictly Meets Threshold"])
-
-cv_text = st.text_area("Paste your CV (Optional for ATS Match)", help="Paste your CV text to get a match score against full job descriptions.", max_chars=50000)
-st.caption("This runs a strict ATS keyword algorithm against the full job description.")
-st.markdown("<p style='font-size: 11px; color: #888; margin-top: -10px;'>(Your CV is temporarily securely stored for 24 hours to enable cross-platform AI ATS Optimization, after which it is permanently deleted. We do not sell or use this data for any other purpose. For peace of mind, feel free to omit your name and contact info before pasting.)</p>", unsafe_allow_html=True)
-
-st.markdown("<br>", unsafe_allow_html=True)
 if 'is_searching' not in st.session_state:
     st.session_state.is_searching = False
 if 'auto_triggered' not in st.session_state:
@@ -177,16 +515,61 @@ if 'search_done' not in st.session_state:
     st.session_state.search_done = False
 if 'search_messages' not in st.session_state:
     st.session_state.search_messages = []
-    
+
+
 def trigger_search():
     st.session_state.is_searching = True
     st.session_state.search_done = False
     st.session_state.search_messages = []
 
-btn_col1, btn_col2, btn_col3 = st.columns([1, 2, 1])
-with btn_col2:
-    st.button("🚀 Find Sponsored Jobs", type="primary", use_container_width=True, disabled=st.session_state.is_searching, on_click=trigger_search)
-st.divider()
+
+with st.container(border=True):
+    st.markdown("<div class='scout-card-heading'>🎯 Filter UK Sponsored Jobs</div>", unsafe_allow_html=True)
+
+    with st.expander("ℹ️ Search tips & UK salary threshold guide", expanded=False):
+        st.markdown("""
+        * **Job Title Keywords:** Comma-separated roles (e.g., `Data Engineer, Software Developer, Python, Nurse, Doctor, Lecturer`). Leave blank when filtering by **Company** to see all roles at that sponsor.
+        * **Company (Optional):** Filter by one or more licensed UK sponsors (e.g., `Monzo`, `Wise`, `NHS`, `Palantir`, `University of Oxford`).
+        * **Location:** Comma-separated UK cities (e.g., `London, Manchester, Bristol`) or `UK` for nationwide.
+        * **Salary Traffic Light:** Based on the standard **£41,700** UK Skilled Worker threshold. Health & Care Worker visas, PhD STEM roles, and New Entrant graduates often qualify at lower thresholds.
+        """)
+
+    default_company = st.query_params.get("company", "")
+    default_title = st.query_params.get("search", "" if default_company else "Data Engineer")
+    default_loc = st.query_params.get("location", "UK" if default_company else "London")
+
+    row1_col1, row1_col2, row1_col3 = st.columns([2, 1.5, 1.5])
+    with row1_col1:
+        job_title = st.text_input("Job Title Keywords", default_title, help="Comma-separated keywords for job titles. Leave blank to show all roles for a specific company.")
+    with row1_col2:
+        company_filter = st.text_input("Company (Optional)", default_company, help="Comma-separated sponsor names (e.g. Monzo, Wise, NHS, Palantir).")
+    with row1_col3:
+        location = st.text_input("Location", default_loc, help="Comma-separated locations (or UK for nationwide).")
+
+    row2_col1, row2_col2 = st.columns(2)
+    with row2_col1:
+        role_level = st.selectbox("Role Level", ["Any", "Junior / Entry", "Mid Level", "Senior / Lead", "Director / Exec"])
+    with row2_col2:
+        salary_threshold = st.selectbox("Salary Threshold", ["Any", "Meets Threshold or Unknown", "Strictly Meets Threshold"])
+
+    cv_text = st.text_area("Paste your CV (Optional for ATS Match)", help="Paste your CV text to get a match score against full job descriptions.", max_chars=50000, height=110)
+    st.caption("Runs a strict ATS keyword match against full job descriptions.")
+    st.markdown("<p style='font-size: 11px; color: #64748b; margin-top: -10px; margin-bottom: 10px;'>Your CV is temporarily securely stored for 24 hours to enable AI ATS Optimization, then permanently deleted. We never sell applicant data — feel free to omit your name and contact details before pasting.</p>", unsafe_allow_html=True)
+
+    btn_label = "⏳ Searching UK Sponsors..." if st.session_state.is_searching else "🚀 Find Sponsored Jobs"
+    btn_col1, btn_col2, btn_col3 = st.columns([1, 2, 1])
+    with btn_col2:
+        st.button(btn_label, type="primary", use_container_width=True, disabled=st.session_state.is_searching, on_click=trigger_search)
+
+    if st.session_state.is_searching:
+        loading_msg = "Scanning 20,000+ UK sponsored jobs & scoring your CV..." if cv_text.strip() else "Scanning 20,000+ live UK sponsored jobs..."
+        st.markdown(
+            f"<div class='scout-loading-bar' role='status' aria-live='polite'>"
+            f"<span class='scout-spinner'></span>"
+            f"<span>{loading_msg} Please wait…</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
 
 def _matches_company(company_lower: str, company_terms: list) -> bool:
     if not company_terms:
@@ -267,8 +650,9 @@ def _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_thres
                 matches_level = not any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in (level_keywords_junior + level_keywords_senior + level_keywords_director))
 
         if matches_title and matches_loc and matches_level:
-            salary = job.get('salary', '')
+            salary = " ".join(str(job.get('salary') or '').split())
             job_copy = dict(job)
+            job_copy['salary'] = salary
             job_copy['Salary Check'] = parse_salary_and_check(salary)
 
             matches_salary = True
@@ -422,7 +806,119 @@ if st.session_state.is_searching:
         st.session_state.search_done = True
         st.rerun()
 
+def _clean_inline(val, fallback: str = "") -> str:
+    txt = " ".join(str(val or "").split())
+    return _html.escape(txt if txt else fallback)
+
+
+def _safe_http_url(url_val) -> str:
+    s = " ".join(str(url_val or "").split())
+    if s.startswith("https://") or s.startswith("http://"):
+        return _html.escape(s, quote=True)
+    return ""
+
+
+def _build_single_card_html(job: dict) -> str:
+    company = _clean_inline(job.get("company"), "Verified Sponsor")
+    title = _clean_inline(job.get("title"), "UK Sponsored Role")
+    loc = _clean_inline(job.get("location"), "United Kingdom")
+    routes = _clean_inline(job.get("routes") or job.get("visa_routes"), "Skilled Worker")
+    salary_raw = " ".join(str(job.get("salary") or "").split())
+    salary_check = str(job.get("Salary Check") or "🟠 Amber")
+
+    if "Green" in salary_check:
+        pill_cls = "jc-pill-green"
+        pill_txt = f"🟢 {_html.escape(salary_raw) if salary_raw else 'Meets £41.7k'}"
+    elif "Red" in salary_check:
+        pill_cls = "jc-pill-red"
+        pill_txt = f"🔴 {_html.escape(salary_raw) if salary_raw else 'Below £41.7k'}"
+    else:
+        pill_cls = "jc-pill-amber"
+        pill_txt = f"🟠 {_html.escape(salary_raw) if salary_raw else 'Salary unlisted'}"
+
+    ats_badge = ""
+    is_low_ats = False
+    if job.get("CV Match Score"):
+        raw_score = job.get("_raw_score")
+        if raw_score is None:
+            try:
+                raw_score = float(str(job.get("CV Match Score")).replace("%", "").strip())
+            except ValueError:
+                raw_score = 0.0
+        score_txt = _clean_inline(job["CV Match Score"])
+        if raw_score >= 95:
+            ats_badge = f"<span class='jc-pill jc-pill-green'>✅ ATS: {score_txt}</span>"
+        elif raw_score >= 65:
+            is_low_ats = True
+            ats_badge = f"<span class='jc-pill jc-pill-amber'>⚠️ ATS: {score_txt}</span>"
+        else:
+            is_low_ats = True
+            ats_badge = f"<span class='jc-pill jc-pill-red'>⚠️ ATS: {score_txt}</span>"
+
+    apply_href = _safe_http_url(job.get("url"))
+    track_href = _safe_http_url(job.get("Track Job"))
+
+    ats_href = _safe_http_url(job.get("Boost ATS Score"))
+    if not ats_href and job.get("id"):
+        enc_id = urllib.parse.quote_plus(str(job.get("id")))
+        ats_href = f"https://sponsorshipscout.co.uk/ats-optimizer/?job_id={enc_id}"
+
+    actions = []
+    if apply_href:
+        actions.append(f"<a href='{apply_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-primary'>Apply ↗</a>")
+    if track_href:
+        actions.append(f"<a href='{track_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-save'>📌 Save</a>")
+    if ats_href:
+        if is_low_ats:
+            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Optimize CV</a>")
+        else:
+            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Optimize CV</a>")
+
+    return (
+        "<div class='job-card'>"
+        f"<div class='job-card-top'><span class='jc-company'>{company}</span>"
+        f"<div class='jc-badges'><span class='jc-pill {pill_cls}'>{pill_txt}</span>{ats_badge}</div></div>"
+        f"<div class='job-card-title'>{title}</div>"
+        f"<div class='job-card-meta'>📍 {loc}<br>🛂 {routes}</div>"
+        f"<div class='job-card-actions'>{''.join(actions)}</div>"
+        "</div>"
+    )
+
+
+def _render_paginated_cards(jobs_list: list, state_key: str, page_size: int = 20):
+    total = len(jobs_list)
+    if not total:
+        return
+    total_pages = max(1, (total + page_size - 1) // page_size)
+    if state_key not in st.session_state or st.session_state[state_key] > total_pages:
+        st.session_state[state_key] = 1
+    page = st.session_state[state_key]
+    start = (page - 1) * page_size
+    end = min(start + page_size, total)
+
+    cards_html = "".join(_build_single_card_html(j) for j in jobs_list[start:end]).replace("\n", " ")
+    st.markdown(f"<div class='job-cards-grid'>{cards_html}</div>", unsafe_allow_html=True)
+
+    if total_pages > 1:
+        p1, p2, p3 = st.columns([1, 2, 1])
+        with p1:
+            if st.button("⬅️ Previous", key=f"{state_key}_prev", disabled=(page <= 1), use_container_width=True):
+                st.session_state[state_key] = page - 1
+                st.rerun()
+        with p2:
+            st.markdown(
+                f"<div style='text-align:center; padding-top:8px; font-size:13px; color:#475569; font-weight:600;'>"
+                f"Showing {start + 1}–{end} of {total} (Page {page} / {total_pages})</div>",
+                unsafe_allow_html=True,
+            )
+        with p3:
+            if st.button("Next ➡️", key=f"{state_key}_next", disabled=(page >= total_pages), use_container_width=True):
+                st.session_state[state_key] = page + 1
+                st.rerun()
+
+
 if st.session_state.search_done:
+    st.markdown("<div id='results-anchor'></div>", unsafe_allow_html=True)
     for msg_type, msg in st.session_state.get('search_messages', []):
         if msg_type == "warning":
             st.warning(msg)
@@ -434,28 +930,49 @@ if st.session_state.search_done:
     exact_matches = st.session_state.get('exact_matches', [])
     broader_matches = st.session_state.get('broader_matches', [])
     
-    kofi_banner_html = (
+    ats_cta_banner_html = (
         "<div class='scout-banner' style='margin-bottom: 12px; font-size: 13px; color: #475569;'>"
-        "<div class='scout-banner-text'>💡 <b>UK sponsorship job-seekers spend £150+</b> on paywalled directories. Our <b>Job Search &amp; Application Tracker are 100% free forever</b>—support our server costs on Ko-fi, or try our <b>AI CV ATS Optimizer</b> (30 free tokens) to boost your interview chances.</div>"
+        "<div class='scout-banner-text'><strong style='color: #0f172a;'>🎯 Stop Getting Filtered Out by Automated ATS Screens</strong><br>Top UK licensed sponsors receive hundreds of applications per opening. Tailor your full CV &amp; cover letter to any role below in seconds — <b>30 free tokens included, no subscription</b>.</div>"
         "<div class='scout-banner-actions'>"
-        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' style='display: inline-block; background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;'>🎯 Optimize CV</a>"
-        "<a href='https://ko-fi.com/sponsorshipscout' target='_blank' style='display: inline-block; background-color: #4f46e5; color: white; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;'>☕ Support on Ko-fi</a>"
+        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' style='display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 4px rgba(79,70,229,0.2);'>🎯 Optimize My CV</a>"
+        "<a href='https://sponsorshipscout.co.uk/tracker/' target='_blank' style='display: inline-block; background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;'>📋 Free Job Tracker</a>"
         "</div>"
         "</div>"
     )
 
     table_col_config = {
-        "url": st.column_config.LinkColumn("Apply Link"),
-        "Track Job": st.column_config.LinkColumn("Track Job", display_text="📌 Save"),
+        "Track Job": st.column_config.LinkColumn("Track Job", display_text="📌 Save", width="small"),
+        "url": st.column_config.LinkColumn("Apply Link", display_text="Apply ↗", width="small"),
+        "Salary Check": st.column_config.TextColumn("Salary Threshold Checker"),
         "Boost ATS Score": st.column_config.LinkColumn("Boost ATS Score", display_text="⚠️ Optimize CV")
     }
+    ordered_cols = ['Track Job', 'company', 'title', 'url', 'Salary Check', 'salary', 'location', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
 
     if exact_matches or broader_matches:
+        view_mode = st.radio(
+            "Display Mode",
+            ["Auto", "📱 Cards", "📊 Table"],
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+        if view_mode == "Auto":
+            st.markdown(
+                """<style>
+                @media (max-width: 768px) {
+                    div[data-testid="stDataFrame"] { display: none !important; }
+                }
+                @media (min-width: 769px) {
+                    .st-key-mobile_exact_cards,
+                    .st-key-mobile_broad_cards { display: none !important; }
+                }
+                </style>""",
+                unsafe_allow_html=True,
+            )
+
         if exact_matches:
             st.success(f"Found {len(exact_matches)} exact matches!")
             df_exact = pd.DataFrame(exact_matches)
-            cols = ['company', 'title', 'location', 'url', 'Track Job', 'salary', 'Salary Check', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
-            df_exact = df_exact[[c for c in cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
+            df_exact = df_exact[[c for c in ordered_cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
         
             col1, col2 = st.columns(2)
             with col1:
@@ -463,12 +980,19 @@ if st.session_state.search_done:
             with col2:
                 st.metric("Unique Companies", df_exact['company'].nunique())
             
-            st.markdown(kofi_banner_html, unsafe_allow_html=True)
+            st.markdown(ats_cta_banner_html, unsafe_allow_html=True)
             
             if 'ATS Status' in df_exact.columns and (df_exact['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
-                st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link in the table below to have our AI automatically rewrite your CV for that specific role.**")
+                st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link below to have our AI automatically rewrite your CV for that specific role.**")
             
-            st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
+            if view_mode == "📱 Cards":
+                _render_paginated_cards(exact_matches, "exact_cards_page", page_size=24)
+            elif view_mode == "📊 Table":
+                st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
+            else:
+                st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
+                with st.container(key="mobile_exact_cards"):
+                    _render_paginated_cards(exact_matches, "exact_cards_page", page_size=20)
         else:
             st.warning("We couldn't find an exact match for your search, but here are other roles like it:")
         
@@ -476,24 +1000,30 @@ if st.session_state.search_done:
             if exact_matches:
                 st.info(f"Found {len(broader_matches)} broader matches similar to your search:")
             df_broad = pd.DataFrame(broader_matches)
-            cols = ['company', 'title', 'location', 'url', 'Track Job', 'salary', 'Salary Check', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
-            df_broad = df_broad[[c for c in cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
+            df_broad = df_broad[[c for c in ordered_cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
         
-            st.markdown(kofi_banner_html, unsafe_allow_html=True)
+            st.markdown(ats_cta_banner_html, unsafe_allow_html=True)
 
             if 'ATS Status' in df_broad.columns and (df_broad['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
-                st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link in the table below to have our AI automatically rewrite your CV for that specific role.**")
+                st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link below to have our AI automatically rewrite your CV for that specific role.**")
             
-            st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
+            if view_mode == "📱 Cards":
+                _render_paginated_cards(broader_matches, "broad_cards_page", page_size=24)
+            elif view_mode == "📊 Table":
+                st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
+            else:
+                st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
+                with st.container(key="mobile_broad_cards"):
+                    _render_paginated_cards(broader_matches, "broad_cards_page", page_size=20)
     else:
         st.warning("No sponsored jobs found matching your criteria.")
 
     components.html(
         """
         <script>
-        const df = window.parent.document.querySelector('.stDataFrame, [data-testid="stDataFrame"]');
-        if(df) {
-            df.scrollIntoView({behavior: 'smooth', block: 'start'});
+        const target = window.parent.document.querySelector('#results-anchor, .stDataFrame, [data-testid="stDataFrame"]');
+        if(target) {
+            target.scrollIntoView({behavior: 'smooth', block: 'start'});
         }
         </script>
         """,
@@ -504,15 +1034,14 @@ st.markdown(
     """
     <div class="scout-banner" style="padding: 14px 18px; border-radius: 12px; margin-top: 28px;">
         <div class="scout-banner-text">
-            <div style="color: #1e293b; font-size: 14px; font-weight: 600; margin-bottom: 3px;">☕ Keep Sponsorship Scout Job Search Free Forever</div>
-            <div style="color: #64748b; font-size: 12px; line-height: 1.5;">
-                We maintain a refreshing database of 20,000+ UK sponsored jobs and a free <b>Job Tracker</b> completely free. Support our server costs on <b>Ko-fi</b>, tailor your resume with our <b>AI CV ATS Optimizer</b>, or check out <b>TinyToolz</b> for useful web micro-tools.
+            <div style="color: #0f172a; font-size: 14px; font-weight: 700; margin-bottom: 3px;">💼 Built Free &amp; Open-Source by TinyToolzHub</div>
+            <div style="color: #64748b; font-size: 12.5px; line-height: 1.5;">
+                If Sponsorship Scout helped you discover sponsors or land interviews, feel free to buy the maker a coffee — or explore our other productivity micro-tools on <b>TinyToolz</b>.
             </div>
         </div>
         <div class="scout-banner-actions">
-            <a href="https://sponsorshipscout.co.uk/tracker/" target="_blank" style="display: inline-block; background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;">📋 Job Tracker</a>
-            <a href="https://ko-fi.com/sponsorshipscout" target="_blank" style="display: inline-block; background-color: #4f46e5; color: white; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;">☕ Support on Ko-fi</a>
-            <a href="https://tinytoolzhub.org/?utm_source=sponsorship_scouter" target="_blank" style="display: inline-block; background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;">🧰 TinyToolz</a>
+            <a href="https://ko-fi.com/sponsorshipscout" target="_blank" style="display: inline-block; background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;">☕ Buy Me a Coffee</a>
+            <a href="https://tinytoolzhub.org/?utm_source=sponsorship_scouter" target="_blank" style="display: inline-block; background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;">🧰 Explore TinyToolz</a>
         </div>
     </div>
     <div style="height: 65px;"></div>
