@@ -385,8 +385,9 @@ def _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_thres
                 matches_level = not any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in (level_keywords_junior + level_keywords_senior + level_keywords_director))
 
         if matches_title and matches_loc and matches_level:
-            salary = job.get('salary', '')
+            salary = " ".join(str(job.get('salary') or '').split())
             job_copy = dict(job)
+            job_copy['salary'] = salary
             job_copy['Salary Check'] = parse_salary_and_check(salary)
 
             matches_salary = True
@@ -540,19 +541,24 @@ if st.session_state.is_searching:
         st.session_state.search_done = True
         st.rerun()
 
+def _clean_inline(val, fallback: str = "") -> str:
+    txt = " ".join(str(val or "").split())
+    return _html.escape(txt if txt else fallback)
+
+
 def _safe_http_url(url_val) -> str:
-    s = str(url_val or "").strip()
+    s = " ".join(str(url_val or "").split())
     if s.startswith("https://") or s.startswith("http://"):
         return _html.escape(s, quote=True)
     return ""
 
 
 def _build_single_card_html(job: dict) -> str:
-    company = _html.escape(str(job.get("company") or "Verified Sponsor"))
-    title = _html.escape(str(job.get("title") or "UK Sponsored Role"))
-    loc = _html.escape(str(job.get("location") or "United Kingdom"))
-    routes = _html.escape(str(job.get("routes") or job.get("visa_routes") or "Skilled Worker"))
-    salary_raw = str(job.get("salary") or "").strip()
+    company = _clean_inline(job.get("company"), "Verified Sponsor")
+    title = _clean_inline(job.get("title"), "UK Sponsored Role")
+    loc = _clean_inline(job.get("location"), "United Kingdom")
+    routes = _clean_inline(job.get("routes") or job.get("visa_routes"), "Skilled Worker")
+    salary_raw = " ".join(str(job.get("salary") or "").split())
     salary_check = str(job.get("Salary Check") or "🟠 Amber")
 
     if "Green" in salary_check:
@@ -567,7 +573,7 @@ def _build_single_card_html(job: dict) -> str:
 
     ats_badge = ""
     if job.get("CV Match Score"):
-        ats_badge = f"<span class='jc-pill jc-pill-ats'>ATS: {_html.escape(str(job['CV Match Score']))}</span>"
+        ats_badge = f"<span class='jc-pill jc-pill-ats'>ATS: {_clean_inline(job['CV Match Score'])}</span>"
 
     apply_href = _safe_http_url(job.get("url"))
     track_href = _safe_http_url(job.get("Track Job"))
@@ -596,13 +602,13 @@ def _build_single_card_html(job: dict) -> str:
     )
 
 
-def _render_auto_mobile_cards(jobs_list: list, wrap_class: str = "mobile-cards-wrap"):
-    """Render responsive HTML job cards in clean native expandable batches (zero desktop clutter)."""
+def _render_auto_mobile_cards(jobs_list: list, wrap_class: str = "mobile-cards-wrap", initial_count: int = 20):
+    """Render responsive HTML job cards in clean native expandable batches (guaranteed single-line HTML so Markdown never breaks)."""
     total = len(jobs_list)
     if not total:
         return
-    batch_size = 20
-    max_batches = 6  # Up to 120 cards inline without bloating DOM
+    batch_size = initial_count
+    max_batches = 5  # Up to 100 cards inline without bloating DOM
     first_html = "".join(_build_single_card_html(j) for j in jobs_list[:batch_size])
     parts = [f"<div class='{wrap_class}'><div class='job-cards-grid'>{first_html}</div>"]
 
@@ -625,7 +631,8 @@ def _render_auto_mobile_cards(jobs_list: list, wrap_class: str = "mobile-cards-w
             f"Showing top {shown} of {total} roles. Narrow your search or switch to <b>📱 Cards</b> / <b>📊 Table</b> above to browse all {total}.</p>"
         )
     parts.append("</div>")
-    st.markdown("".join(parts), unsafe_allow_html=True)
+    # Strip any stray newlines so CommonMark never terminates the HTML block
+    st.markdown("".join(parts).replace("\n", " "), unsafe_allow_html=True)
 
 
 def _render_paginated_cards(jobs_list: list, state_key: str, page_size: int = 25):
@@ -639,7 +646,7 @@ def _render_paginated_cards(jobs_list: list, state_key: str, page_size: int = 25
     start = (page - 1) * page_size
     end = min(start + page_size, total)
 
-    cards_html = "".join(_build_single_card_html(j) for j in jobs_list[start:end])
+    cards_html = "".join(_build_single_card_html(j) for j in jobs_list[start:end]).replace("\n", " ")
     st.markdown(f"<div class='job-cards-grid'>{cards_html}</div>", unsafe_allow_html=True)
 
     if total_pages > 1:
@@ -693,11 +700,11 @@ if st.session_state.search_done:
     if exact_matches or broader_matches:
         view_mode = st.radio(
             "Display Mode",
-            ["Auto (Table on Desktop, Cards on Mobile)", "📱 Cards", "📊 Table"],
+            ["Auto", "📱 Cards", "📊 Table"],
             horizontal=True,
             label_visibility="collapsed",
         )
-        if view_mode.startswith("Auto"):
+        if view_mode == "Auto":
             st.markdown(
                 """<style>
                 @media (max-width: 768px) {
@@ -733,7 +740,7 @@ if st.session_state.search_done:
                 st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
             else:
                 st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
-                _render_auto_mobile_cards(exact_matches)
+                _render_auto_mobile_cards(exact_matches, initial_count=20)
         else:
             st.warning("We couldn't find an exact match for your search, but here are other roles like it:")
         
@@ -743,7 +750,8 @@ if st.session_state.search_done:
             df_broad = pd.DataFrame(broader_matches)
             df_broad = df_broad[[c for c in ordered_cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
         
-            st.markdown(kofi_banner_html, unsafe_allow_html=True)
+            if not exact_matches:
+                st.markdown(kofi_banner_html, unsafe_allow_html=True)
 
             if 'ATS Status' in df_broad.columns and (df_broad['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
                 st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link below to have our AI automatically rewrite your CV for that specific role.**")
@@ -754,7 +762,7 @@ if st.session_state.search_done:
                 st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
             else:
                 st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
-                _render_auto_mobile_cards(broader_matches)
+                _render_auto_mobile_cards(broader_matches, initial_count=15)
     else:
         st.warning("No sponsored jobs found matching your criteria.")
 
