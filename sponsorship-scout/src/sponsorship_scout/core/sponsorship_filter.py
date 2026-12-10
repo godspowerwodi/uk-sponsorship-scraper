@@ -47,13 +47,19 @@ _NO_SPONSORSHIP_PATTERNS = [
         r'(?:visa\s+)?(?:sponsorship|certificate\s+of\s+sponsorship)\b',
         re.IGNORECASE,
     ),
-    # 4. "visa sponsorship is not available / offered / provided / supported / possible / unavailable"
+    # 4. "visa sponsorship [for this role] is [unfortunately] not [normally] available / offered / provided / supported / possible"
+    #    and "sponsorship cannot / will not be offered / provided / considered"
     re.compile(
         r'\b(?:uk\s+|skilled\s+worker\s+|tier\s*2\s+|work\s+|visa\s+)?'
         r'(?:sponsorship|certificate\s+of\s+sponsorship)\s+'
-        r'(?:is|are|will\s+be)\s+(?:currently\s+)?'
-        r'(?:not\s+(?:available|offered|provided|supported|possible|applicable|included|considered|an\s+option|permitted)|'
-        r'unavailable|no\s+longer\s+available)\b',
+        r'(?:for\s+this\s+(?:role|post|position|vacancy|job)\s+)?'
+        r'(?:(?:is|are|will\s+be)\s+'
+        r'(?:(?:currently|presently|unfortunately|regrettably|normally|usually|generally|typically)\s+){0,2}'
+        r'(?:not\s+(?:(?:normally|usually|generally|typically|currently|presently|able\s+to\s+be)\s+)?'
+        r'(?:available|offered|provided|supported|possible|applicable|included|considered|an\s+option|permitted)|'
+        r'unavailable|no\s+longer\s+available)|'
+        r'(?:cannot|can[\'’]t|will\s+not|won[\'’]t)\s+be\s+'
+        r'(?:offered|provided|supported|granted|issued|considered|arranged|guaranteed))\b',
         re.IGNORECASE,
     ),
     # 5. "no visa sponsorship", "no sponsorship available / offered / provided", "no certificate of sponsorship"
@@ -65,7 +71,8 @@ _NO_SPONSORSHIP_PATTERNS = [
         r'certificate\s+of\s+sponsorship)\b',
         re.IGNORECASE,
     ),
-    # 6. "without requiring / needing / the need for visa sponsorship" or "right to work in the UK without sponsorship"
+    # 6. "without requiring / needing / the need for visa sponsorship", "will not require sponsorship",
+    #    or "right to work in the UK without sponsorship"
     re.compile(
         r'\bwithout\s+(?:requiring|needing|the\s+need\s+for|any\s+need\s+for)\s+'
         r'(?:current\s+|future\s+|uk\s+|employer\s+|company\s+|work\s+|skilled\s+worker\s+){0,3}'
@@ -73,7 +80,13 @@ _NO_SPONSORSHIP_PATTERNS = [
         re.IGNORECASE,
     ),
     re.compile(
-        r'\bright\s+to\s+work\s+in\s+the\s+(?:uk|united\s+kingdom)\s+without\s+'
+        r'\bwill\s+not\s+(?:require|need)\s+'
+        r'(?:any\s+|current\s+|future\s+|uk\s+|employer\s+|company\s+|work\s+|skilled\s+worker\s+){0,3}'
+        r'(?:visa\s+)?sponsorship\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\bright[\s-]+to[\s-]+work\s+in\s+the\s+(?:uk|united\s+kingdom)\s+without\s+'
         r'(?:any\s+|employer\s+|company\s+)?(?:visa\s+)?sponsorship\b',
         re.IGNORECASE,
     ),
