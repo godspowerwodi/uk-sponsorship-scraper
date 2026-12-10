@@ -31,7 +31,7 @@ def _parse_search_page(html: str) -> List[Dict]:
         title = clean_whitespace(link_el.get_text(' ', strip=True))
         if not title or _EXCLUDE_TITLE_RE.search(title):
             continue
-        href = link_el.get('href', '').strip()
+        href = (link_el.get('href', '') or '').split('?', 1)[0].split('#', 1)[0].strip()
         if not href:
             continue
         url = f"https://www.jobs.ac.uk{href}" if href.startswith('/') else href
@@ -89,29 +89,38 @@ async def fetch_jobs_ac_uk(session: aiohttp.ClientSession, search_terms: List[st
             pass
         return []
 
-    terms = search_terms if search_terms else [
-        "", "software", "data", "research fellow", "postdoctoral", "lecturer",
-        "engineer", "scientist", "analyst", "clinical", "cyber", "finance"
-    ]
-
     page_sem = asyncio.Semaphore(8)
+
     async def fetch_page_limited(term: str, page_idx: int):
         async with page_sem:
             return await fetch_page(term, page_idx)
 
-    tasks = []
-    for term in terms:
-        num_pages = 40 if term == "" else 4
-        for p in range(num_pages):
-            tasks.append(fetch_page_limited(term, p))
+    if search_terms:
+        tasks = [
+            fetch_page_limited(term, p)
+            for term in search_terms
+            for p in range(6)
+        ]
+        results = await asyncio.gather(*tasks)
+        for batch in results:
+            if batch:
+                raw_jobs.extend(batch)
+    else:
+        # Full portal sweep in polite batches of 20 pages, stopping early once pages run out (~2,450 total live jobs)
+        for start_page in range(0, 120, 20):
+            batch_results = await asyncio.gather(
+                *(fetch_page_limited("", p) for p in range(start_page, start_page + 20))
+            )
+            non_empty = 0
+            for batch in batch_results:
+                if batch:
+                    raw_jobs.extend(batch)
+                    non_empty += 1
+            if non_empty == 0:
+                break
 
-    results = await asyncio.gather(*tasks)
-    for batch in results:
-        if batch:
-            raw_jobs.extend(batch)
-
-    # Deduplicate by URL and cap cleanly for GitHub Actions speed
-    unique_jobs = list({j['url']: j for j in raw_jobs if j.get('url')}.values())[:1500]
+    # Deduplicate by URL and cap cleanly at 3,000 (covers ~100% of jobs.ac.uk)
+    unique_jobs = list({j['url']: j for j in raw_jobs if j.get('url')}.values())[:3000]
     if not unique_jobs:
         return "jobs.ac.uk", []
 

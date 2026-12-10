@@ -113,6 +113,59 @@ def send_to_supabase(jobs: List[Dict]):
                 print("[Supabase] Cleaned up ghost jobs (>28 days old).")
             except Exception as e:
                 print(f"[Supabase] Error purging ghost jobs: {e}")
+
+            # 4. Purge legacy duplicate NHS rows with search/pagination query params (?page=..., ?keyword=...)
+            try:
+                while True:
+                    resp = supabase.table("jobs").select("id").filter("url", "ilike", "%jobs.nhs.uk%?%").limit(1000).execute()
+                    if not resp.data:
+                        break
+                    chunk_ids = [r["id"] for r in resp.data]
+                    batch_delete_ids(chunk_ids, "legacy duplicate NHS query-param jobs")
+                    if len(chunk_ids) < 1000:
+                        break
+            except Exception as e:
+                print(f"[Supabase] Error purging legacy duplicate NHS jobs: {e}")
+
+            # 5. Purge non-UK jobs (e.g. Nigeria/Lagos/Abuja, USA, mainland Europe, Asia, bare Remote)
+            try:
+                from ..core.location_filter import is_uk_location
+                non_uk_ids = []
+                scan_offset = 0
+                scan_page_size = 1000
+                while True:
+                    resp = supabase.table("jobs").select("id, location, url, company").range(scan_offset, scan_offset + scan_page_size - 1).execute()
+                    if not resp.data:
+                        break
+                    for row in resp.data:
+                        if not is_uk_location(row.get("location") or "", url=row.get("url") or "", company=row.get("company") or ""):
+                            non_uk_ids.append(row["id"])
+                    if len(resp.data) < scan_page_size:
+                        break
+                    scan_offset += scan_page_size
+                batch_delete_ids(non_uk_ids, "non-UK jobs (strict UK location filter)")
+            except Exception as e:
+                print(f"[Supabase] Error purging non-UK jobs: {e}")
+
+            # 6. Purge jobs whose description explicitly excludes visa sponsorship (e.g. "not eligible for visa sponsorship")
+            try:
+                from ..core.sponsorship_filter import excludes_visa_sponsorship
+                no_spons_ids = []
+                scan_offset = 0
+                scan_page_size = 500
+                while True:
+                    resp = supabase.table("jobs").select("id, title, description").range(scan_offset, scan_offset + scan_page_size - 1).execute()
+                    if not resp.data:
+                        break
+                    for row in resp.data:
+                        if excludes_visa_sponsorship(row.get("description") or "", title=row.get("title") or ""):
+                            no_spons_ids.append(row["id"])
+                    if len(resp.data) < scan_page_size:
+                        break
+                    scan_offset += scan_page_size
+                batch_delete_ids(no_spons_ids, "explicit no-sponsorship jobs (JD screener)")
+            except Exception as e:
+                print(f"[Supabase] Error purging no-sponsorship jobs: {e}")
                 
         except Exception as e:
             print(f"[Supabase] Error upserting/deleting jobs: {e}")
