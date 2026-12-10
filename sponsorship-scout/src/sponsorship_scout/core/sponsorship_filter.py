@@ -39,12 +39,12 @@ _NO_SPONSORSHIP_PATTERNS = [
         r'(?:visas?|work\s+visas?|skilled\s+worker|tier\s*2|applicants?|candidates?|individuals?|this\s+(?:role|post|position)|for\s+this)\b',
         re.IGNORECASE,
     ),
-    # 3c. "does not qualify / meet the criteria / salary requirements for visa sponsorship"
+    # 3c. "does not qualify / meet the criteria / salary requirements for visa sponsorship / Skilled Worker visas"
     re.compile(
         r'\b(?:does\s+not|doesn[\'’]t|do\s+not|will\s+not|fails?\s+to)\s+'
         r'(?:qualify|meet\s+(?:the\s+)?(?:(?:ukvi|home\s+office|salary|minimum|eligibility|visa|skilled\s+worker)\s+){0,3}(?:criteria|requirements?|threshold))\s+'
-        r'for\s+(?:uk\s+|skilled\s+worker\s+|tier\s*2\s+|work\s+|a\s+){0,4}'
-        r'(?:visa\s+)?(?:sponsorship|certificate\s+of\s+sponsorship)\b',
+        r'for\s+(?:uk\s+|skilled\s+worker\s*[\/&]?\s*|health\s+and\s+care\s+(?:worker\s+)?|tier\s*2\s+|work\s+|a\s+){0,6}'
+        r'(?:(?:visa\s+)?(?:sponsorship|certificate\s+of\s+sponsorship)|visas?)\b',
         re.IGNORECASE,
     ),
     # 4. "visa sponsorship [for this role] is [unfortunately] not [normally] available / offered / provided / supported / possible"
@@ -92,6 +92,19 @@ _NO_SPONSORSHIP_PATTERNS = [
     ),
 ]
 
+# Generic NHS Trust-wide boilerplate: "Band 2, Band 3 and Band 4 roles are not eligible for sponsorship."
+# Should exclude Band 2-4 jobs, but NOT false-positive on Band 5/6/7/8/Doctor/Consultant roles at the same Trust.
+_NHS_BAND_2_TO_4_BOILERPLATE_RE = re.compile(
+    r'\bbands?\s*2(?:\s*,\s*band\s*3|\s*[-–to]+\s*4|\s*,\s*3)(?:\s*(?:and|&)\s*(?:band\s*)?4)?\s+'
+    r'(?:roles|posts|positions|vacancies)\s+are\s+not\s+eligible\s+for\s+(?:visa\s+)?sponsorship\b',
+    re.IGNORECASE,
+)
+_SENIOR_NHS_ROLE_RE = re.compile(
+    r'\b(?:band\s*[56789][a-d]?|consultant|registrar|specialty\s+doctor|staff\s+grade|foundation\s+doctor|general\s+practitioner)\b',
+    re.IGNORECASE,
+)
+_JUNIOR_NHS_BAND_RE = re.compile(r'\bband\s*[234]\b', re.IGNORECASE)
+
 
 def excludes_visa_sponsorship(description: str, title: str = "") -> bool:
     """
@@ -101,9 +114,30 @@ def excludes_visa_sponsorship(description: str, title: str = "") -> bool:
     text = f"{title or ''}\n{description or ''}".strip()
     if not text:
         return False
-    # Fast pre-check so 99% of regex work is skipped if "sponsor" isn't even mentioned
-    if "sponsor" not in text.lower():
+    # Fast pre-check so 99% of regex work is skipped if neither "sponsor" nor "visa" is mentioned
+    text_lower = text.lower()
+    if "sponsor" not in text_lower and "visa" not in text_lower:
         return False
     # Collapse excess whitespace/newlines so line-wrapped disclaimers still match cleanly
     normalized = " ".join(text.split())
+
+    # If the advert includes the generic NHS Trust footer about Band 2-4 roles, don't let that
+    # boilerplate false-positive on a Band 5+ / Doctor / Consultant role (unless the role also has
+    # a direct exclusion like "This role is not eligible for visa sponsorship").
+    if _NHS_BAND_2_TO_4_BOILERPLATE_RE.search(normalized):
+        title_str = title or ""
+        without_bp = _NHS_BAND_2_TO_4_BOILERPLATE_RE.sub("", normalized)
+        # Strip the sentence "only certain roles at Band 5 & above" so it doesn't trick _SENIOR_NHS_ROLE_RE
+        without_band5_note = re.sub(
+            r'only\s+certain\s+roles\s+at\s+band\s*5\s*(?:&|and)\s*above\s+are\s+eligible\s+for\s+(?:visa\s+)?sponsorship',
+            '',
+            without_bp,
+            flags=re.IGNORECASE,
+        )
+        is_senior_nhs = bool(_SENIOR_NHS_ROLE_RE.search(title_str)) or (
+            bool(_SENIOR_NHS_ROLE_RE.search(without_band5_note)) and not _JUNIOR_NHS_BAND_RE.search(title_str)
+        )
+        if is_senior_nhs and not _JUNIOR_NHS_BAND_RE.search(without_band5_note):
+            normalized = without_band5_note
+
     return any(pat.search(normalized) for pat in _NO_SPONSORSHIP_PATTERNS)
