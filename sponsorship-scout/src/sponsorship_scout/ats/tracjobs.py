@@ -81,7 +81,7 @@ async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]
             
     # Deduplicate jobs by URL
     unique_jobs = list({j['url']: j for j in jobs if j.get('url')}.values())
-    final_jobs = unique_jobs[:3000]
+    final_jobs = unique_jobs[:5000]
     
     sem = asyncio.Semaphore(10)
     import random

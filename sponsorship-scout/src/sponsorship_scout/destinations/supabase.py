@@ -126,6 +126,26 @@ def send_to_supabase(jobs: List[Dict]):
                         break
             except Exception as e:
                 print(f"[Supabase] Error purging legacy duplicate NHS jobs: {e}")
+
+            # 5. Purge non-UK jobs (e.g. Nigeria/Lagos/Abuja, USA, mainland Europe, Asia, bare Remote)
+            try:
+                from ..core.location_filter import is_uk_location
+                non_uk_ids = []
+                scan_offset = 0
+                scan_page_size = 1000
+                while True:
+                    resp = supabase.table("jobs").select("id, location, url, company").range(scan_offset, scan_offset + scan_page_size - 1).execute()
+                    if not resp.data:
+                        break
+                    for row in resp.data:
+                        if not is_uk_location(row.get("location") or "", url=row.get("url") or "", company=row.get("company") or ""):
+                            non_uk_ids.append(row["id"])
+                    if len(resp.data) < scan_page_size:
+                        break
+                    scan_offset += scan_page_size
+                batch_delete_ids(non_uk_ids, "non-UK jobs (strict UK location filter)")
+            except Exception as e:
+                print(f"[Supabase] Error purging non-UK jobs: {e}")
                 
         except Exception as e:
             print(f"[Supabase] Error upserting/deleting jobs: {e}")

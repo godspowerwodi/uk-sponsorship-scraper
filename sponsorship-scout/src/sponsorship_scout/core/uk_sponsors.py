@@ -10,25 +10,43 @@ from bs4 import BeautifulSoup
 from typing import Set, Tuple, List, Dict
 
 PRIORITY_TENANTS = {
-    # UK FinTech, Digital Banks & Payments
+    # UK FinTech, Digital Banks, Quant & Payments
     "monzo", "stripe", "wise", "revolut", "starlingbank", "checkout", "checkoutcom",
     "oaknorth", "tide", "lendable", "airwallex", "adyen", "sumup", "mollie",
     "plaid", "coinbase", "binance", "brex", "payoneer", "gocardless", "zopa",
     "truelayer", "curve", "cleo", "marshmallow", "moneybox", "pleo", "klarna",
-    # UK & London AI, Frontier Tech & Biotech
+    "kroo", "clearbank", "flagstone", "abound", "fundingcircle", "thought-machine",
+    "form3", "boku", "trading212", "freetrade", "taptapsend", "lemfi", "moniepoint",
+    "complyadvantage", "elliptic", "b2c2", "sardine", "wayflyer", "capchase",
+    "n26", "point72", "janestreet", "imc", "optiver", "citadel", "twosigma",
+    # UK & London AI, Frontier Tech, Defence & Biotech
     "openai", "anthropic", "wayve", "elevenlabs", "cohere", "isomorphiclabs",
     "scaleai", "deepmind", "synthesia", "quantexa", "darktrace", "benevolentai",
-    "oxfordnanopore", "healx",
-    # Cloud, Data, Cyber & Enterprise SaaS with UK Hubs
+    "oxfordnanopore", "healx", "helsing", "graphcore", "riverlane", "basecamp-research",
+    "accurx", "flohealth", "harvey", "legora", "perplexity", "runway",
+    # Cloud, Data, Cyber, Gaming & Enterprise SaaS with UK Hubs
     "cloudflare", "palantir", "databricks", "snowflake", "datadog", "okta",
     "gitlab", "figma", "notion", "vercel", "samsara", "intercom", "asana",
     "twilio", "snyk", "grafana", "hashicorp", "atlassian", "canva", "hubspot",
-    "crowdstrike", "wiz", "zendesk", "miro",
-    # Consumer Tech, Retail, Travel & Quant with UK Hubs
+    "crowdstrike", "wiz", "zendesk", "miro", "rippling", "beamery", "contentful",
+    "algolia", "linear", "supabase", "neon", "humaans", "ben", "improbable",
+    "epicgames", "rockstargames", "supercell", "foundry", "cityfibre", "oliverwyman",
+    # Consumer Tech, Energy, Media & Retail with UK Hubs
     "deliveroo", "trainline", "asos", "farfetch", "gousto", "skyscanner",
     "spotify", "airbnb", "reddit", "pinterest", "duolingo", "roblox", "wolt",
-    "getyourguide", "lyft", "ocado", "ocadotechnology", "octopusenergy",
-    "multiverse", "paddle", "janestreet", "imc", "optiver", "citadel", "twosigma"
+    "getyourguide", "lyft", "ocado", "ocadotechnology", "octopusenergy", "krakentech",
+    "ovoenergy", "multiverse", "paddle", "charlotte-tilbury", "primark", "wpp",
+    "autotrader", "carwow", "motorway", "butternutbox", "gymshark", "healf",
+    "freenow", "preply", "coursera"
+}
+
+# Verified UK licensed sponsors hosted on Workable (scanned politely in Phase 1 only,
+# never in the 125k speculative scan, because apply.workable.com enforces strict burst 429 limits).
+WORKABLE_PRIORITY_TENANTS = {
+    "kroo", "charlotte-tilbury", "plum", "cuvva", "pensionbee", "iwoca",
+    "tandem", "modulr", "yapily", "soldo", "spendesk", "payhawk",
+    "sifted", "oddbox", "huel", "numan", "unmind", "busuu", "robinai",
+    "luminance", "panaseer", "citymapper", "zapp", "gousto", "bloom-and-wild"
 }
 
 
@@ -154,13 +172,34 @@ CUSTOM_COMPANY_MAPPING = {
     "pinterest": "pinterest europe",
     "duolingo": "duolingo uk",
     "roblox": "roblox uk",
-    "vercel": "vercel uk"
+    "vercel": "vercel uk",
+    "kroo": "kroo bank",
+    "thought-machine": "thought machine",
+    "charlotte-tilbury": "charlotte tilbury",
+    "basecamp-research": "basecamp research",
+    "krakentech": "kraken technologies",
+    "ovoenergy": "ovo energy",
+    "butternutbox": "butternut box",
+    "flohealth": "flo health",
+    "fundingcircle": "funding circle",
+    "rockstargames": "rockstar",
+    "epicgames": "epic games",
+    "oliverwyman": "oliver wyman",
+    "trading212": "trading 212",
+    "taptapsend": "taptap send",
+    "autotrader": "auto trader",
+    "cityfibre": "cityfibre",
+    "clearbank": "clearbank",
+    "complyadvantage": "complyadvantage",
+    "rippling": "rippling uk"
 }
 
 def is_sponsored(company_name: str, sponsors_dict: Dict[str, Set[str]]) -> Tuple[bool, List[str]]:
     company_norm = company_name.strip().lower()
     if company_norm in CUSTOM_COMPANY_MAPPING:
         company_norm = CUSTOM_COMPANY_MAPPING[company_norm]
+    elif "-" in company_norm:
+        company_norm = company_norm.replace("-", " ")
     if company_norm in sponsors_dict:
         return True, list(sponsors_dict[company_norm])
     for s, routes in sponsors_dict.items():

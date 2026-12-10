@@ -7,7 +7,7 @@ from .salary_utils import extract_gbp_salary, clean_whitespace
 async def fetch_smartrecruiters(session: aiohttp.ClientSession, company: str) -> Tuple[str, List[Dict]]:
     jobs: List[Dict] = []
     limit = 100
-    max_pages = 5  # Up to 500 UK jobs per company
+    max_pages = 10  # Up to 1,000 UK jobs per company (stops early via totalFound)
     try:
         for page in range(max_pages):
             offset = page * limit

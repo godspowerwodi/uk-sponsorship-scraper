@@ -470,11 +470,14 @@ def fetch_all_jobs_from_db():
             if len(response.data) < page_size:
                 break
             offset += page_size
-        # Deduplicate rows by canonical URL (prevents duplicate NHS jobs with ?page= / ?keyword= query params)
+        # Filter strictly to UK-located jobs and deduplicate by canonical URL
+        from sponsorship_scout.core.location_filter import is_uk_location
         deduped_by_url = {}
         for row in jobs:
             raw_url = str(row.get("url") or "").strip()
             if not raw_url:
+                continue
+            if not is_uk_location(row.get("location") or "", url=raw_url, company=row.get("company") or ""):
                 continue
             url_lower = raw_url.lower()
             if "jobs.nhs.uk" in url_lower:

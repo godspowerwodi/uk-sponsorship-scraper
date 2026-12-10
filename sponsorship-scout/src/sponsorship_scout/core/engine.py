@@ -6,8 +6,9 @@ from datetime import datetime
 from typing import List, Dict, Set
 
 from .config import Config, Profile, DestinationType, DiscordDestination, GistDestination, SqliteDestination, SupabaseDestination
-from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored, PRIORITY_TENANTS
-from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS
+from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored, PRIORITY_TENANTS, WORKABLE_PRIORITY_TENANTS
+from .location_filter import is_uk_location
+from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS, fetch_workable
 from ..destinations import send_to_discord, send_to_gist, send_to_sqlite, send_to_supabase
 
 async def fetch_with_sem(func, session, arg, sem):
@@ -16,9 +17,9 @@ async def fetch_with_sem(func, session, arg, sem):
 
 async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -> List[Dict]:
     search_terms = search_terms or []
-    print(f"Scanning {len(tenant_ids)} companies asynchronously across {len(TENANT_SCRAPERS)} ATS platforms and {len(CENTRALIZED_SCRAPERS)} centralized scrapers...")
-    sem = asyncio.Semaphore(30)
-    connector = aiohttp.TCPConnector(limit=30) 
+    print(f"Scanning {len(tenant_ids)} companies asynchronously across {len(TENANT_SCRAPERS)} ATS platforms + Workable (Phase 1) + {len(CENTRALIZED_SCRAPERS)} centralized scrapers...")
+    sem = asyncio.Semaphore(50)
+    connector = aiohttp.TCPConnector(limit=60) 
     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'}
     
     all_jobs = []
@@ -47,6 +48,20 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
                     all_jobs.append(job)
             top_hits = sorted(p_counts.items(), key=lambda x: -x[1])[:12]
             print(f"[Phase 1] Priority scan complete: {sum(p_counts.values())} jobs across {len(p_counts)} active sponsors. Top: {top_hits}")
+
+        # Phase 1b: Polite Workable scan strictly on curated UK sponsors (apply.workable.com enforces burst 429s)
+        workable_list = sorted(WORKABLE_PRIORITY_TENANTS)
+        if workable_list:
+            workable_sem = asyncio.Semaphore(2)
+            w_results = await asyncio.gather(*(fetch_with_sem(fetch_workable, session, c, workable_sem) for c in workable_list))
+            w_total = 0
+            for company, jobs in w_results:
+                for job in jobs:
+                    job['company'] = job.get('company') or company
+                    job['added_date'] = datetime.now().strftime('%Y-%m-%d')
+                    all_jobs.append(job)
+                    w_total += 1
+            print(f"[Phase 1b] Polite Workable scan complete: {w_total} UK jobs across {len(workable_list)} curated sponsors.")
 
         centralized_tasks = []
         for scraper in CENTRALIZED_SCRAPERS:
@@ -167,24 +182,12 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                 from rapidfuzz import fuzz
                 matches_title = any(fuzz.partial_ratio(term.lower(), title) > 75 or fuzz.token_set_ratio(term.lower(), title) > 75 for term in profile.target_terms)
                 
-            matches_loc = True
-            
-            # --- BOUNCER LOGIC ---
+            # --- STRICT UK BOUNCER LOGIC ---
             url_lower = (job.get('url') or '').lower()
             company_lower = company.lower()
             is_nhs = "jobs.nhs.uk" in url_lower or "nhs" in company_lower
-            
-            if not is_nhs:
-                import re
-                blacklist_terms = ["usa", "us", "united states", "canada", "australia", "india", "germany", "france", "ireland", "new york", "california", "texas", "al", "ak", "az", "ar", "ca", "co", "ct", "de", "fl", "ga", "hi", "id", "il", "in", "ia", "ks", "ky", "la", "me", "md", "ma", "mi", "mn", "ms", "mo", "mt", "ne", "nv", "nh", "nj", "nm", "ny", "nc", "nd", "oh", "ok", "or", "pa", "ri", "sc", "sd", "tn", "tx", "ut", "vt", "va", "wa", "wv", "wi", "wy", "dc"]
-                hits_blacklist = any(re.search(r'\b' + re.escape(term) + r'\b', loc) for term in blacklist_terms)
-                
-                if hits_blacklist:
-                    uk_positive_terms = ["uk", "united kingdom", "gb", "great britain"]
-                    has_uk_term = any(re.search(r'\b' + re.escape(term) + r'\b', loc) for term in uk_positive_terms)
-                    if not has_uk_term:
-                        matches_loc = False
-            # ---------------------
+            matches_loc = is_uk_location(job.get('location') or '', url=url, company=company)
+            # -------------------------------
 
             if matches_loc and profile.target_locations:
                 broad_uk_terms = {"uk", "gb", "united kingdom"}
