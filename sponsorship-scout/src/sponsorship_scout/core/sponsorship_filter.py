@@ -42,7 +42,7 @@ _NO_SPONSORSHIP_PATTERNS = [
     # 3c. "does not qualify / meet the criteria / salary requirements for visa sponsorship"
     re.compile(
         r'\b(?:does\s+not|doesn[\'’]t|do\s+not|will\s+not|fails?\s+to)\s+'
-        r'(?:qualify|meet\s+(?:the\s+)?(?:ukvi\s+|home\s+office\s+|salary\s+|minimum\s+|eligibility\s+)?(?:criteria|requirements?|threshold))\s+'
+        r'(?:qualify|meet\s+(?:the\s+)?(?:(?:ukvi|home\s+office|salary|minimum|eligibility|visa|skilled\s+worker)\s+){0,3}(?:criteria|requirements?|threshold))\s+'
         r'for\s+(?:uk\s+|skilled\s+worker\s+|tier\s*2\s+|work\s+|a\s+){0,4}'
         r'(?:visa\s+)?(?:sponsorship|certificate\s+of\s+sponsorship)\b',
         re.IGNORECASE,
