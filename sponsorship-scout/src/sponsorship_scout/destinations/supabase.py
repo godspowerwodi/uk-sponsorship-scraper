@@ -113,6 +113,19 @@ def send_to_supabase(jobs: List[Dict]):
                 print("[Supabase] Cleaned up ghost jobs (>28 days old).")
             except Exception as e:
                 print(f"[Supabase] Error purging ghost jobs: {e}")
+
+            # 4. Purge legacy duplicate NHS rows with search/pagination query params (?page=..., ?keyword=...)
+            try:
+                while True:
+                    resp = supabase.table("jobs").select("id").filter("url", "ilike", "%jobs.nhs.uk%?%").limit(1000).execute()
+                    if not resp.data:
+                        break
+                    chunk_ids = [r["id"] for r in resp.data]
+                    batch_delete_ids(chunk_ids, "legacy duplicate NHS query-param jobs")
+                    if len(chunk_ids) < 1000:
+                        break
+            except Exception as e:
+                print(f"[Supabase] Error purging legacy duplicate NHS jobs: {e}")
                 
         except Exception as e:
             print(f"[Supabase] Error upserting/deleting jobs: {e}")

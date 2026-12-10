@@ -16,7 +16,7 @@ def _parse_tracjobs_html(text: str) -> List[Dict]:
         
         if title_elem and loc_block:
             title = title_elem.get_text(strip=True)
-            link = title_elem.get('href', '')
+            link = (title_elem.get('href', '') or '').split('?', 1)[0].split('#', 1)[0].strip()
             
             h3_elem = loc_block.find('h3')
             company = ''

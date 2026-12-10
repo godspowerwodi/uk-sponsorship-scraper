@@ -31,7 +31,7 @@ def _parse_search_page(html: str) -> List[Dict]:
         title = clean_whitespace(link_el.get_text(' ', strip=True))
         if not title or _EXCLUDE_TITLE_RE.search(title):
             continue
-        href = link_el.get('href', '').strip()
+        href = (link_el.get('href', '') or '').split('?', 1)[0].split('#', 1)[0].strip()
         if not href:
             continue
         url = f"https://www.jobs.ac.uk{href}" if href.startswith('/') else href

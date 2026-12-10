@@ -470,7 +470,29 @@ def fetch_all_jobs_from_db():
             if len(response.data) < page_size:
                 break
             offset += page_size
-        return jobs
+        # Deduplicate rows by canonical URL (prevents duplicate NHS jobs with ?page= / ?keyword= query params)
+        deduped_by_url = {}
+        for row in jobs:
+            raw_url = str(row.get("url") or "").strip()
+            if not raw_url:
+                continue
+            url_lower = raw_url.lower()
+            if "jobs.nhs.uk" in url_lower:
+                canon_key = url_lower.split("?", 1)[0].split("#", 1)[0].rstrip("/")
+            else:
+                canon_key = url_lower.rstrip("/")
+            existing = deduped_by_url.get(canon_key)
+            if existing is None:
+                deduped_by_url[canon_key] = row
+            else:
+                # Prefer clean canonical URL (no query string) or newer created_at
+                existing_has_q = "?" in str(existing.get("url") or "")
+                row_has_q = "?" in raw_url
+                if existing_has_q and not row_has_q:
+                    deduped_by_url[canon_key] = row
+                elif existing_has_q == row_has_q and str(row.get("created_at") or "") > str(existing.get("created_at") or ""):
+                    deduped_by_url[canon_key] = row
+        return list(deduped_by_url.values())
     except Exception as e:
         print(f"Failed to fetch jobs: {e}")
         return []
