@@ -8,6 +8,7 @@ from typing import List, Dict, Set
 from .config import Config, Profile, DestinationType, DiscordDestination, GistDestination, SqliteDestination, SupabaseDestination
 from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored, PRIORITY_TENANTS, WORKABLE_PRIORITY_TENANTS
 from .location_filter import is_uk_location
+from .sponsorship_filter import excludes_visa_sponsorship
 from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS, fetch_workable
 from ..destinations import send_to_discord, send_to_gist, send_to_sqlite, send_to_supabase
 
@@ -171,6 +172,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
             history = set()
 
         new_jobs = []
+        excluded_no_spons = 0
         for job in all_jobs:
             title = str(job.get('title') or '').lower()
             loc = str(job.get('location') or '').lower()
@@ -206,6 +208,9 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                         matches_loc = any(fuzz.partial_ratio(l.lower(), loc) > 75 or fuzz.token_set_ratio(l.lower(), loc) > 75 for l in profile.target_locations)
             
             if matches_title and matches_loc:
+                if excludes_visa_sponsorship(job.get('description') or '', title=job.get('title') or ''):
+                    excluded_no_spons += 1
+                    continue
                 is_spons, routes = is_sponsored(company, sponsors)
                 if is_spons:
                     job['visa_routes'] = ', '.join(routes)
@@ -213,6 +218,9 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                         print(f"[{profile.name}] Found: {company} - {job['title']}")
                         new_jobs.append(job)
                         history.add(url)
+
+        if excluded_no_spons:
+            print(f"[{profile.name}] Filtered out {excluded_no_spons} roles explicitly excluding visa sponsorship in their JD.")
                         
         if new_jobs:
             process_destinations(new_jobs, profile)
