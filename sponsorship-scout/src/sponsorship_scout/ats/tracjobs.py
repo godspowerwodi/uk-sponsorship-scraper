@@ -44,10 +44,42 @@ def _parse_tracjobs_html(text: str) -> List[Dict]:
     return jobs
 
 async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]) -> Tuple[str, List[Dict]]:
+    import random
+    import time
+    from ..core.db_cache import get_existing_job_ids_with_desc, get_job_id_from_url
+
     jobs = []
-    page_sem = asyncio.Semaphore(10)
+    page_sem = asyncio.Semaphore(6)
+    throttle_hits = 0
+    throttle_aborted = False
+
+    async def polite_get(url: str, timeout: int = 15):
+        nonlocal throttle_hits, throttle_aborted
+        if throttle_aborted:
+            return None
+        for attempt in range(2):
+            try:
+                async with session.get(url, timeout=timeout, ssl=False) as resp:
+                    if resp.status == 200:
+                        throttle_hits = 0
+                        return await resp.text()
+                    if resp.status in (429, 503):
+                        throttle_hits += 1
+                        if throttle_hits >= 5:
+                            throttle_aborted = True
+                            print(f"[TracJobs] Rate-limit circuit breaker triggered ({resp.status}); stopping politely.")
+                            return None
+                        await asyncio.sleep(5 * (attempt + 1))
+                        continue
+                    return None
+            except Exception:
+                if attempt == 0:
+                    await asyncio.sleep(1.0)
+        return None
     
     async def fetch_page(term: str, page: int):
+        if throttle_aborted:
+            return []
         if term:
             encoded_term = urllib.parse.quote(term)
             url = f"https://www.jobs.nhs.uk/candidate/search/results?keyword={encoded_term}&page={page}"
@@ -55,46 +87,94 @@ async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]
             url = f"https://www.jobs.nhs.uk/candidate/search/results?page={page}"
             
         async with page_sem:
-            try:
-                async with session.get(url, timeout=15, ssl=False) as resp:
-                    if resp.status == 200:
-                        text = await resp.text()
-                        return _parse_tracjobs_html(text)
-            except Exception:
-                pass
+            await asyncio.sleep(random.uniform(0.05, 0.15))
+            text = await polite_get(url, timeout=15)
+            if text:
+                return _parse_tracjobs_html(text)
         return []
 
-    terms_to_search = search_terms if search_terms else [
-        "", "doctor", "nurse", "carer", "healthcare assistant", "consultant",
-        "surgeon", "physiotherapist", "midwife", "paramedic", "pharmacist",
-        "radiographer", "biomedical", "scientist", "psychologist", "therapist",
-        "dentist", "software", "data", "analyst", "engineer", "finance", "manager"
-    ]
-    for term in terms_to_search:
-        pages = 100 if term == "" else 5
-        tasks = [fetch_page(term, page) for page in range(1, pages + 1)]
-        results = await asyncio.gather(*tasks)
-        
-        for parsed in results:
+    if search_terms:
+        for term in search_terms:
+            tasks = [fetch_page(term, page) for page in range(1, 6)]
+            results = await asyncio.gather(*tasks)
+            for parsed in results:
+                if parsed:
+                    jobs.extend(parsed)
+    else:
+        # 1. Always sweep the newest 80 unfiltered pages (~800 latest NHS roles)
+        latest_results = await asyncio.gather(*(fetch_page("", p) for p in range(1, 81)))
+        for parsed in latest_results:
             if parsed:
                 jobs.extend(parsed)
-            
-    # Deduplicate jobs by URL
+
+        # 2. Queue-proof 3-slice deep sweep rotating every 12 hours (~100% of all ~12,700 NHS jobs every 36h)
+        deep_slices = [
+            (81, 500),
+            (501, 920),
+            (921, 1340),
+        ]
+        slice_idx = int(time.time() // (12 * 3600)) % len(deep_slices)
+        slice_start, slice_end = deep_slices[slice_idx]
+
+        for batch_start in range(slice_start, slice_end + 1, 40):
+            if throttle_aborted:
+                break
+            batch_end = min(batch_start + 39, slice_end)
+            batch_results = await asyncio.gather(*(fetch_page("", p) for p in range(batch_start, batch_end + 1)))
+            non_empty = 0
+            for parsed in batch_results:
+                if parsed:
+                    jobs.extend(parsed)
+                    non_empty += 1
+            if non_empty == 0:
+                break
+
+        # 3. Targeted 5-page sweeps across 22 high-demand NHS clinical, allied health & tech specialties
+        specialty_terms = [
+            "doctor", "nurse", "carer", "healthcare assistant", "consultant",
+            "surgeon", "physiotherapist", "midwife", "paramedic", "pharmacist",
+            "radiographer", "biomedical", "scientist", "psychologist", "therapist",
+            "dentist", "software", "data", "analyst", "engineer", "finance", "manager"
+        ]
+        for term in specialty_terms:
+            if throttle_aborted:
+                break
+            results = await asyncio.gather(*(fetch_page(term, p) for p in range(1, 6)))
+            for parsed in results:
+                if parsed:
+                    jobs.extend(parsed)
+
+        print(f"[TracJobs] Slice {slice_idx + 1}/3 (pages 1-80 + {slice_start}-{slice_end} + 22 keywords) collected {len(jobs)} raw NHS listings.")
+
+    # Deduplicate jobs by canonical URL
     unique_jobs = list({j['url']: j for j in jobs if j.get('url')}.values())
-    final_jobs = unique_jobs[:5000]
-    
-    sem = asyncio.Semaphore(10)
-    import random
+    final_jobs = unique_jobs[:5500]
+
+    # Skip re-downloading HTML detail pages for NHS jobs already stored in Supabase with full descriptions
+    existing_ids = await asyncio.to_thread(get_existing_job_ids_with_desc, "jobs.nhs.uk")
+    jobs_to_fetch = []
+    cached_count = 0
+    for job in final_jobs:
+        if get_job_id_from_url(job['url']) in existing_ids:
+            job['_already_in_db'] = True
+            cached_count += 1
+        else:
+            jobs_to_fetch.append(job)
+
+    print(f"[TracJobs] {cached_count} NHS jobs already in DB (skipping HTML fetch); fetching full descriptions for {len(jobs_to_fetch)} new NHS jobs...")
+
+    detail_sem = asyncio.Semaphore(6)
+    throttle_hits = 0
+    throttle_aborted = False
+
     async def fetch_desc(job):
-        async with sem:
-            if job.get('url'):
-                try:
-                    await asyncio.sleep(random.uniform(0.05, 0.25))
-                    async with session.get(job['url'], timeout=10, ssl=False) as r:
-                        if r.status == 200:
-                            html = await r.text()
-                            job['description'] = BeautifulSoup(html, 'html.parser').get_text(separator=' ', strip=True)
-                except: pass
-            
-    await asyncio.gather(*(fetch_desc(job) for job in final_jobs))
+        if throttle_aborted or not job.get('url'):
+            return
+        async with detail_sem:
+            await asyncio.sleep(random.uniform(0.15, 0.35))
+            html = await polite_get(job['url'], timeout=12)
+            if html:
+                job['description'] = BeautifulSoup(html, 'html.parser').get_text(separator=' ', strip=True)
+
+    await asyncio.gather(*(fetch_desc(job) for job in jobs_to_fetch))
     return "TracJobs", final_jobs

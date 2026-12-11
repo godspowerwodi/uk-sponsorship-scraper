@@ -74,26 +74,50 @@ def _extract_location_and_country(job_loc) -> Tuple[str, str]:
 
 async def fetch_jobs_ac_uk(session: aiohttp.ClientSession, search_terms: List[str]) -> Tuple[str, List[Dict]]:
     """Scrape live UK university, research institute, STEM, IT & clinical roles from jobs.ac.uk."""
-    raw_jobs: List[Dict] = []
+    from ..core.db_cache import get_existing_job_ids_with_desc, get_job_id_from_url
 
-    async def fetch_page(term: str, page_idx: int):
+    raw_jobs: List[Dict] = []
+    throttle_hits = 0
+    throttle_aborted = False
+
+    async def polite_get(url: str, timeout: int = 15):
+        nonlocal throttle_hits, throttle_aborted
+        if throttle_aborted:
+            return None
+        for attempt in range(2):
+            try:
+                async with session.get(url, timeout=timeout, ssl=False) as resp:
+                    if resp.status == 200:
+                        throttle_hits = 0
+                        return await resp.text()
+                    if resp.status in (429, 503):
+                        throttle_hits += 1
+                        if throttle_hits >= 5:
+                            throttle_aborted = True
+                            print(f"[jobs.ac.uk] Rate-limit circuit breaker triggered ({resp.status}); stopping politely.")
+                            return None
+                        await asyncio.sleep(5 * (attempt + 1))
+                        continue
+                    return None
+            except Exception:
+                if attempt == 0:
+                    await asyncio.sleep(1.0)
+        return None
+
+    page_sem = asyncio.Semaphore(6)
+
+    async def fetch_page_limited(term: str, page_idx: int):
+        if throttle_aborted:
+            return []
         start_index = page_idx * 25 + 1
         encoded = urllib.parse.quote(term) if term else ''
         url = f"https://www.jobs.ac.uk/search/?keywords={encoded}&sortOrder=0&pageSize=25&startIndex={start_index}"
-        try:
-            async with session.get(url, timeout=15, ssl=False) as resp:
-                if resp.status == 200:
-                    html = await resp.text()
-                    return _parse_search_page(html)
-        except Exception:
-            pass
-        return []
-
-    page_sem = asyncio.Semaphore(8)
-
-    async def fetch_page_limited(term: str, page_idx: int):
         async with page_sem:
-            return await fetch_page(term, page_idx)
+            await asyncio.sleep(random.uniform(0.05, 0.15))
+            html = await polite_get(url, timeout=15)
+            if html:
+                return _parse_search_page(html)
+        return []
 
     if search_terms:
         tasks = [
@@ -108,6 +132,8 @@ async def fetch_jobs_ac_uk(session: aiohttp.ClientSession, search_terms: List[st
     else:
         # Full portal sweep in polite batches of 20 pages, stopping early once pages run out (~2,450 total live jobs)
         for start_page in range(0, 120, 20):
+            if throttle_aborted:
+                break
             batch_results = await asyncio.gather(
                 *(fetch_page_limited("", p) for p in range(start_page, start_page + 20))
             )
@@ -124,51 +150,66 @@ async def fetch_jobs_ac_uk(session: aiohttp.ClientSession, search_terms: List[st
     if not unique_jobs:
         return "jobs.ac.uk", []
 
-    detail_sem = asyncio.Semaphore(10)
+    # Skip re-downloading HTML detail pages for jobs.ac.uk roles already UK-verified & stored with descriptions
+    existing_ids = await asyncio.to_thread(get_existing_job_ids_with_desc, "jobs.ac.uk")
     uk_verified_jobs: List[Dict] = []
+    jobs_to_fetch: List[Dict] = []
+    for job in unique_jobs:
+        if get_job_id_from_url(job['url']) in existing_ids:
+            job['_already_in_db'] = True
+            uk_verified_jobs.append(job)
+        else:
+            jobs_to_fetch.append(job)
+
+    print(f"[jobs.ac.uk] {len(uk_verified_jobs)} jobs already in DB (skipping HTML fetch); fetching full descriptions for {len(jobs_to_fetch)} new jobs...")
+
+    detail_sem = asyncio.Semaphore(6)
+    throttle_hits = 0
+    throttle_aborted = False
 
     async def enrich_job(job: Dict):
+        if throttle_aborted:
+            return
         async with detail_sem:
             try:
-                await asyncio.sleep(random.uniform(0.03, 0.15))
-                async with session.get(job['url'], timeout=12, ssl=False) as resp:
-                    if resp.status != 200:
-                        return
-                    html = await resp.text()
-                    soup = BeautifulSoup(html, 'html.parser')
-                    ld_script = soup.find('script', type='application/ld+json')
-                    if ld_script and ld_script.string:
-                        try:
-                            ld = json.loads(ld_script.string)
-                            if isinstance(ld, list):
-                                ld = next((x for x in ld if isinstance(x, dict) and x.get('@type') == 'JobPosting'), {})
-                            if isinstance(ld, dict):
-                                loc_str, country = _extract_location_and_country(ld.get('jobLocation'))
-                                # Skip international non-UK university ads on jobs.ac.uk
-                                if country and not _UK_COUNTRY_RE.search(country):
-                                    return
-                                if loc_str:
-                                    job['location'] = loc_str
-                                org_name = clean_whitespace((ld.get('hiringOrganization') or {}).get('name') or '')
-                                if org_name:
-                                    job['company'] = org_name
-                                raw_desc = ld.get('description') or ''
-                                if raw_desc:
-                                    job['description'] = BeautifulSoup(raw_desc, 'html.parser').get_text(separator=' ', strip=True)
-                                if not job.get('salary'):
-                                    job['salary'] = extract_gbp_salary(job['description'])
-                                uk_verified_jobs.append(job)
+                await asyncio.sleep(random.uniform(0.10, 0.25))
+                html = await polite_get(job['url'], timeout=12)
+                if not html:
+                    return
+                soup = BeautifulSoup(html, 'html.parser')
+                ld_script = soup.find('script', type='application/ld+json')
+                if ld_script and ld_script.string:
+                    try:
+                        ld = json.loads(ld_script.string)
+                        if isinstance(ld, list):
+                            ld = next((x for x in ld if isinstance(x, dict) and x.get('@type') == 'JobPosting'), {})
+                        if isinstance(ld, dict):
+                            loc_str, country = _extract_location_and_country(ld.get('jobLocation'))
+                            # Skip international non-UK university ads on jobs.ac.uk
+                            if country and not _UK_COUNTRY_RE.search(country):
                                 return
-                        except Exception:
-                            pass
-                    # Fallback if JSON-LD missing
-                    body_text = soup.get_text(separator=' ', strip=True)
-                    job['description'] = body_text[:6000]
-                    if not job.get('salary'):
-                        job['salary'] = extract_gbp_salary(job['description'])
-                    uk_verified_jobs.append(job)
+                            if loc_str:
+                                job['location'] = loc_str
+                            org_name = clean_whitespace((ld.get('hiringOrganization') or {}).get('name') or '')
+                            if org_name:
+                                job['company'] = org_name
+                            raw_desc = ld.get('description') or ''
+                            if raw_desc:
+                                job['description'] = BeautifulSoup(raw_desc, 'html.parser').get_text(separator=' ', strip=True)
+                            if not job.get('salary'):
+                                job['salary'] = extract_gbp_salary(job['description'])
+                            uk_verified_jobs.append(job)
+                            return
+                    except Exception:
+                        pass
+                # Fallback if JSON-LD missing
+                body_text = soup.get_text(separator=' ', strip=True)
+                job['description'] = body_text[:6000]
+                if not job.get('salary'):
+                    job['salary'] = extract_gbp_salary(job['description'])
+                uk_verified_jobs.append(job)
             except Exception:
                 pass
 
-    await asyncio.gather(*(enrich_job(j) for j in unique_jobs))
+    await asyncio.gather(*(enrich_job(j) for j in jobs_to_fetch))
     return "jobs.ac.uk", uk_verified_jobs

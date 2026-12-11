@@ -450,7 +450,7 @@ import html as _html
 import re
 import urllib.parse
 
-@st.cache_data(ttl=3600, show_spinner=False)
+@st.cache_data(ttl=10800, show_spinner=False)
 def fetch_all_jobs_from_db():
     supabase_url = os.environ.get("SUPABASE_URL")
     supabase_key = os.environ.get("SUPABASE_KEY")
@@ -679,9 +679,14 @@ def _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_thres
 
         matches_level = True
         if role_level != "Any":
-            level_keywords_junior = ["junior", "jr", "entry", "graduate", "trainee", "intern"]
-            level_keywords_senior = ["senior", "sr", "lead", "principal", "head", "staff", "manager"]
-            level_keywords_director = ["director", "vp", "chief"]
+            level_keywords_junior = [
+                "junior", "jr", "entry", "entry-level", "entry level",
+                "graduate", "grad", "new grad", "trainee",
+                "intern", "internship", "apprentice", "apprenticeship",
+                "placement", "early career", "early careers", "summer analyst"
+            ]
+            level_keywords_senior = ["senior", "sr", "lead", "principal", "head", "staff", "manager", "architect"]
+            level_keywords_director = ["director", "vp", "vice president", "svp", "evp", "chief", "cto", "cfo", "cio", "ciso", "coo", "ceo"]
             if role_level == "Junior / Entry":
                 matches_level = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in level_keywords_junior)
             elif role_level == "Senior / Lead":

@@ -228,6 +228,11 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                         matches_loc = any(fuzz.partial_ratio(l.lower(), loc) > 75 or fuzz.token_set_ratio(l.lower(), loc) > 75 for l in profile.target_locations)
             
             if matches_title and matches_loc:
+                if job.get('_already_in_db'):
+                    if url not in history:
+                        new_jobs.append(job)
+                        history.add(url)
+                    continue
                 if excludes_visa_sponsorship(job.get('description') or '', title=job.get('title') or ''):
                     excluded_no_spons += 1
                     continue
