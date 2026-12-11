@@ -450,7 +450,7 @@ import html as _html
 import re
 import urllib.parse
 
-@st.cache_data(ttl=3600, show_spinner=False)
+@st.cache_data(ttl=10800, show_spinner=False)
 def fetch_all_jobs_from_db():
     supabase_url = os.environ.get("SUPABASE_URL")
     supabase_key = os.environ.get("SUPABASE_KEY")
