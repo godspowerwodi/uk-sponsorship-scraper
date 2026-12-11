@@ -64,24 +64,60 @@ async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]
                 pass
         return []
 
-    terms_to_search = search_terms if search_terms else [
-        "", "doctor", "nurse", "carer", "healthcare assistant", "consultant",
-        "surgeon", "physiotherapist", "midwife", "paramedic", "pharmacist",
-        "radiographer", "biomedical", "scientist", "psychologist", "therapist",
-        "dentist", "software", "data", "analyst", "engineer", "finance", "manager"
-    ]
-    for term in terms_to_search:
-        pages = 100 if term == "" else 5
-        tasks = [fetch_page(term, page) for page in range(1, pages + 1)]
-        results = await asyncio.gather(*tasks)
-        
-        for parsed in results:
+    if search_terms:
+        for term in search_terms:
+            tasks = [fetch_page(term, page) for page in range(1, 6)]
+            results = await asyncio.gather(*tasks)
+            for parsed in results:
+                if parsed:
+                    jobs.extend(parsed)
+    else:
+        # 1. Always sweep the newest 80 unfiltered pages (~800 latest NHS roles)
+        latest_results = await asyncio.gather(*(fetch_page("", p) for p in range(1, 81)))
+        for parsed in latest_results:
             if parsed:
                 jobs.extend(parsed)
-            
-    # Deduplicate jobs by URL
+
+        # 2. Queue-proof 3-slice deep sweep rotating every 12 hours (~100% of all ~12,700 NHS jobs every 36h)
+        import time
+        deep_slices = [
+            (81, 500),
+            (501, 920),
+            (921, 1340),
+        ]
+        slice_idx = int(time.time() // (12 * 3600)) % len(deep_slices)
+        slice_start, slice_end = deep_slices[slice_idx]
+
+        for batch_start in range(slice_start, slice_end + 1, 40):
+            batch_end = min(batch_start + 39, slice_end)
+            batch_results = await asyncio.gather(*(fetch_page("", p) for p in range(batch_start, batch_end + 1)))
+            non_empty = 0
+            for parsed in batch_results:
+                if parsed:
+                    jobs.extend(parsed)
+                    non_empty += 1
+            if non_empty == 0:
+                break
+
+        # 3. Targeted 5-page sweeps across 22 high-demand NHS clinical, allied health & tech specialties
+        specialty_terms = [
+            "doctor", "nurse", "carer", "healthcare assistant", "consultant",
+            "surgeon", "physiotherapist", "midwife", "paramedic", "pharmacist",
+            "radiographer", "biomedical", "scientist", "psychologist", "therapist",
+            "dentist", "software", "data", "analyst", "engineer", "finance", "manager"
+        ]
+        for term in specialty_terms:
+            results = await asyncio.gather(*(fetch_page(term, p) for p in range(1, 6)))
+            for parsed in results:
+                if parsed:
+                    jobs.extend(parsed)
+
+        print(f"[TracJobs] Slice {slice_idx + 1}/3 (pages 1-80 + {slice_start}-{slice_end} + 22 keywords) collected {len(jobs)} raw NHS listings.")
+
+    # Deduplicate jobs by canonical URL
     unique_jobs = list({j['url']: j for j in jobs if j.get('url')}.values())
-    final_jobs = unique_jobs[:5000]
+    final_jobs = unique_jobs[:5500]
+    print(f"[TracJobs] Fetching full descriptions for {len(final_jobs)} unique NHS jobs...")
     
     sem = asyncio.Semaphore(10)
     import random
