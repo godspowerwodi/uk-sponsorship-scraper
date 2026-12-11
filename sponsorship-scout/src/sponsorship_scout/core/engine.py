@@ -192,6 +192,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
 
         new_jobs = []
         excluded_no_spons = 0
+        sponsor_cache = {}
         for job in all_jobs:
             title = str(job.get('title') or '').lower()
             loc = str(job.get('location') or '').lower()
@@ -230,7 +231,9 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                 if excludes_visa_sponsorship(job.get('description') or '', title=job.get('title') or ''):
                     excluded_no_spons += 1
                     continue
-                is_spons, routes = is_sponsored(company, sponsors)
+                if company_lower not in sponsor_cache:
+                    sponsor_cache[company_lower] = is_sponsored(company, sponsors)
+                is_spons, routes = sponsor_cache[company_lower]
                 if is_spons:
                     job['visa_routes'] = ', '.join(routes)
                     if url not in history:
