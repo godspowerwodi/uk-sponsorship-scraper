@@ -13,6 +13,23 @@ def _ashby_salary(job_json: Dict) -> str:
             return parsed or summary
     return ''
 
+def _ashby_location(job_json: Dict) -> str:
+    locs = []
+    primary = clean_whitespace(job_json.get('location') or '')
+    if primary:
+        locs.append(primary)
+    for sec in (job_json.get('secondaryLocations') or []):
+        if isinstance(sec, dict):
+            sec_loc = clean_whitespace(sec.get('location') or '')
+            if sec_loc and sec_loc not in locs:
+                locs.append(sec_loc)
+        elif isinstance(sec, str) and sec.strip():
+            sec_loc = clean_whitespace(sec)
+            if sec_loc not in locs:
+                locs.append(sec_loc)
+    return "; ".join(locs)
+
+
 async def fetch_ashby(session: aiohttp.ClientSession, company: str) -> Tuple[str, List[Dict]]:
     try:
         async with session.get(f"https://api.ashbyhq.com/posting-api/job-board/{company}?includeCompensation=true", timeout=30, ssl=False) as resp:
@@ -20,7 +37,7 @@ async def fetch_ashby(session: aiohttp.ClientSession, company: str) -> Tuple[str
                 data = await resp.json()
                 jobs = [{
                     'title': j.get('title') or '',
-                    'location': j.get('location') or '',
+                    'location': _ashby_location(j),
                     'url': j.get('jobUrl') or '',
                     'salary': _ashby_salary(j),
                     'description': j.get('descriptionPlain') or j.get('descriptionHtml') or ''
