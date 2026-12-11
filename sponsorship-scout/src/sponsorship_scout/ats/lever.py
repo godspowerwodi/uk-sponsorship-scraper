@@ -23,9 +23,17 @@ async def fetch_lever(session: aiohttp.ClientSession, company: str) -> Tuple[str
                 jobs = []
                 for j in data:
                     desc = j.get('descriptionPlain') or j.get('description') or ''
+                    cats = j.get('categories') or {}
+                    locs = []
+                    primary_loc = (cats.get('location') or '').strip()
+                    if primary_loc:
+                        locs.append(primary_loc)
+                    for extra_loc in (cats.get('allLocations') or []):
+                        if isinstance(extra_loc, str) and extra_loc.strip() and extra_loc.strip() not in locs:
+                            locs.append(extra_loc.strip())
                     jobs.append({
                         'title': j.get('text') or '',
-                        'location': j.get('categories', {}).get('location') or '',
+                        'location': "; ".join(locs),
                         'url': j.get('hostedUrl') or '',
                         'salary': _lever_salary(j, desc),
                         'description': desc

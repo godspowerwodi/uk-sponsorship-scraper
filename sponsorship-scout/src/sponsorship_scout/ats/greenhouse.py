@@ -2,6 +2,27 @@ import aiohttp
 from typing import List, Tuple, Dict
 from .salary_utils import extract_gbp_salary, strip_html_fast
 
+def _greenhouse_location(job_json: Dict) -> str:
+    primary = (job_json.get('location') or {}).get('name') or ''
+    primary = primary.strip()
+    offices = [
+        (o.get('name') or '').strip()
+        for o in (job_json.get('offices') or [])
+        if isinstance(o, dict) and (o.get('name') or '').strip()
+    ]
+    if not offices:
+        return primary
+    primary_lower = primary.lower()
+    # If primary is generic ("Hybrid", "In-Office", "Distributed", "Remote") or empty, surface office cities directly
+    generic_modes = {"hybrid", "in-office", "in office", "distributed", "remote", "distributed; hybrid", "hybrid; in-office"}
+    office_str = "; ".join(dict.fromkeys(offices))
+    if not primary or primary_lower in generic_modes:
+        return f"{office_str} ({primary})" if primary else office_str
+    # Append any office names not already mentioned in primary
+    extra = [o for o in dict.fromkeys(offices) if o.lower() not in primary_lower]
+    return f"{primary}; {'; '.join(extra)}" if extra else primary
+
+
 async def fetch_greenhouse(session: aiohttp.ClientSession, company: str) -> Tuple[str, List[Dict]]:
     try:
         async with session.get(f"https://boards-api.greenhouse.io/v1/boards/{company}/jobs?content=true", timeout=30, ssl=False) as resp:
@@ -12,7 +33,7 @@ async def fetch_greenhouse(session: aiohttp.ClientSession, company: str) -> Tupl
                     desc = strip_html_fast(j.get('content', ''))
                     jobs.append({
                         'title': j.get('title') or '',
-                        'location': j.get('location',{}).get('name') or '',
+                        'location': _greenhouse_location(j),
                         'url': j.get('absolute_url') or '',
                         'salary': extract_gbp_salary(desc),
                         'description': desc

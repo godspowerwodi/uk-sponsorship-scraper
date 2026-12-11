@@ -188,10 +188,10 @@ def is_uk_location(location: str, url: str = "", company: str = "") -> bool:
     if not has_foreign:
         return bool(_UK_CITY_REGION_RE.search(cleaned))
 
-    # 5. Multi-office international posting without explicit "UK" suffix (e.g. "London; New York" or "London / Berlin")
-    #    Allow ONLY when separated into multiple locations (;, /, |, or " or ") AND one segment is an unambiguous UK hub.
-    if re.search(r'[;/|]|\bor\b', raw, re.IGNORECASE):
-        segments = re.split(r'[;/|]|\bor\b', raw, flags=re.IGNORECASE)
+    # 5. Multi-office international posting without explicit "UK" suffix (e.g. "London; New York", "Munich - London", "London / Berlin")
+    #    Allow ONLY when separated into multiple locations (;, /, |, " - ", or " or ") AND one segment is an unambiguous UK hub.
+    if re.search(r'[;/|]|\s[-–]\s|\bor\b', raw, re.IGNORECASE):
+        segments = re.split(r'[;/|]|\s[-–]\s|\bor\b', raw, flags=re.IGNORECASE)
         for seg in segments:
             seg = seg.strip()
             if not seg or _NON_UK_HOMONYM_RE.search(seg):

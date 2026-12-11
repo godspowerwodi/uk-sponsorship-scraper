@@ -95,30 +95,49 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
             tenant_tasks.clear()
             chunk_results.clear()
 
-        link_sem = asyncio.Semaphore(100)
+        raw_count = len(all_jobs)
+        # Filter to UK-located jobs BEFORE dead-link checking so we never blast tens of thousands
+        # of foreign URLs through the connection pool.
+        all_jobs = [
+            job for job in all_jobs
+            if is_uk_location(job.get('location') or '', url=job.get('url') or '', company=job.get('company') or '')
+        ]
+        print(f"Pre-filtered {raw_count} raw jobs -> {len(all_jobs)} UK-located jobs.")
+
+        # Only Lever's API occasionally returns 404 ghost postings; Greenhouse, Ashby, SmartRecruiters,
+        # Workable, Rippling, NHS Jobs, and jobs.ac.uk were just fetched live from active-jobs APIs
+        # (and pinging job-boards.greenhouse.io in bulk triggers 429/timeout drops that wiped out Monzo etc.).
+        link_sem = asyncio.Semaphore(25)
         async def check_link(job, session):
-            url = job.get('url')
-            if not url or "jobs.nhs.uk" in url or "jobs.ac.uk" in url:
-                return job # NHS and jobs.ac.uk were just fetched live directly
+            url = (job.get('url') or '').strip()
+            if not url:
+                return None
+            if "jobs.lever.co" not in url.lower():
+                return job
             try:
                 async with link_sem:
                     async with session.head(url, timeout=10, ssl=False, allow_redirects=True) as resp:
-                        if resp.status < 400:
-                            return job
-                        elif resp.status in (403, 405):
+                        if resp.status in (404, 410):
+                            return None
+                        if resp.status == 405:
                             async with session.get(url, timeout=10, ssl=False, allow_redirects=True) as get_resp:
-                                if get_resp.status < 400:
-                                    return job
+                                if get_resp.status in (404, 410):
+                                    return None
+                        return job
             except Exception:
-                pass
-            return None
+                # Never silently delete a live job on transient network timeout / rate-limit
+                return job
 
-        print(f"Validating {len(all_jobs)} URLs for dead links...")
+        lever_count = sum(1 for j in all_jobs if "jobs.lever.co" in (j.get('url') or '').lower())
+        print(f"Validating {lever_count} UK Lever URLs for 404 ghost links (keeping {len(all_jobs) - lever_count} live-API jobs)...")
         check_tasks = [check_link(job, session) for job in all_jobs]
         results = await asyncio.gather(*check_tasks)
+        dead_lever = len(all_jobs) - sum(1 for r in results if r)
         all_jobs = [r for r in results if r]
+        if dead_lever:
+            print(f"Removed {dead_lever} confirmed 404/410 Lever ghost jobs.")
             
-    print(f"Scanned endpoints. Found {len(all_jobs)} total jobs.")
+    print(f"Scanned endpoints. Found {len(all_jobs)} total UK jobs.")
     return all_jobs
 
 def process_destinations(jobs: List[Dict], profile: Profile):
@@ -173,6 +192,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
 
         new_jobs = []
         excluded_no_spons = 0
+        sponsor_cache = {}
         for job in all_jobs:
             title = str(job.get('title') or '').lower()
             loc = str(job.get('location') or '').lower()
@@ -211,7 +231,9 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                 if excludes_visa_sponsorship(job.get('description') or '', title=job.get('title') or ''):
                     excluded_no_spons += 1
                     continue
-                is_spons, routes = is_sponsored(company, sponsors)
+                if company_lower not in sponsor_cache:
+                    sponsor_cache[company_lower] = is_sponsored(company, sponsors)
+                is_spons, routes = sponsor_cache[company_lower]
                 if is_spons:
                     job['visa_routes'] = ', '.join(routes)
                     if url not in history:

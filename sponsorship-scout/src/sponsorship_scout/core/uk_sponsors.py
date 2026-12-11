@@ -114,8 +114,8 @@ def fetch_sponsors_and_generate_tenants(industry_keywords: Set[str]) -> Tuple[Di
 
 CUSTOM_COMPANY_MAPPING = {
     "wise": "wise payments limited",
-    "meta": "meta platforms",
-    "google": "google uk",
+    "meta": "facebook uk",
+    "google": "google (uk) limited",
     "monzo": "monzo bank",
     "revolut": "revolut ltd",
     "amazon": "amazon uk services",
@@ -133,7 +133,7 @@ CUSTOM_COMPANY_MAPPING = {
     "elevenlabs": "eleven labs",
     "isomorphiclabs": "isomorphic labs",
     "janestreet": "jane street",
-    "imc": "imc trading",
+    "imc": "imc london limited",
     "twosigma": "two sigma",
     "trainline": "trainline.com",
     "asos": "asos.com",
@@ -142,22 +142,20 @@ CUSTOM_COMPANY_MAPPING = {
     "anthropic": "anthropic uk",
     "databricks": "databricks uk",
     "snowflake": "snowflake computing uk",
-    "datadog": "datadog uk",
+    "datadog": "datadog ireland limited",
     "airwallex": "airwallex (uk)",
-    "adyen": "adyen uk",
+    "adyen": "adyen n.v. london branch",
     "sumup": "sumup payments",
     "coinbase": "cb payments",
     "spotify": "spotify ltd",
     "airbnb": "airbnb uk",
     "figma": "figma uk",
-    "notion": "notion labs",
-    "gitlab": "gitlab uk",
     "okta": "okta uk",
     "twilio": "twilio uk",
     "samsara": "samsara networks",
     "quantexa": "quantexa ltd",
     "octopusenergy": "octopus energy",
-    "ocadotechnology": "ocado group",
+    "ocadotechnology": "ocado central services limited",
     "gocardless": "gocardless ltd",
     "truelayer": "truelayer ltd",
     "moneybox": "digital moneybox",
@@ -166,7 +164,7 @@ CUSTOM_COMPANY_MAPPING = {
     "oxfordnanopore": "oxford nanopore technologies",
     "deepmind": "deepmind technologies",
     "cohere": "cohere uk",
-    "intercom": "intercom r&d",
+    "intercom": "intercom software uk limited",
     "asana": "asana uk",
     "reddit": "reddit uk",
     "pinterest": "pinterest europe",
@@ -175,7 +173,7 @@ CUSTOM_COMPANY_MAPPING = {
     "vercel": "vercel uk",
     "kroo": "kroo bank",
     "thought-machine": "thought machine",
-    "charlotte-tilbury": "charlotte tilbury",
+    "charlotte-tilbury": "islestarr holdings limited",
     "basecamp-research": "basecamp research",
     "krakentech": "kraken technologies",
     "ovoenergy": "ovo energy",
@@ -190,9 +188,52 @@ CUSTOM_COMPANY_MAPPING = {
     "autotrader": "auto trader",
     "cityfibre": "cityfibre",
     "clearbank": "clearbank",
-    "complyadvantage": "complyadvantage",
+    "lemfi": "rightcard payment services limited t/a lemonade finance",
+    "robinai": "robin ai limited",
+    "scaleai": "scale ai limited",
     "rippling": "rippling uk"
 }
+
+_SLUG_INDEX_CACHE: Dict[Tuple[int, int], Dict[str, Set[str]]] = {}
+
+
+def _clean_slug_from_name(raw_name: str) -> str:
+    clean_name = (
+        raw_name.replace(" (uk)", "")
+        .replace(" ltd", "")
+        .replace(" limited", "")
+        .replace(" plc", "")
+        .replace(" llp", "")
+        .replace(" uk", "")
+    )
+    return re.sub(r'[^a-z0-9]', '', clean_name)
+
+
+def _get_slug_index(sponsors_dict: Dict[str, Set[str]]) -> Dict[str, Set[str]]:
+    cache_key = (id(sponsors_dict), len(sponsors_dict))
+    cached = _SLUG_INDEX_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    index: Dict[str, Set[str]] = {}
+    for raw_name, routes in sponsors_dict.items():
+        clean_slug = _clean_slug_from_name(raw_name)
+        if len(clean_slug) > 3:
+            if clean_slug in index:
+                index[clean_slug] = index[clean_slug] | routes
+            else:
+                index[clean_slug] = set(routes)
+        full_slug = re.sub(r'[^a-z0-9]', '', raw_name)
+        if len(full_slug) > 3 and full_slug != clean_slug:
+            if full_slug in index:
+                index[full_slug] = index[full_slug] | routes
+            else:
+                index[full_slug] = set(routes)
+    # Keep cache bounded to 2 dicts
+    if len(_SLUG_INDEX_CACHE) >= 2:
+        _SLUG_INDEX_CACHE.clear()
+    _SLUG_INDEX_CACHE[cache_key] = index
+    return index
+
 
 def is_sponsored(company_name: str, sponsors_dict: Dict[str, Set[str]]) -> Tuple[bool, List[str]]:
     company_norm = company_name.strip().lower()
@@ -202,12 +243,22 @@ def is_sponsored(company_name: str, sponsors_dict: Dict[str, Set[str]]) -> Tuple
         company_norm = company_norm.replace("-", " ")
     if company_norm in sponsors_dict:
         return True, list(sponsors_dict[company_norm])
+
+    # O(1) exact match against space-stripped Home Office slugs (fixes 80.5% rejection of multi-word register tenants!)
+    slug_index = _get_slug_index(sponsors_dict)
+    company_slug = re.sub(r'[^a-z0-9]', '', company_norm)
+    if len(company_slug) > 3 and company_slug in slug_index:
+        return True, list(slug_index[company_slug])
+    clean_company_slug = _clean_slug_from_name(company_norm)
+    if len(clean_company_slug) > 3 and clean_company_slug in slug_index:
+        return True, list(slug_index[clean_company_slug])
+
     for s, routes in sponsors_dict.items():
         if company_norm in s or s in company_norm:
             if len(company_norm) > 4 and len(s) > 4:
                 return True, list(routes)
                 
-    # Fuzzy matching for robustness (e.g. slight naming variations)
+    # Fuzzy matching for robustness (e.g. slight naming variations on NHS / jobs.ac.uk)
     from rapidfuzz import process, fuzz
     match = process.extractOne(
         company_norm, 

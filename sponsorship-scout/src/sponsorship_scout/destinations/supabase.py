@@ -24,34 +24,51 @@ def send_to_supabase(jobs: List[Dict]):
         print(f"[Supabase] Error initializing client: {e}")
         return
         
-    records = []
+    def _clean_text(val, max_len=None):
+        if val is None:
+            return None
+        s = str(val).replace("\x00", "")
+        return s[:max_len] if max_len and len(s) > max_len else s
+
+    records_by_id = {}
+    now_iso = datetime.utcnow().isoformat()
     for job in jobs:
-        url = job.get('url') or ''
+        url = (job.get('url') or '').strip()
         job_id = get_job_id(url) if url else None
-        
         if not job_id:
             continue
-            
-        record = {
+        records_by_id[job_id] = {
             "id": job_id,
-            "title": job.get('title'),
-            "company": job.get('company'),
-            "location": job.get('location'),
-            "url": url,
-            "description": job.get('description'),
-            "salary": job.get('salary'),
-            "visa_routes": job.get('visa_routes') or "Unknown",
-            "last_seen_at": datetime.utcnow().isoformat()
+            "title": _clean_text(job.get('title'), 500),
+            "company": _clean_text(job.get('company'), 300),
+            "location": _clean_text(job.get('location'), 500),
+            "url": _clean_text(url, 2000),
+            "description": _clean_text(job.get('description'), 30000),
+            "salary": _clean_text(job.get('salary'), 200),
+            "visa_routes": _clean_text(job.get('visa_routes') or "Unknown", 300),
+            "last_seen_at": now_iso
         }
-        records.append(record)
+    records = list(records_by_id.values())
         
     if records:
         try:
-            batch_size = 500
+            batch_size = 200
+            upserted_total = 0
             for i in range(0, len(records), batch_size):
                 batch = records[i:i + batch_size]
-                supabase.table("jobs").upsert(batch).execute()
-            print(f"[Supabase] Successfully upserted {len(records)} jobs to Supabase in batches of {batch_size}.")
+                try:
+                    supabase.table("jobs").upsert(batch).execute()
+                    upserted_total += len(batch)
+                except Exception as batch_err:
+                    print(f"[Supabase] Batch {i//batch_size + 1} failed ({batch_err}); retrying in sub-batches of 25...")
+                    for sub_i in range(0, len(batch), 25):
+                        sub = batch[sub_i:sub_i + 25]
+                        try:
+                            supabase.table("jobs").upsert(sub).execute()
+                            upserted_total += len(sub)
+                        except Exception as sub_err:
+                            print(f"[Supabase] Sub-batch skipped due to error: {sub_err}")
+            print(f"[Supabase] Successfully upserted {upserted_total}/{len(records)} jobs to Supabase in batches of {batch_size}.")
             
             three_days_ago_string = (datetime.utcnow() - timedelta(days=3)).isoformat()
             fourteen_days_ago_string = (datetime.utcnow() - timedelta(days=14)).isoformat()
