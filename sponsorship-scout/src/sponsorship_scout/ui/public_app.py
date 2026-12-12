@@ -840,33 +840,43 @@ if st.session_state.is_searching:
                                         for row in future.result():
                                             descriptions_map[row['id']] = row.get('description', '')
 
+                        st.session_state.last_cv_uuid = cv_uuid
                         for job in new_jobs:
-                            jd_text = str(descriptions_map.get(job.get('id'), job.get('title')) or job.get('title') or '')
+                            raw_desc = str(descriptions_map.get(job.get('id')) or '').strip()
+                            encoded_job_id = urllib.parse.quote_plus(str(job.get('id') or ''))
+                            if cv_uuid:
+                                opt_qs = f"cv_id={urllib.parse.quote_plus(str(cv_uuid))}&job_id={encoded_job_id}"
+                            else:
+                                opt_qs = f"job_id={encoded_job_id}"
+                            job['Boost ATS Score'] = f"https://sponsorshipscout.co.uk/ats-optimizer/?{opt_qs}"
+
+                            if len(raw_desc) < 200:
+                                job['CV Match Score'] = "—"
+                                job['_raw_score'] = None
+                                job['ATS Status'] = "📄 JD Preview"
+                                continue
+
                             try:
                                 vec = CountVectorizer(stop_words=custom_stops, ngram_range=(1, 2), max_features=30)
-                                vec.fit([jd_text])
+                                vec.fit([raw_desc])
                                 keywords = vec.get_feature_names_out()
                                 matches = sum(1 for kw in keywords if re.search(rf'\b{re.escape(kw)}\b', cv_lower))
                                 score = (matches / len(keywords)) * 100 if len(keywords) > 0 else 0.0
                             except ValueError:
                                 score = 0.0
-                            
+
                             job['CV Match Score'] = f"{score:.1f}%"
                             job['_raw_score'] = score
                             if score >= 95:
                                 job['ATS Status'] = "✅ Strong Match"
                             else:
                                 job['ATS Status'] = "⚠️ Low Score (Fails ATS)"
-                            if score < 95:
-                                import urllib.parse
-                                encoded_job_id = urllib.parse.quote_plus(str(job.get('id') or ''))
-                                job['Boost ATS Score'] = f"https://sponsorshipscout.co.uk/ats-optimizer/?cv_id={cv_uuid}&job_id={encoded_job_id}"
-                            else:
-                                job['Boost ATS Score'] = None
-                        
-                        new_jobs.sort(key=lambda x: x.get('_raw_score', 0), reverse=True)
+
+                        new_jobs.sort(key=lambda x: (x.get('_raw_score') is not None, x.get('_raw_score') if x.get('_raw_score') is not None else -1.0), reverse=True)
                     except Exception as e:
                         st.session_state.search_messages.append(("warning", f"Could not calculate CV match score: {e}"))
+                else:
+                    st.session_state.last_cv_uuid = ""
 
                 exact_matches = []
                 broader_matches = []
@@ -922,23 +932,26 @@ def _build_single_card_html(job: dict) -> str:
         pill_txt = f"🟠 {_html.escape(salary_raw) if salary_raw else 'Salary unlisted'}"
 
     ats_badge = ""
-    is_low_ats = False
-    if job.get("CV Match Score"):
+    match_tier = "none"
+    score_val_str = str(job.get("CV Match Score") or "").strip()
+    if score_val_str and score_val_str != "—":
         raw_score = job.get("_raw_score")
         if raw_score is None:
             try:
-                raw_score = float(str(job.get("CV Match Score")).replace("%", "").strip())
+                raw_score = float(score_val_str.replace("%", "").strip())
             except ValueError:
-                raw_score = 0.0
-        score_txt = _clean_inline(job["CV Match Score"])
-        if raw_score >= 95:
-            ats_badge = f"<span class='jc-pill jc-pill-green'>✅ ATS: {score_txt}</span>"
-        elif raw_score >= 65:
-            is_low_ats = True
-            ats_badge = f"<span class='jc-pill jc-pill-amber'>⚠️ ATS: {score_txt}</span>"
-        else:
-            is_low_ats = True
-            ats_badge = f"<span class='jc-pill jc-pill-red'>⚠️ ATS: {score_txt}</span>"
+                raw_score = None
+        if raw_score is not None:
+            score_txt = _clean_inline(score_val_str)
+            if raw_score >= 95:
+                match_tier = "high"
+                ats_badge = f"<span class='jc-pill jc-pill-green'>✅ Keywords: {score_txt}</span>"
+            elif raw_score >= 65:
+                match_tier = "medium"
+                ats_badge = f"<span class='jc-pill jc-pill-amber'>⚠️ Keywords: {score_txt}</span>"
+            else:
+                match_tier = "low"
+                ats_badge = f"<span class='jc-pill jc-pill-red'>⚠️ Keywords: {score_txt}</span>"
 
     apply_href = _safe_http_url(job.get("url"))
     track_href = _safe_http_url(job.get("Track Job"))
@@ -969,14 +982,20 @@ def _build_single_card_html(job: dict) -> str:
         if is_supporting_role:
             sep = "&amp;" if "?" in ats_href else "?"
             stmt_href = f"{ats_href}{sep}tool=supporting-statement"
-            if is_low_ats:
+            if match_tier in ("low", "medium"):
                 actions.append(f"<a href='{stmt_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Supporting Statement</a>")
+            elif match_tier == "high":
+                actions.append(f"<a href='{stmt_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>📝 Draft Supporting Statement</a>")
             else:
                 actions.append(f"<a href='{stmt_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>📝 Supporting Statement</a>")
-        elif is_low_ats:
-            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Optimize CV</a>")
+        elif match_tier == "low":
+            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Fix Missing Keywords</a>")
+        elif match_tier == "medium":
+            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Boost CV Match</a>")
+        elif match_tier == "high":
+            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>✨ Tailor CV &amp; Cover Letter</a>")
         else:
-            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Optimize CV</a>")
+            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Tailor CV for Role</a>")
 
     title_html = (
         f"<a href='{primary_href}' target='_blank' rel='noopener noreferrer' class='jc-title-link'>{title}</a>"
@@ -1039,12 +1058,18 @@ if st.session_state.search_done:
             
     exact_matches = st.session_state.get('exact_matches', [])
     broader_matches = st.session_state.get('broader_matches', [])
+    last_cv_uuid = st.session_state.get('last_cv_uuid', '')
+    studio_banner_href = (
+        f"https://sponsorshipscout.co.uk/ats-optimizer/?cv_id={urllib.parse.quote_plus(str(last_cv_uuid))}"
+        if last_cv_uuid
+        else "https://sponsorshipscout.co.uk/ats-optimizer/"
+    )
     
     ats_cta_banner_html = (
         "<div class='scout-banner' style='margin-bottom: 12px; font-size: 13px; color: #475569;'>"
         "<div class='scout-banner-text'><strong style='color: #0f172a;'>🎯 Stop Getting Filtered Out by ATS &amp; Shortlisting Panels</strong><br>Tailor your <b>Full CV</b>, draft a <b>Supporting Statement</b> (NHS &amp; UK Universities), or generate a <b>UK Cover Letter</b> for any role below in seconds — <b>30 free tokens included, no subscription</b>.</div>"
         "<div class='scout-banner-actions'>"
-        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' style='display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 4px rgba(79,70,229,0.2);'>🎯 Open Career Studio</a>"
+        f"<a href='{studio_banner_href}' target='_blank' style='display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 4px rgba(79,70,229,0.2);'>🎯 Open Career Studio</a>"
         "<a href='https://sponsorshipscout.co.uk/tracker/' target='_blank' style='display: inline-block; background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;'>📋 Free Job Tracker</a>"
         "</div>"
         "</div>"
@@ -1054,13 +1079,13 @@ if st.session_state.search_done:
         "Track Job": st.column_config.LinkColumn("Track Job", display_text="📌 Save", width="small"),
         "Details": st.column_config.LinkColumn("View & Apply", display_text="View & Apply →", width="small"),
         "Salary Check": st.column_config.TextColumn("Salary Threshold Checker"),
-        "Boost ATS Score": st.column_config.LinkColumn("Boost ATS Score", display_text="⚠️ Optimize CV")
+        "Boost ATS Score": st.column_config.LinkColumn("Boost ATS Score", display_text="🎯 Tailor / Optimize")
     }
     ordered_cols = ['Track Job', 'company', 'title', 'Details', 'Salary Check', 'salary', 'location', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
 
-    def _build_low_match_alert(jobs_list: list) -> str:
+    def _is_supporting_majority(jobs_list: list) -> bool:
         if not jobs_list:
-            return ""
+            return False
         supporting_count = sum(
             1
             for j in jobs_list
@@ -1068,16 +1093,36 @@ if st.session_state.search_done:
             or "jobs.ac.uk" in str(j.get("url") or "").lower()
             or any(tok in str(j.get("company") or "").lower() for tok in ("nhs", "university", "college", "council", "trust"))
         )
-        if supporting_count >= max(1, len(jobs_list) // 2):
+        return supporting_count >= max(1, len(jobs_list) // 2)
+
+    def _build_low_match_alert(jobs_list: list) -> str:
+        if not jobs_list:
+            return ""
+        if _is_supporting_majority(jobs_list):
             return (
                 "🚨 **Your CV is scoring low against the 0–3 shortlisting rubric for some of these roles.** "
                 "NHS Trusts, UK universities, and public-sector panels score your **Supporting Statement** 0–3 against every Essential criterion in the Person Specification — missing key evidence means missing the shortlist. "
-                "👉 **Click '⚠️ Supporting Statement' (or '⚠️ Optimize CV') below to tailor your application for that exact role.**"
+                "👉 **Click '⚠️ Supporting Statement' (or '⚠️ Boost CV Match') below to tailor your application for that exact role.**"
             )
         return (
             "🚨 **Your CV is failing the automated ATS screen for some of these jobs.** "
             "Your CV is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. "
-            "👉 **Click '⚠️ Optimize CV' (or '⚠️ Supporting Statement' for NHS & University roles) below to tailor your application for that specific role.**"
+            "👉 **Click '⚠️ Fix Missing Keywords' / '⚠️ Boost CV Match' (or '⚠️ Supporting Statement' for NHS & University roles) below to tailor your application for that specific role.**"
+        )
+
+    def _build_high_match_tip(jobs_list: list) -> str:
+        if not jobs_list:
+            return ""
+        if _is_supporting_majority(jobs_list):
+            return (
+                "✅ **Strong CV keyword overlap — your CV is already pre-loaded!** "
+                "NHS Trusts, UK universities, and public-sector panels still shortlist on your **0–3 rubric Supporting Statement**. "
+                "👉 **Click '📝 Draft Supporting Statement' on any role below to stand out (30 free tokens included).**"
+            )
+        return (
+            "✅ **Strong keyword overlap — your CV is already pre-loaded!** "
+            "Keywords get you past the filter, while role-tailored top bullets and a matching **UK Cover Letter** help you win the shortlist. "
+            "👉 **Click '✨ Tailor CV & Cover Letter' on any role below (30 free tokens included).**"
         )
 
     if exact_matches or broader_matches:
@@ -1104,6 +1149,8 @@ if st.session_state.search_done:
             
             if 'ATS Status' in df_exact.columns and (df_exact['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
                 st.error(_build_low_match_alert(exact_matches))
+            elif 'ATS Status' in df_exact.columns and (df_exact['ATS Status'] == "✅ Strong Match").any():
+                st.info(_build_high_match_tip(exact_matches))
             
             if view_mode == "Table":
                 st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
@@ -1122,6 +1169,8 @@ if st.session_state.search_done:
 
             if 'ATS Status' in df_broad.columns and (df_broad['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
                 st.error(_build_low_match_alert(broader_matches))
+            elif 'ATS Status' in df_broad.columns and (df_broad['ATS Status'] == "✅ Strong Match").any():
+                st.info(_build_high_match_tip(broader_matches))
             
             if view_mode == "Table":
                 st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
