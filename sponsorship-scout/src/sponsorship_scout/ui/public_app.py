@@ -145,6 +145,12 @@ button[title="View fullscreen"] {display: none !important;}
     border: 1px solid #4f46e5;
 }
 .scout-nav-primary:hover { background: #4338ca; }
+.scout-nav-statement {
+    background: #eef2ff;
+    color: #3730a3 !important;
+    border: 1px solid #c7d2fe;
+}
+.scout-nav-statement:hover { background: #e0e7ff; border-color: #a5b4fc; color: #312e81 !important; }
 .scout-legend-row {
     display: flex;
     align-items: center;
@@ -520,6 +526,7 @@ hero_nav_html = (
         "<div class='scout-hero-nav'>"
         "<a href='https://sponsorshipscout.co.uk/tracker/' target='_blank' class='scout-nav-btn scout-nav-ghost'>📋 Free Job Tracker</a>"
         "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' class='scout-nav-btn scout-nav-primary'>🎯 AI CV Optimizer · 30 Free Tokens</a>"
+        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/?tool=supporting-statement' target='_blank' class='scout-nav-btn scout-nav-statement'>📝 Supporting Statement</a>"
         "</div>"
     )
 )
@@ -914,6 +921,14 @@ def _build_single_card_html(job: dict) -> str:
         enc_id = urllib.parse.quote_plus(str(job.get("id")))
         ats_href = f"https://sponsorshipscout.co.uk/ats-optimizer/?job_id={enc_id}"
 
+    raw_url_lower = str(job.get("url") or "").lower()
+    raw_company_lower = str(job.get("company") or "").lower()
+    is_supporting_role = (
+        "jobs.nhs.uk" in raw_url_lower
+        or "jobs.ac.uk" in raw_url_lower
+        or any(tok in raw_company_lower for tok in ("nhs", "university", "college", "council", "trust"))
+    )
+
     actions = []
     if apply_href:
         actions.append(f"<a href='{apply_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-primary'>Apply ↗</a>")
@@ -922,6 +937,10 @@ def _build_single_card_html(job: dict) -> str:
     if ats_href:
         if is_low_ats:
             actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Optimize CV</a>")
+        elif is_supporting_role:
+            sep = "&amp;" if "?" in ats_href else "?"
+            stmt_href = f"{ats_href}{sep}tool=supporting-statement"
+            actions.append(f"<a href='{stmt_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>📝 Supporting Statement</a>")
         else:
             actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Optimize CV</a>")
 
@@ -994,9 +1013,9 @@ if st.session_state.search_done:
     
     ats_cta_banner_html = (
         "<div class='scout-banner' style='margin-bottom: 12px; font-size: 13px; color: #475569;'>"
-        "<div class='scout-banner-text'><strong style='color: #0f172a;'>🎯 Stop Getting Filtered Out by Automated ATS Screens</strong><br>Top UK licensed sponsors receive hundreds of applications per opening. Tailor your full CV &amp; cover letter to any role below in seconds — <b>30 free tokens included, no subscription</b>.</div>"
+        "<div class='scout-banner-text'><strong style='color: #0f172a;'>🎯 Stop Getting Filtered Out by ATS &amp; Shortlisting Panels</strong><br>Tailor your <b>Full CV</b>, draft a Person-Spec <b>Supporting Statement</b> (NHS &amp; UK Universities), or generate a <b>UK Cover Letter</b> for any role below in seconds — <b>30 free tokens included, no subscription</b>.</div>"
         "<div class='scout-banner-actions'>"
-        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' style='display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 4px rgba(79,70,229,0.2);'>🎯 Optimize My CV</a>"
+        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' style='display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 4px rgba(79,70,229,0.2);'>🎯 Open Career Studio</a>"
         "<a href='https://sponsorshipscout.co.uk/tracker/' target='_blank' style='display: inline-block; background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;'>📋 Free Job Tracker</a>"
         "</div>"
         "</div>"
