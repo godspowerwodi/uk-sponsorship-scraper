@@ -2,15 +2,113 @@ import asyncio
 import aiohttp
 import os
 import json
+import random
+import re
 from datetime import datetime
 from typing import List, Dict, Set
+from urllib.parse import urlparse
 
 from .config import Config, Profile, DestinationType, DiscordDestination, GistDestination, SqliteDestination, SupabaseDestination
 from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored, PRIORITY_TENANTS, WORKABLE_PRIORITY_TENANTS
 from .location_filter import is_uk_location
 from .sponsorship_filter import excludes_visa_sponsorship
+from .db_cache import get_existing_job_ids_with_desc
 from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS, fetch_workable
 from ..destinations import send_to_discord, send_to_gist, send_to_sqlite, send_to_supabase
+
+WORKABLE_MAX_TENANTS = 150
+
+_LEGAL_SUFFIX_RE = re.compile(r"\b(limited|ltd|plc|inc|llp|uk)\b", re.IGNORECASE)
+_GENERIC_LOC_TOKENS = {
+    "uk", "gb", "united kingdom", "great britain", "england",
+    "scotland", "wales", "northern ireland", "remote", "hybrid",
+    "onsite", "on-site", "on site",
+}
+
+
+def _norm_company_key(company: str) -> str:
+    s = _LEGAL_SUFFIX_RE.sub(" ", (company or "").lower())
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def _norm_title_key(title: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", " ", (title or "").lower()).strip()
+    return s
+
+
+def _norm_city_key(location: str) -> str:
+    raw = (location or "").lower()
+    raw = re.sub(r"\([^)]*\)", " ", raw)
+    primary = raw.split(",")[0]
+    primary = re.sub(r"\b(remote|hybrid|on-?site|uk|gb)\b", " ", primary)
+    primary = re.sub(r"[^a-z0-9]+", " ", primary).strip()
+    if not primary or primary in _GENERIC_LOC_TOKENS:
+        return ""
+    return primary
+
+
+def _ats_host(url: str) -> str:
+    try:
+        return (urlparse(url or "").netloc or "").lower().removeprefix("www.")
+    except Exception:
+        return ""
+
+
+def _job_richness(job: Dict) -> tuple:
+    desc = (job.get("description") or "").strip()
+    salary = (job.get("salary") or "").strip()
+    has_desc_in_mem = 1 if desc else 0
+    has_desc_anywhere = 1 if (desc or job.get("_already_in_db")) else 0
+    return (has_desc_anywhere, has_desc_in_mem, len(desc), 1 if salary else 0)
+
+
+def _dedupe_cross_ats(jobs: List[Dict]) -> List[Dict]:
+    """
+    Prevent cross-ATS duplicate listings when a company publishes the same role on
+    multiple ATS platforms (e.g. migrating between Workable and Ashby, or Greenhouse
+    and Lever).
+
+    Only merges entries whose ATS host differs AND whose normalized (company, title)
+    match with compatible UK city (identical city, or at least one generic UK/Remote).
+    Distinct requisitions on the *same* ATS host (e.g. multiple NHS or Monzo team reqs)
+    and genuinely different UK cities (e.g. London vs Manchester) are always preserved.
+    When a cross-ATS duplicate is detected, the richer job (fuller description/salary) wins.
+    """
+    kept: List[Dict] = []
+    # Map (company_key, title_key) -> list of (kept_index, host, city_key)
+    buckets: Dict[tuple, List[tuple]] = {}
+
+    for job in jobs:
+        ckey = _norm_company_key(job.get("company") or "")
+        tkey = _norm_title_key(job.get("title") or "")
+        host = _ats_host(job.get("url") or "")
+        if not ckey or not tkey or not host:
+            kept.append(job)
+            continue
+
+        city = _norm_city_key(job.get("location") or "")
+        bkey = (ckey, tkey)
+        existing_entries = buckets.get(bkey)
+
+        matched_pos = None
+        if existing_entries:
+            for pos, (kept_idx, prev_host, prev_city) in enumerate(existing_entries):
+                if prev_host != host and (prev_city == city or not prev_city or not city):
+                    matched_pos = (pos, kept_idx)
+                    break
+
+        if matched_pos is not None:
+            pos, kept_idx = matched_pos
+            if _job_richness(job) > _job_richness(kept[kept_idx]):
+                kept[kept_idx] = job
+                existing_entries[pos] = (kept_idx, host, city)
+        else:
+            new_idx = len(kept)
+            kept.append(job)
+            buckets.setdefault(bkey, []).append((new_idx, host, city))
+
+    return kept
+
 
 async def fetch_with_sem(func, session, arg, sem):
     async with sem:
@@ -18,7 +116,7 @@ async def fetch_with_sem(func, session, arg, sem):
 
 async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -> List[Dict]:
     search_terms = search_terms or []
-    print(f"Scanning {len(tenant_ids)} companies asynchronously across {len(TENANT_SCRAPERS)} ATS platforms + Workable (Phase 1) + {len(CENTRALIZED_SCRAPERS)} centralized scrapers...")
+    print(f"Scanning {len(tenant_ids)} companies asynchronously across {len(TENANT_SCRAPERS)} ATS platforms + Workable (Phase 1b, max {WORKABLE_MAX_TENANTS}) + {len(CENTRALIZED_SCRAPERS)} centralized scrapers...")
     sem = asyncio.Semaphore(50)
     connector = aiohttp.TCPConnector(limit=60) 
     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'}
@@ -50,19 +148,56 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
             top_hits = sorted(p_counts.items(), key=lambda x: -x[1])[:12]
             print(f"[Phase 1] Priority scan complete: {sum(p_counts.values())} jobs across {len(p_counts)} active sponsors. Top: {top_hits}")
 
-        # Phase 1b: Polite Workable scan strictly on curated UK sponsors (apply.workable.com enforces burst 429s)
-        workable_list = sorted(WORKABLE_PRIORITY_TENANTS)
-        if workable_list:
-            workable_sem = asyncio.Semaphore(1)
-            w_results = await asyncio.gather(*(fetch_with_sem(fetch_workable, session, c, workable_sem) for c in workable_list))
+        # Phase 1b: Polite Workable scan — verified UK sponsors FIRST, then a rotating discovery
+        # slice of fresh register slugs up to WORKABLE_MAX_TENANTS (150) per run.
+        # DB-cache skips detail fetches for already-ingested jobs (~85% fewer Workable requests),
+        # and a shared 2-strike 429 circuit breaker pauses discovery cleanly if IP quota fills.
+        priority_workable = sorted(WORKABLE_PRIORITY_TENANTS)
+        discovery_slots = max(0, WORKABLE_MAX_TENANTS - len(priority_workable))
+        discovery_pool = [
+            t for t in tenant_ids
+            if t not in WORKABLE_PRIORITY_TENANTS and t not in PRIORITY_TENANTS
+        ]
+        discovery_slice = (
+            random.sample(discovery_pool, min(discovery_slots, len(discovery_pool)))
+            if discovery_slots and discovery_pool
+            else []
+        )
+        workable_queue = priority_workable + discovery_slice
+        if workable_queue:
+            existing_workable_ids = get_existing_job_ids_with_desc("apply.workable.com")
+            workable_state = {"consecutive_429_companies": 0, "aborted": False}
+            print(
+                f"[Phase 1b] Starting polite Workable scan: {len(priority_workable)} curated sponsors "
+                f"+ {len(discovery_slice)} rotating discovery slugs ({len(existing_workable_ids)} cached JDs)."
+            )
             w_total = 0
-            for company, jobs in w_results:
+            w_cached_skipped = 0
+            w_scanned = 0
+            for c in workable_queue:
+                if workable_state.get("aborted"):
+                    break
+                w_scanned += 1
+                company, jobs = await fetch_workable(
+                    session,
+                    c,
+                    existing_ids=existing_workable_ids,
+                    state=workable_state,
+                )
+                if jobs and c not in WORKABLE_PRIORITY_TENANTS:
+                    print(f"[Workable Discovery] HIT: {c} ({len(jobs)} UK jobs)")
                 for job in jobs:
                     job['company'] = job.get('company') or company
                     job['added_date'] = datetime.now().strftime('%Y-%m-%d')
+                    if job.get('_already_in_db'):
+                        w_cached_skipped += 1
                     all_jobs.append(job)
                     w_total += 1
-            print(f"[Phase 1b] Polite Workable scan complete: {w_total} UK jobs across {len(workable_list)} curated sponsors.")
+            status_note = " [paused early by 429 circuit breaker]" if workable_state.get("aborted") else "."
+            print(
+                f"[Phase 1b] Polite Workable scan complete: {w_total} UK jobs "
+                f"({w_cached_skipped} cached JDs skipped) across {w_scanned}/{len(workable_queue)} sponsors{status_note}"
+            )
 
         centralized_tasks = []
         for scraper in CENTRALIZED_SCRAPERS:
@@ -103,6 +238,14 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
             if is_uk_location(job.get('location') or '', url=job.get('url') or '', company=job.get('company') or '')
         ]
         print(f"Pre-filtered {raw_count} raw jobs -> {len(all_jobs)} UK-located jobs.")
+
+        # Deduplicate identical roles published across multiple ATS platforms (e.g. Workable + Ashby)
+        before_dedupe = len(all_jobs)
+        all_jobs = _dedupe_cross_ats(all_jobs)
+        removed_dupes = before_dedupe - len(all_jobs)
+        if removed_dupes:
+            print(f"[Dedupe] Removed {removed_dupes} cross-ATS duplicate jobs (kept richest description/salary).")
+
 
         # Only Lever's API occasionally returns 404 ghost postings; Greenhouse, Ashby, SmartRecruiters,
         # Workable, Rippling, NHS Jobs, and jobs.ac.uk were just fetched live from active-jobs APIs

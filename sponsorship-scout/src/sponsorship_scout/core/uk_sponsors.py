@@ -40,13 +40,16 @@ PRIORITY_TENANTS = {
     "freenow", "preply", "coursera"
 }
 
-# Verified UK licensed sponsors hosted on Workable (scanned politely in Phase 1 only,
-# never in the 125k speculative scan, because apply.workable.com enforces strict burst 429 limits).
+# Verified active UK licensed sponsors hosted on Workable (scanned sequentially in Phase 1b
+# ahead of the rotating discovery trickle so high-yield sponsors always use fresh IP quota).
 WORKABLE_PRIORITY_TENANTS = {
-    "kroo", "charlotte-tilbury", "plum", "cuvva", "pensionbee", "iwoca",
-    "tandem", "modulr", "yapily", "soldo", "spendesk", "payhawk",
-    "sifted", "oddbox", "huel", "numan", "unmind", "busuu", "robinai",
-    "luminance", "panaseer", "citymapper", "zapp", "gousto", "bloom-and-wild"
+    "methods", "charlotte-tilbury", "ubds", "filtronic", "costello-medical",
+    "kroo", "ki-insurance", "our-future-health", "organox", "fifty-five",
+    "interactive-investor", "legatics", "itrs", "cambridge-gan-devices",
+    "nu-quantum", "cdp", "woozle-research", "islacare",
+    "javelin-global-commodities", "yapily", "permutable",
+    "oxforddynamics", "rfiglobal", "bmll", "civica", "dayshape",
+    "jagex", "feeld", "control-risks", "engine-by-starling", "wateraid", "suade",
 }
 
 
@@ -191,7 +194,17 @@ CUSTOM_COMPANY_MAPPING = {
     "lemfi": "rightcard payment services limited t/a lemonade finance",
     "robinai": "robin ai limited",
     "scaleai": "scale ai limited",
-    "rippling": "rippling uk"
+    "rippling": "rippling uk",
+    "cdp": "cambridge design partnership",
+    "oxforddynamics": "oxford dynamics",
+    "rfiglobal": "rfi global",
+    "engine-by-starling": "starling bank",
+    "bmll": "bmll technologies",
+    "ki-insurance": "ki financial",
+    "islacare": "isla care",
+    "methods": "methods business and digital technology",
+    "ubds": "ubds",
+    "fifty-five": "fifty-five"
 }
 
 _SLUG_INDEX_CACHE: Dict[Tuple[int, int], Dict[str, Set[str]]] = {}
