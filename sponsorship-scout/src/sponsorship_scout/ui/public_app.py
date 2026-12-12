@@ -1070,8 +1070,8 @@ if st.session_state.search_done:
         )
         if supporting_count >= max(1, len(jobs_list) // 2):
             return (
-                "🚨 **Your CV is missing key Person Specification terms for some of these roles.** "
-                "NHS Trusts, UK universities, and public-sector panels shortlist applicants by scoring your **Supporting Statement** against every Essential criterion. "
+                "🚨 **Your CV is scoring low against the 0–3 shortlisting rubric for some of these roles.** "
+                "NHS Trusts, UK universities, and public-sector panels score your **Supporting Statement** 0–3 against every Essential criterion in the Person Specification — missing key evidence means missing the shortlist. "
                 "👉 **Click '⚠️ Supporting Statement' (or '⚠️ Optimize CV') below to tailor your application for that exact role.**"
             )
         return (
