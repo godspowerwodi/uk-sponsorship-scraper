@@ -966,12 +966,15 @@ def _build_single_card_html(job: dict) -> str:
     if track_href:
         actions.append(f"<a href='{track_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-save'>📌 Save</a>")
     if ats_href:
-        if is_low_ats:
-            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Optimize CV</a>")
-        elif is_supporting_role:
+        if is_supporting_role:
             sep = "&amp;" if "?" in ats_href else "?"
             stmt_href = f"{ats_href}{sep}tool=supporting-statement"
-            actions.append(f"<a href='{stmt_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>📝 Supporting Statement</a>")
+            if is_low_ats:
+                actions.append(f"<a href='{stmt_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Supporting Statement</a>")
+            else:
+                actions.append(f"<a href='{stmt_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>📝 Supporting Statement</a>")
+        elif is_low_ats:
+            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Optimize CV</a>")
         else:
             actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Optimize CV</a>")
 
