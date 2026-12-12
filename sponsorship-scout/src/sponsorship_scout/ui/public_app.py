@@ -145,6 +145,12 @@ button[title="View fullscreen"] {display: none !important;}
     border: 1px solid #4f46e5;
 }
 .scout-nav-primary:hover { background: #4338ca; }
+.scout-nav-statement {
+    background: #ecfdf5;
+    color: #047857 !important;
+    border: 1px solid #a7f3d0;
+}
+.scout-nav-statement:hover { background: #d1fae5; border-color: #6ee7b7; color: #065f46 !important; }
 .scout-legend-row {
     display: flex;
     align-items: center;
@@ -520,6 +526,7 @@ hero_nav_html = (
         "<div class='scout-hero-nav'>"
         "<a href='https://sponsorshipscout.co.uk/tracker/' target='_blank' class='scout-nav-btn scout-nav-ghost'>📋 Free Job Tracker</a>"
         "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' class='scout-nav-btn scout-nav-primary'>🎯 AI CV Optimizer · 30 Free Tokens</a>"
+        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/?tool=supporting-statement' target='_blank' class='scout-nav-btn scout-nav-statement'>📝 Supporting Statement</a>"
         "</div>"
     )
 )
@@ -931,7 +938,9 @@ def _build_single_card_html(job: dict) -> str:
         if is_low_ats:
             actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Optimize CV</a>")
         elif is_supporting_role:
-            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>📋 Supporting Statement</a>")
+            sep = "&amp;" if "?" in ats_href else "?"
+            stmt_href = f"{ats_href}{sep}tool=supporting-statement"
+            actions.append(f"<a href='{stmt_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>📝 Supporting Statement</a>")
         else:
             actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Optimize CV</a>")
 
