@@ -1013,7 +1013,7 @@ if st.session_state.search_done:
     
     ats_cta_banner_html = (
         "<div class='scout-banner' style='margin-bottom: 12px; font-size: 13px; color: #475569;'>"
-        "<div class='scout-banner-text'><strong style='color: #0f172a;'>🎯 Stop Getting Filtered Out by ATS &amp; Shortlisting Panels</strong><br>Tailor your <b>Full CV</b>, draft a Person-Spec <b>Supporting Statement</b> (NHS &amp; UK Universities), or generate a <b>UK Cover Letter</b> for any role below in seconds — <b>30 free tokens included, no subscription</b>.</div>"
+        "<div class='scout-banner-text'><strong style='color: #0f172a;'>🎯 Stop Getting Filtered Out by ATS &amp; Shortlisting Panels</strong><br>Tailor your <b>Full CV</b>, draft a <b>Supporting Statement</b> (NHS &amp; UK Universities), or generate a <b>UK Cover Letter</b> for any role below in seconds — <b>30 free tokens included, no subscription</b>.</div>"
         "<div class='scout-banner-actions'>"
         "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' style='display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 4px rgba(79,70,229,0.2);'>🎯 Open Career Studio</a>"
         "<a href='https://sponsorshipscout.co.uk/tracker/' target='_blank' style='display: inline-block; background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap;'>📋 Free Job Tracker</a>"
