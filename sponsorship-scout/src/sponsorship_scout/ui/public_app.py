@@ -318,9 +318,12 @@ div[data-testid="stMetricValue"] {
 /* Mobile-First Job Cards */
 .job-cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
     gap: 12px;
     margin: 10px 0 14px 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 .job-card {
     background: #ffffff;
@@ -331,6 +334,11 @@ div[data-testid="stMetricValue"] {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
 }
 .job-card-top {
     display: flex;
@@ -338,6 +346,8 @@ div[data-testid="stMetricValue"] {
     justify-content: space-between;
     gap: 8px;
     flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
 }
 .jc-company {
     font-size: 12.5px;
@@ -347,6 +357,8 @@ div[data-testid="stMetricValue"] {
     padding: 3px 9px;
     border-radius: 999px;
     max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -356,6 +368,8 @@ div[data-testid="stMetricValue"] {
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
 }
 .jc-pill {
     font-size: 11.5px;
@@ -363,6 +377,10 @@ div[data-testid="stMetricValue"] {
     padding: 2px 8px;
     border-radius: 999px;
     white-space: nowrap;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .jc-pill-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
 .jc-pill-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
@@ -373,6 +391,7 @@ div[data-testid="stMetricValue"] {
     font-weight: 700;
     color: #0f172a;
     line-height: 1.35;
+    overflow-wrap: anywhere;
     word-break: break-word;
 }
 .jc-title-link {
@@ -396,6 +415,7 @@ div[data-testid="stMetricValue"] {
     font-size: 12.5px;
     color: #475569;
     line-height: 1.45;
+    overflow-wrap: anywhere;
 }
 .job-card-actions {
     display: flex;
@@ -404,27 +424,32 @@ div[data-testid="stMetricValue"] {
     margin-top: 4px;
     padding-top: 8px;
     border-top: 1px solid #f1f5f9;
+    min-width: 0;
+    max-width: 100%;
 }
 .jc-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 5px;
-    padding: 8px 12px;
+    padding: 8px 10px;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 600;
     text-decoration: none !important;
     flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
     min-height: 36px;
     box-sizing: border-box;
     white-space: nowrap;
+    text-align: center;
 }
 .jc-btn-primary { background: #4f46e5; color: #ffffff !important; border: 1px solid #4f46e5; }
 .jc-btn-primary:hover { background: #4338ca; }
 .jc-btn-save { background: #ffffff; color: #1e293b !important; border: 1px solid #cbd5e1; }
 .jc-btn-save:hover { background: #f8fafc; border-color: #94a3b8; }
-.jc-btn-ats { background: #eef2ff; color: #4338ca !important; border: 1px solid #c7d2fe; }
+.jc-btn-ats { background: #eef2ff; color: #3730a3 !important; border: 1px solid #c7d2fe; }
 .jc-btn-ats:hover { background: #e0e7ff; }
 .jc-btn-warn { background: #fef2f2; color: #b91c1c !important; border: 1px solid #fca5a5; }
 .jc-btn-warn:hover { background: #fee2e2; border-color: #f87171; }
@@ -447,7 +472,12 @@ details.jc-more > summary {
 details.jc-more > summary::-webkit-details-marker { display: none; }
 details.jc-more > summary:hover { background: #f8fafc; border-color: #4f46e5; color: #4f46e5; }
 @media (max-width: 640px) {
-    .job-cards-grid { grid-template-columns: 1fr; }
+    .job-cards-grid { grid-template-columns: minmax(0, 1fr); }
+    .job-card { padding: 12px 13px; }
+    .jc-btn { font-size: 12.5px; padding: 8px 10px; white-space: normal; line-height: 1.25; }
+    .jc-btn-primary { flex: 2 1 130px; }
+    .jc-btn-save { flex: 1 1 85px; }
+    .jc-btn-ats, .jc-btn-warn { flex: 1 1 100%; }
 }
 </style>
 """, unsafe_allow_html=True)
