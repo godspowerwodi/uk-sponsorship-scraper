@@ -1058,6 +1058,28 @@ if st.session_state.search_done:
     }
     ordered_cols = ['Track Job', 'company', 'title', 'Details', 'Salary Check', 'salary', 'location', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
 
+    def _build_low_match_alert(jobs_list: list) -> str:
+        if not jobs_list:
+            return ""
+        supporting_count = sum(
+            1
+            for j in jobs_list
+            if "jobs.nhs.uk" in str(j.get("url") or "").lower()
+            or "jobs.ac.uk" in str(j.get("url") or "").lower()
+            or any(tok in str(j.get("company") or "").lower() for tok in ("nhs", "university", "college", "council", "trust"))
+        )
+        if supporting_count >= max(1, len(jobs_list) // 2):
+            return (
+                "🚨 **Your CV is missing key Person Specification terms for some of these roles.** "
+                "NHS Trusts, UK universities, and public-sector panels shortlist applicants by scoring your **Supporting Statement** against every Essential criterion. "
+                "👉 **Click '⚠️ Supporting Statement' (or '⚠️ Optimize CV') below to tailor your application for that exact role.**"
+            )
+        return (
+            "🚨 **Your CV is missing critical keywords for some of these roles.** "
+            "Employers use ATS filters and shortlisting rubrics to screen out applications that don't match the Job Description. "
+            "👉 **Click '⚠️ Optimize CV' (or '⚠️ Supporting Statement' for NHS & University roles) below to tailor your application in seconds.**"
+        )
+
     if exact_matches or broader_matches:
         view_mode = st.radio(
             "Display Mode",
@@ -1082,7 +1104,7 @@ if st.session_state.search_done:
         if exact_matches:
             st.success(f"Found {len(exact_matches)} exact matches!")
             df_exact = pd.DataFrame(exact_matches)
-            df_exact = df_exact[[c for c in ordered_cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
+            df_exact = df_exact[[c for c in ordered_cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes', 'url')]]
         
             col1, col2 = st.columns(2)
             with col1:
@@ -1093,7 +1115,7 @@ if st.session_state.search_done:
             st.markdown(ats_cta_banner_html, unsafe_allow_html=True)
             
             if 'ATS Status' in df_exact.columns and (df_exact['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
-                st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link below to have our AI automatically rewrite your CV for that specific role.**")
+                st.error(_build_low_match_alert(exact_matches))
             
             if view_mode == "📱 Cards":
                 _render_paginated_cards(exact_matches, "exact_cards_page", page_size=24)
@@ -1110,12 +1132,12 @@ if st.session_state.search_done:
             if exact_matches:
                 st.info(f"Found {len(broader_matches)} broader matches similar to your search:")
             df_broad = pd.DataFrame(broader_matches)
-            df_broad = df_broad[[c for c in ordered_cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes')]]
+            df_broad = df_broad[[c for c in ordered_cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes', 'url')]]
         
             st.markdown(ats_cta_banner_html, unsafe_allow_html=True)
 
             if 'ATS Status' in df_broad.columns and (df_broad['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
-                st.error("🚨 **Your CV is failing the automated ATS screen for some of these jobs.** Your resume is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. 👉 **Click the '⚠️ Optimize CV' link below to have our AI automatically rewrite your CV for that specific role.**")
+                st.error(_build_low_match_alert(broader_matches))
             
             if view_mode == "📱 Cards":
                 _render_paginated_cards(broader_matches, "broad_cards_page", page_size=24)
