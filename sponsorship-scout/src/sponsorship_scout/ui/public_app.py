@@ -720,7 +720,7 @@ def _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_thres
                 job_copy['routes'] = job_copy.get('visa_routes', 'Unknown')
                 encoded_track_id = urllib.parse.quote_plus(str(job_copy.get('id') or ''))
                 job_copy['Track Job'] = f"https://sponsorshipscout.co.uk/tracker/?add_job_id={encoded_track_id}" if encoded_track_id else None
-                job_copy['Details'] = f"https://sponsorshipscout.co.uk/job/{encoded_track_id}" if encoded_track_id else None
+                job_copy['Details'] = f"https://sponsorshipscout.co.uk/job/{encoded_track_id}" if encoded_track_id else job_copy.get('url')
                 matched.append(job_copy)
     return matched
 
@@ -929,9 +929,10 @@ def _build_single_card_html(job: dict) -> str:
         or any(tok in raw_company_lower for tok in ("nhs", "university", "college", "council", "trust"))
     )
 
+    primary_href = detail_href or apply_href
     actions = []
-    if apply_href:
-        actions.append(f"<a href='{apply_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-primary'>Apply ↗</a>")
+    if primary_href:
+        actions.append(f"<a href='{primary_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-primary'>View &amp; Apply →</a>")
     if track_href:
         actions.append(f"<a href='{track_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-save'>📌 Save</a>")
     if ats_href:
@@ -945,14 +946,9 @@ def _build_single_card_html(job: dict) -> str:
             actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Optimize CV</a>")
 
     title_html = (
-        f"<a href='{detail_href}' target='_blank' rel='noopener noreferrer' class='jc-title-link'>{title}</a>"
-        if detail_href
+        f"<a href='{primary_href}' target='_blank' rel='noopener noreferrer' class='jc-title-link'>{title}</a>"
+        if primary_href
         else title
-    )
-    detail_hint_html = (
-        f"<br><a href='{detail_href}' target='_blank' rel='noopener noreferrer' class='jc-detail-hint'>📄 View full description ↗</a>"
-        if detail_href
-        else ""
     )
 
     return (
@@ -960,7 +956,7 @@ def _build_single_card_html(job: dict) -> str:
         f"<div class='job-card-top'><span class='jc-company'>{company}</span>"
         f"<div class='jc-badges'><span class='jc-pill {pill_cls}'>{pill_txt}</span>{ats_badge}</div></div>"
         f"<div class='job-card-title'>{title_html}</div>"
-        f"<div class='job-card-meta'>📍 {loc}<br>🛂 {routes}{detail_hint_html}</div>"
+        f"<div class='job-card-meta'>📍 {loc}<br>🛂 {routes}</div>"
         f"<div class='job-card-actions'>{''.join(actions)}</div>"
         "</div>"
     )
@@ -1023,12 +1019,11 @@ if st.session_state.search_done:
 
     table_col_config = {
         "Track Job": st.column_config.LinkColumn("Track Job", display_text="📌 Save", width="small"),
-        "Details": st.column_config.LinkColumn("Details", display_text="📄 View", width="small"),
-        "url": st.column_config.LinkColumn("Apply Link", display_text="Apply ↗", width="small"),
+        "Details": st.column_config.LinkColumn("View & Apply", display_text="View & Apply →", width="small"),
         "Salary Check": st.column_config.TextColumn("Salary Threshold Checker"),
         "Boost ATS Score": st.column_config.LinkColumn("Boost ATS Score", display_text="⚠️ Optimize CV")
     }
-    ordered_cols = ['Track Job', 'company', 'title', 'Details', 'url', 'Salary Check', 'salary', 'location', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
+    ordered_cols = ['Track Job', 'company', 'title', 'Details', 'Salary Check', 'salary', 'location', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
 
     if exact_matches or broader_matches:
         view_mode = st.radio(
