@@ -1075,9 +1075,9 @@ if st.session_state.search_done:
                 "👉 **Click '⚠️ Supporting Statement' (or '⚠️ Optimize CV') below to tailor your application for that exact role.**"
             )
         return (
-            "🚨 **Your CV is missing critical keywords for some of these roles.** "
-            "Employers use ATS filters and shortlisting rubrics to screen out applications that don't match the Job Description. "
-            "👉 **Click '⚠️ Optimize CV' (or '⚠️ Supporting Statement' for NHS & University roles) below to tailor your application in seconds.**"
+            "🚨 **Your CV is failing the automated ATS screen for some of these jobs.** "
+            "Your CV is missing critical keywords. Companies use Applicant Tracking Systems to automatically reject CVs that don't match the Job Description. "
+            "👉 **Click '⚠️ Optimize CV' (or '⚠️ Supporting Statement' for NHS & University roles) below to tailor your application for that specific role.**"
         )
 
     if exact_matches or broader_matches:
