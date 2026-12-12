@@ -794,11 +794,40 @@ if st.session_state.is_searching:
             if new_jobs:
                 if cv_text.strip():
                     try:
-                        from sklearn.feature_extraction.text import CountVectorizer
-                        base_stops = list(CountVectorizer(stop_words='english').get_stop_words())
-                        custom_stops = base_stops + ['experience', 'team', 'role', 'work', 'working', 'company', 'skills', 'looking', 'years', 'business', 'using', 'new', 'support', 'including', 'development', 'opportunity', 'join', 'strong', 'knowledge', 'good', 'ability', 'required', 'excellent', 'ensure', 'help', 'provide', 'understanding', 'design', 'building', 'based', 'time', 'people', 'environment', 'learning', 'best', 'solutions', 'project', 'projects', 'within', 'across', 'key', 'day', 'will']
-                        cv_lower = cv_text.lower()
-                    
+                        import math
+                        from collections import Counter
+
+                        # Unified Keyword Match scorer (kept identical to Career Studio's calculateLocalAtsScore)
+                        _ATS_STOP_WORDS = {
+                            "a","about","above","after","again","against","all","am","an","and","any","are","as","at","be","because","been","before","being","below","between","both","but","by","can","could","did","do","does","doing","down","during","each","few","for","from","further","had","has","have","having","he","her","here","hers","herself","him","himself","his","how","i","if","in","into","is","it","its","itself","just","me","more","most","my","myself","no","nor","not","now","of","off","on","once","only","or","other","our","ours","ourselves","out","over","own","same","she","should","so","some","such","than","that","the","their","theirs","them","themselves","then","there","these","they","this","those","through","to","too","under","until","up","very","was","we","were","what","when","where","which","while","who","whom","why","with","would","you","your","yours","yourself","yourselves",
+                            "experience","team","role","work","working","company","skills","looking","years","business","using","new","support","including","development","opportunity","join","strong","knowledge","good","ability","required","excellent","ensure","help","provide","understanding","design","building","based","time","people","environment","learning","best","solutions","project","projects","within","across","key","day","will","uk","london","apply","salary","benefits","hybrid","remote","full","part"
+                        }
+                        _SHORT_TECH_TERMS = {"c#", "go", "ai", "ml", "bi", "qa", "ui", "ux", "ci", "cd", "js", "ts"}
+
+                        def _tokenize_ats(text: str):
+                            cleaned = re.sub(r"[^a-z0-9+#.\s-]", " ", (text or "").lower())
+                            out = []
+                            for raw_tok in cleaned.split():
+                                tok = re.sub(r"[.-]+$", "", re.sub(r"^-+", "", raw_tok))
+                                if not tok or tok.isdigit() or tok in _ATS_STOP_WORDS:
+                                    continue
+                                if len(tok) > 2 or tok in _SHORT_TECH_TERMS:
+                                    out.append(tok)
+                            return out
+
+                        def _strip_jd_meta_header(jd_str: str) -> str:
+                            lines = (jd_str or "").splitlines()
+                            idx = 0
+                            while idx < len(lines) and re.match(r"^(Role|Company|Location|Salary):\s*", lines[idx], re.I):
+                                idx += 1
+                            if idx > 0:
+                                while idx < len(lines) and not lines[idx].strip():
+                                    idx += 1
+                                return "\n".join(lines[idx:])
+                            return jd_str or ""
+
+                        cv_tokens_set = set(_tokenize_ats(cv_text))
+
                         # LAZY FETCH DESCRIPTIONS FOR MATCHED JOBS ONLY
                         job_ids = [j['id'] for j in new_jobs if 'id' in j]
                         descriptions_map = {}
@@ -856,17 +885,17 @@ if st.session_state.is_searching:
                                 job['ATS Status'] = "📄 JD Preview"
                                 continue
 
-                            try:
-                                vec = CountVectorizer(stop_words=custom_stops, ngram_range=(1, 2), max_features=30)
-                                vec.fit([raw_desc])
-                                keywords = vec.get_feature_names_out()
-                                matches = sum(1 for kw in keywords if re.search(rf'\b{re.escape(kw)}\b', cv_lower))
-                                score = (matches / len(keywords)) * 100 if len(keywords) > 0 else 0.0
-                            except ValueError:
-                                score = 0.0
+                            jd_tokens = _tokenize_ats(_strip_jd_meta_header(raw_desc))
+                            if jd_tokens:
+                                counts = Counter(jd_tokens)
+                                top_keywords = [w for w, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:30]]
+                                matches = sum(1 for kw in top_keywords if kw in cv_tokens_set)
+                                score = int(math.floor((matches / len(top_keywords)) * 100.0 + 0.5))
+                            else:
+                                score = 0
 
-                            job['CV Match Score'] = f"{score:.1f}%"
-                            job['_raw_score'] = score
+                            job['CV Match Score'] = f"{score}%"
+                            job['_raw_score'] = float(score)
                             if score >= 95:
                                 job['ATS Status'] = "✅ Strong Match"
                             else:
