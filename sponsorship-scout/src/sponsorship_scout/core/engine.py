@@ -53,7 +53,7 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
         # Phase 1b: Polite Workable scan strictly on curated UK sponsors (apply.workable.com enforces burst 429s)
         workable_list = sorted(WORKABLE_PRIORITY_TENANTS)
         if workable_list:
-            workable_sem = asyncio.Semaphore(2)
+            workable_sem = asyncio.Semaphore(1)
             w_results = await asyncio.gather(*(fetch_with_sem(fetch_workable, session, c, workable_sem) for c in workable_list))
             w_total = 0
             for company, jobs in w_results:
