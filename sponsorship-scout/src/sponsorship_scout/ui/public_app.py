@@ -146,11 +146,11 @@ button[title="View fullscreen"] {display: none !important;}
 }
 .scout-nav-primary:hover { background: #4338ca; }
 .scout-nav-statement {
-    background: #ecfdf5;
-    color: #047857 !important;
-    border: 1px solid #a7f3d0;
+    background: #eef2ff;
+    color: #3730a3 !important;
+    border: 1px solid #c7d2fe;
 }
-.scout-nav-statement:hover { background: #d1fae5; border-color: #6ee7b7; color: #065f46 !important; }
+.scout-nav-statement:hover { background: #e0e7ff; border-color: #a5b4fc; color: #312e81 !important; }
 .scout-legend-row {
     display: flex;
     align-items: center;
