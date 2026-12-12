@@ -1083,23 +1083,11 @@ if st.session_state.search_done:
     if exact_matches or broader_matches:
         view_mode = st.radio(
             "Display Mode",
-            ["Auto", "📱 Cards", "📊 Table"],
+            ["Cards", "Table"],
+            index=0,
             horizontal=True,
             label_visibility="collapsed",
         )
-        if view_mode == "Auto":
-            st.markdown(
-                """<style>
-                @media (max-width: 768px) {
-                    div[data-testid="stDataFrame"] { display: none !important; }
-                }
-                @media (min-width: 769px) {
-                    .st-key-mobile_exact_cards,
-                    .st-key-mobile_broad_cards { display: none !important; }
-                }
-                </style>""",
-                unsafe_allow_html=True,
-            )
 
         if exact_matches:
             st.success(f"Found {len(exact_matches)} exact matches!")
@@ -1117,14 +1105,10 @@ if st.session_state.search_done:
             if 'ATS Status' in df_exact.columns and (df_exact['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
                 st.error(_build_low_match_alert(exact_matches))
             
-            if view_mode == "📱 Cards":
-                _render_paginated_cards(exact_matches, "exact_cards_page", page_size=24)
-            elif view_mode == "📊 Table":
+            if view_mode == "Table":
                 st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
             else:
-                st.dataframe(df_exact, use_container_width=True, column_config=table_col_config, hide_index=True)
-                with st.container(key="mobile_exact_cards"):
-                    _render_paginated_cards(exact_matches, "exact_cards_page", page_size=20)
+                _render_paginated_cards(exact_matches, "exact_cards_page", page_size=24)
         else:
             st.warning("We couldn't find an exact match for your search, but here are other roles like it:")
         
@@ -1139,14 +1123,10 @@ if st.session_state.search_done:
             if 'ATS Status' in df_broad.columns and (df_broad['ATS Status'] == "⚠️ Low Score (Fails ATS)").any():
                 st.error(_build_low_match_alert(broader_matches))
             
-            if view_mode == "📱 Cards":
-                _render_paginated_cards(broader_matches, "broad_cards_page", page_size=24)
-            elif view_mode == "📊 Table":
+            if view_mode == "Table":
                 st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
             else:
-                st.dataframe(df_broad, use_container_width=True, column_config=table_col_config, hide_index=True)
-                with st.container(key="mobile_broad_cards"):
-                    _render_paginated_cards(broader_matches, "broad_cards_page", page_size=20)
+                _render_paginated_cards(broader_matches, "broad_cards_page", page_size=24)
     else:
         st.warning("No sponsored jobs found matching your criteria.")
 
