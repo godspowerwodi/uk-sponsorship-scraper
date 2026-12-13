@@ -374,7 +374,11 @@ div[data-testid="stMetricValue"] {
     .scout-nav-btn {
         flex: 1 1 auto;
         justify-content: center;
+        text-align: center;
+        white-space: normal;
+        padding: 6px 10px;
         font-size: 0.82rem;
+        line-height: 1.25;
     }
     .scout-banner {
         flex-direction: column;
@@ -690,13 +694,37 @@ with st.container(border=True):
         * **Salary Check:** Based on the standard **£41,700** UK Skilled Worker threshold. Health & Care Worker visas, PhD STEM roles, and New Entrant graduates often qualify at lower thresholds.
         """)
 
+    role_level_options = ["Any", "Junior / Entry", "Mid Level", "Senior / Lead", "Director / Exec"]
+    raw_level = (st.query_params.get("level") or st.query_params.get("role_level") or "").strip().lower()
+    level_alias_map = {
+        "junior": "Junior / Entry",
+        "entry": "Junior / Entry",
+        "graduate": "Junior / Entry",
+        "junior / entry": "Junior / Entry",
+        "junior-entry": "Junior / Entry",
+        "entry-level": "Junior / Entry",
+        "mid": "Mid Level",
+        "mid level": "Mid Level",
+        "senior": "Senior / Lead",
+        "senior / lead": "Senior / Lead",
+        "lead": "Senior / Lead",
+        "director": "Director / Exec",
+        "director / exec": "Director / Exec",
+        "exec": "Director / Exec",
+    }
+    default_level = level_alias_map.get(raw_level, "Any")
+
     default_company = st.query_params.get("company", "")
-    default_title = st.query_params.get("search", "" if default_company else "Data Engineer")
-    default_loc = st.query_params.get("location", "UK" if default_company else "London")
+    has_explicit_search = "search" in st.query_params
+    if has_explicit_search:
+        default_title = st.query_params.get("search", "")
+    else:
+        default_title = "" if (default_company or default_level != "Any") else "Data Engineer"
+    default_loc = st.query_params.get("location", "UK" if (default_company or default_level != "Any") else "London")
 
     row1_col1, row1_col2, row1_col3 = st.columns([2, 1.5, 1.5])
     with row1_col1:
-        job_title = st.text_input("Job Title Keywords", default_title, help="Comma-separated keywords for job titles. Leave blank to show all roles for a specific company.")
+        job_title = st.text_input("Job Title Keywords", default_title, help="Comma-separated keywords for job titles. Leave blank to show all roles for a specific company or role level.")
     with row1_col2:
         company_filter = st.text_input("Company (Optional)", default_company, help="Comma-separated sponsor names (e.g. Monzo, Wise, NHS, Palantir).")
     with row1_col3:
@@ -704,7 +732,7 @@ with st.container(border=True):
 
     row2_col1, row2_col2 = st.columns(2)
     with row2_col1:
-        role_level = st.selectbox("Role Level", ["Any", "Junior / Entry", "Mid Level", "Senior / Lead", "Director / Exec"])
+        role_level = st.selectbox("Role Level", role_level_options, index=role_level_options.index(default_level))
     with row2_col2:
         salary_threshold = st.selectbox("Salary Threshold", ["Any", "Meets Threshold or Unknown", "Strictly Meets Threshold"])
 
@@ -811,7 +839,9 @@ def _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_thres
             level_keywords_senior = ["senior", "sr", "lead", "principal", "head", "staff", "manager", "architect"]
             level_keywords_director = ["director", "vp", "vice president", "svp", "evp", "chief", "cto", "cfo", "cio", "ciso", "coo", "ceo"]
             if role_level == "Junior / Entry":
-                matches_level = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in level_keywords_junior)
+                has_junior = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in level_keywords_junior)
+                has_senior_or_exec = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in (level_keywords_senior + level_keywords_director))
+                matches_level = has_junior and not has_senior_or_exec
             elif role_level == "Senior / Lead":
                 matches_level = any(re.search(rf'\b{re.escape(k)}\b', title_lower) for k in level_keywords_senior)
             elif role_level == "Director / Exec":
