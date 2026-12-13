@@ -632,7 +632,7 @@ hero_nav_html = (
         "<div class='scout-hero-nav'>"
         "<a href='https://sponsorshipscout.co.uk/salary-calculator/' target='_blank' class='scout-nav-btn scout-nav-ghost'>Salary Calculator</a>"
         "<a href='https://sponsorshipscout.co.uk/tracker/' target='_blank' class='scout-nav-btn scout-nav-ghost'>Job Tracker</a>"
-        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' class='scout-nav-btn scout-nav-primary'>Career Studio (30 Free)</a>"
+        "<a href='https://sponsorshipscout.co.uk/ats-optimizer/' target='_blank' class='scout-nav-btn scout-nav-primary'>Career Studio (30 Free Tokens)</a>"
         "<a href='https://sponsorshipscout.co.uk/ats-optimizer/?tool=supporting-statement' target='_blank' class='scout-nav-btn scout-nav-statement'>Supporting Statement</a>"
         "</div>"
     )
@@ -1239,34 +1239,93 @@ if st.session_state.search_done:
         )
         return supporting_count >= max(1, len(jobs_list) // 2)
 
+    def _collect_card_cta_labels(jobs_list: list) -> list:
+        seen = set()
+        for j in jobs_list:
+            raw_url = str(j.get("url") or "").lower()
+            raw_co = str(j.get("company") or "").lower()
+            is_supp = (
+                "jobs.nhs.uk" in raw_url
+                or "jobs.ac.uk" in raw_url
+                or any(tok in raw_co for tok in ("nhs", "university", "college", "council", "trust"))
+            )
+            score_str = str(j.get("CV Match Score") or "").strip()
+            raw_score = j.get("_raw_score") if (score_str and score_str not in ("—", "-")) else None
+            if raw_score is None and score_str and score_str not in ("—", "-"):
+                try:
+                    raw_score = float(score_str.replace("%", "").strip())
+                except ValueError:
+                    raw_score = None
+            if raw_score is None:
+                tier = "none"
+            elif raw_score >= 95:
+                tier = "high"
+            elif raw_score >= 65:
+                tier = "medium"
+            else:
+                tier = "low"
+
+            if is_supp:
+                seen.add("Draft Supporting Statement" if tier == "high" else "Supporting Statement")
+            elif tier == "low":
+                seen.add("Fix Missing Keywords")
+            elif tier == "medium":
+                seen.add("Boost CV Match")
+            elif tier == "high":
+                seen.add("Full CV Audit & Cover Letter")
+            else:
+                seen.add("Tailor CV for Role")
+
+        preferred_order = [
+            "Fix Missing Keywords",
+            "Boost CV Match",
+            "Tailor CV for Role",
+            "Supporting Statement",
+            "Draft Supporting Statement",
+            "Full CV Audit & Cover Letter",
+        ]
+        return [lbl for lbl in preferred_order if lbl in seen]
+
+    def _format_cta_choices(labels: list) -> str:
+        quoted = [f"'{lbl}'" for lbl in labels]
+        if not quoted:
+            return "'Audit CV'"
+        if len(quoted) == 1:
+            return quoted[0]
+        if len(quoted) == 2:
+            return f"{quoted[0]} or {quoted[1]}"
+        return f"{', '.join(quoted[:-1])}, or {quoted[-1]}"
+
     def _build_low_match_alert(jobs_list: list) -> str:
         if not jobs_list:
             return ""
+        cta_text = _format_cta_choices(_collect_card_cta_labels(jobs_list))
         if _is_supporting_majority(jobs_list):
             return (
                 "**Your CV is scoring low against the shortlisting criteria for some of these roles.** "
                 "NHS Trusts, UK universities, and public-sector panels score your **Supporting Statement** against every Essential criterion in the specification. "
-                "**Select 'Supporting Statement' (or 'Boost CV Match') below to tailor your application for that role.**"
+                f"**Select {cta_text} below to tailor your application for that role.**"
             )
         return (
             "**Your CV is failing the automated ATS screen for some of these jobs.** "
             "Your CV is missing critical keywords from the job description. "
-            "**Select 'Fix Missing Keywords' or 'Boost CV Match' (or 'Supporting Statement' for NHS & University roles) below to audit your application for that role.**"
+            f"**Select {cta_text} below to audit your application for that role.**"
         )
 
     def _build_high_match_tip(jobs_list: list) -> str:
         if not jobs_list:
             return ""
+        cta_text = _format_cta_choices(_collect_card_cta_labels(jobs_list))
         if _is_supporting_majority(jobs_list):
             return (
                 "**Strong CV keyword overlap. Your CV is already pre-loaded.** "
                 "NHS Trusts, UK universities, and public-sector panels still shortlist on your **Supporting Statement**. "
-                "**Select 'Draft Supporting Statement' on any role below (30 free tokens included).**"
+                f"**Select {cta_text} on any role below (30 free tokens included).**"
             )
         return (
             "**Top keywords match. Your CV is already pre-loaded.** "
             "Full CV Audit, impact bullets & UK Cover Letter not done yet. "
-            "**Select 'Full CV Audit & Cover Letter' on any role below (30 free tokens included).**"
+            f"**Select {cta_text} on any role below (30 free tokens included).**"
         )
 
     if exact_matches or broader_matches:
