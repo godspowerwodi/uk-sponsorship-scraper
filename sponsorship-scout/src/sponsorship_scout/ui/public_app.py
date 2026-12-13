@@ -374,7 +374,11 @@ div[data-testid="stMetricValue"] {
     .scout-nav-btn {
         flex: 1 1 auto;
         justify-content: center;
+        text-align: center;
+        white-space: normal;
+        padding: 6px 10px;
         font-size: 0.82rem;
+        line-height: 1.25;
     }
     .scout-banner {
         flex-direction: column;
