@@ -2,6 +2,7 @@ import asyncio
 import aiohttp
 import os
 import json
+import random
 from datetime import datetime
 from typing import List, Dict, Set
 
@@ -9,8 +10,11 @@ from .config import Config, Profile, DestinationType, DiscordDestination, GistDe
 from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored, PRIORITY_TENANTS, WORKABLE_PRIORITY_TENANTS
 from .location_filter import is_uk_location
 from .sponsorship_filter import excludes_visa_sponsorship
+from .db_cache import get_existing_job_ids_with_desc
 from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS, fetch_workable
 from ..destinations import send_to_discord, send_to_gist, send_to_sqlite, send_to_supabase
+
+WORKABLE_MAX_TENANTS = 150
 
 async def fetch_with_sem(func, session, arg, sem):
     async with sem:
@@ -18,7 +22,7 @@ async def fetch_with_sem(func, session, arg, sem):
 
 async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -> List[Dict]:
     search_terms = search_terms or []
-    print(f"Scanning {len(tenant_ids)} companies asynchronously across {len(TENANT_SCRAPERS)} ATS platforms + Workable (Phase 1) + {len(CENTRALIZED_SCRAPERS)} centralized scrapers...")
+    print(f"Scanning {len(tenant_ids)} companies asynchronously across {len(TENANT_SCRAPERS)} ATS platforms + Workable (Phase 1b, max {WORKABLE_MAX_TENANTS}) + {len(CENTRALIZED_SCRAPERS)} centralized scrapers...")
     sem = asyncio.Semaphore(50)
     connector = aiohttp.TCPConnector(limit=60) 
     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'}
@@ -50,19 +54,56 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
             top_hits = sorted(p_counts.items(), key=lambda x: -x[1])[:12]
             print(f"[Phase 1] Priority scan complete: {sum(p_counts.values())} jobs across {len(p_counts)} active sponsors. Top: {top_hits}")
 
-        # Phase 1b: Polite Workable scan strictly on curated UK sponsors (apply.workable.com enforces burst 429s)
-        workable_list = sorted(WORKABLE_PRIORITY_TENANTS)
-        if workable_list:
-            workable_sem = asyncio.Semaphore(2)
-            w_results = await asyncio.gather(*(fetch_with_sem(fetch_workable, session, c, workable_sem) for c in workable_list))
+        # Phase 1b: Polite Workable scan — verified UK sponsors FIRST, then a rotating discovery
+        # slice of fresh register slugs up to WORKABLE_MAX_TENANTS (150) per run.
+        # DB-cache skips detail fetches for already-ingested jobs (~85% fewer Workable requests),
+        # and a shared 2-strike 429 circuit breaker pauses discovery cleanly if IP quota fills.
+        priority_workable = sorted(WORKABLE_PRIORITY_TENANTS)
+        discovery_slots = max(0, WORKABLE_MAX_TENANTS - len(priority_workable))
+        discovery_pool = [
+            t for t in tenant_ids
+            if t not in WORKABLE_PRIORITY_TENANTS and t not in PRIORITY_TENANTS
+        ]
+        discovery_slice = (
+            random.sample(discovery_pool, min(discovery_slots, len(discovery_pool)))
+            if discovery_slots and discovery_pool
+            else []
+        )
+        workable_queue = priority_workable + discovery_slice
+        if workable_queue:
+            existing_workable_ids = get_existing_job_ids_with_desc("apply.workable.com")
+            workable_state = {"consecutive_429_companies": 0, "aborted": False}
+            print(
+                f"[Phase 1b] Starting polite Workable scan: {len(priority_workable)} curated sponsors "
+                f"+ {len(discovery_slice)} rotating discovery slugs ({len(existing_workable_ids)} cached JDs)."
+            )
             w_total = 0
-            for company, jobs in w_results:
+            w_cached_skipped = 0
+            w_scanned = 0
+            for c in workable_queue:
+                if workable_state.get("aborted"):
+                    break
+                w_scanned += 1
+                company, jobs = await fetch_workable(
+                    session,
+                    c,
+                    existing_ids=existing_workable_ids,
+                    state=workable_state,
+                )
+                if jobs and c not in WORKABLE_PRIORITY_TENANTS:
+                    print(f"[Workable Discovery] HIT: {c} ({len(jobs)} UK jobs)")
                 for job in jobs:
                     job['company'] = job.get('company') or company
                     job['added_date'] = datetime.now().strftime('%Y-%m-%d')
+                    if job.get('_already_in_db'):
+                        w_cached_skipped += 1
                     all_jobs.append(job)
                     w_total += 1
-            print(f"[Phase 1b] Polite Workable scan complete: {w_total} UK jobs across {len(workable_list)} curated sponsors.")
+            status_note = " [paused early by 429 circuit breaker]" if workable_state.get("aborted") else "."
+            print(
+                f"[Phase 1b] Polite Workable scan complete: {w_total} UK jobs "
+                f"({w_cached_skipped} cached JDs skipped) across {w_scanned}/{len(workable_queue)} sponsors{status_note}"
+            )
 
         centralized_tasks = []
         for scraper in CENTRALIZED_SCRAPERS:
