@@ -732,9 +732,6 @@ with st.container(border=True):
 
     default_company = st.query_params.get("company", "")
     default_skills = st.query_params.get("skills", "")
-    skills_mode_options = ["Match any (ranked)", "Match all"]
-    raw_skills_mode = (st.query_params.get("skills_mode") or "").strip().lower()
-    default_skills_mode = "Match all" if raw_skills_mode == "all" else "Match any (ranked)"
 
     has_explicit_search = "search" in st.query_params
     has_other_filter = bool(default_company or default_skills or default_level != "Any")
@@ -752,19 +749,17 @@ with st.container(border=True):
     with row1_col3:
         location = st.text_input("Location", default_loc, help="Comma-separated locations (or UK for nationwide).")
 
-    row2_col1, row2_col2, row2_col3, row2_col4 = st.columns([2.2, 1.1, 1.1, 1.3])
+    row2_col1, row2_col2, row2_col3 = st.columns([2, 1.5, 1.5])
     with row2_col1:
         skills_filter = st.text_input(
             "Skills (Optional)",
             default_skills,
             placeholder="e.g. Python, SQL, FastAPI, NMC, Clinical Audit",
-            help="Comma-separated skills searched across full job descriptions. Leave Job Title blank to find all sponsored roles asking for your skills.",
+            help="Comma-separated skills searched across full job descriptions, automatically ranked by highest skill overlap. Leave Job Title blank to find all sponsored roles asking for your skills.",
         )
     with row2_col2:
-        skills_match_mode = st.selectbox("Skills Match", skills_mode_options, index=skills_mode_options.index(default_skills_mode))
-    with row2_col3:
         role_level = st.selectbox("Role Level", role_level_options, index=role_level_options.index(default_level))
-    with row2_col4:
+    with row2_col3:
         salary_threshold = st.selectbox("Salary Threshold", ["Any", "Meets Threshold or Unknown", "Strictly Meets Threshold"])
 
     cv_text = st.text_area("Paste your CV (Optional for keyword match)", help="Paste your CV text to check top-keyword match against full job descriptions.", max_chars=50000, height=110)
@@ -1050,18 +1045,13 @@ if st.session_state.is_searching:
                         descriptions_map.update(_fetch_descriptions_for_ids(sb, candidate_ids))
 
                 compiled_skills = [(sk, _compile_skill_pattern(sk)) for sk in skill_terms]
-                require_all = skills_match_mode == "Match all"
                 skill_matched_jobs = []
                 for job in new_jobs:
                     raw_desc = str(descriptions_map.get(job.get('id')) or '')
                     haystack = f"{job.get('title') or ''}\n{raw_desc}"
                     matched_skills = [sk for sk, pat in compiled_skills if pat.search(haystack)]
-                    if require_all:
-                        if len(matched_skills) < len(skill_terms):
-                            continue
-                    else:
-                        if not matched_skills:
-                            continue
+                    if not matched_skills:
+                        continue
                     job['_matched_skills'] = matched_skills
                     job['_skills_total'] = len(skill_terms)
                     job['Skills Match'] = f"{len(matched_skills)}/{len(skill_terms)} ({', '.join(matched_skills)})"
@@ -1070,10 +1060,9 @@ if st.session_state.is_searching:
                 skill_matched_jobs.sort(key=lambda x: len(x.get('_matched_skills') or []), reverse=True)
                 new_jobs = skill_matched_jobs
                 if new_jobs:
-                    mode_txt = "all" if require_all else "one or more"
                     st.session_state.search_messages.append((
                         "info",
-                        f"Matched **{len(new_jobs)}** sponsored jobs mentioning {mode_txt} of your skills (**{', '.join(skill_terms)}**) in the job description, ranked by highest skill overlap."
+                        f"Matched **{len(new_jobs)}** sponsored jobs mentioning your skills (**{', '.join(skill_terms)}**) in the job description, ranked by highest skill overlap."
                     ))
         
             if new_jobs:
