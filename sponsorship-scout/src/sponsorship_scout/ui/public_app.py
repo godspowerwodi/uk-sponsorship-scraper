@@ -797,23 +797,12 @@ if st.session_state.is_searching:
                         import math
                         from collections import Counter
 
-                        # Unified Keyword Match scorer (kept identical to Career Studio's calculateLocalAtsScore)
+                        # Unified Unigram + Bigram Keyword Match scorer (kept identical to Career Studio)
                         _ATS_STOP_WORDS = {
-                            "a","about","above","after","again","against","all","am","an","and","any","are","as","at","be","because","been","before","being","below","between","both","but","by","can","could","did","do","does","doing","down","during","each","few","for","from","further","had","has","have","having","he","her","here","hers","herself","him","himself","his","how","i","if","in","into","is","it","its","itself","just","me","more","most","my","myself","no","nor","not","now","of","off","on","once","only","or","other","our","ours","ourselves","out","over","own","same","she","should","so","some","such","than","that","the","their","theirs","them","themselves","then","there","these","they","this","those","through","to","too","under","until","up","very","was","we","were","what","when","where","which","while","who","whom","why","with","would","you","your","yours","yourself","yourselves",
-                            "experience","team","role","work","working","company","skills","looking","years","business","using","new","support","including","development","opportunity","join","strong","knowledge","good","ability","required","excellent","ensure","help","provide","understanding","design","building","based","time","people","environment","learning","best","solutions","project","projects","within","across","key","day","will","uk","london","apply","salary","benefits","hybrid","remote","full","part"
+                            "a","about","above","across","after","again","against","all","along","also","although","am","among","an","and","another","any","appropriate","are","arent","around","as","associated","at","be","because","been","before","behind","being","below","beside","best","between","beyond","both","building","business","but","by","can","candidate","candidates","cannot","cant","career","careers","class","click","closely","closing","collaborate","collaborating","collaboration","company","competitive","confident","contact","contract","could","culture","currently","date","day","deliver","delivering","delivery","demonstrate","demonstrated","desirable","detail","details","development","did","didnt","directly","disability","diversity","do","does","doesnt","doing","done","dont","drive","driven","driving","during","dynamic","each","effectively","efficiently","either","eligible","eligibility","email","employer","end","ensure","environment","equal","equivalent","essential","etc","even","every","excellent","exciting","experience","fast","few","first","fixed","flexible","for","from","full","further","future","get","global","good","great","growing","had","hands","has","have","having","he","help","her","here","hers","herself","high","highly","him","himself","his","holiday","hours","how","however","hybrid","ideal","ideally","if","in","including","inclusion","information","inside","interpersonal","interview","into","is","isnt","it","its","itself","job","jobs","join","just","key","kingdom","know","knowledge","lead","leading","learning","least","leave","less","level","like","location","london","looking","made","make","making","many","may","me","might","more","most","motivated","much","must","my","myself","necessary","need","neither","new","next","no","nor","not","note","now","of","off","offer","office","on","once","one","only","onto","opportunity","or","organisational","organizational","oriented","other","others","our","ours","ourselves","out","outside","over","own","paced","package","part","passionate","pension","people","per","permanent","please","plus","position","post","prefer","preferred","previously","proactive","project","projects","proven","provide","range","record","recruiter","recruitment","regularly","related","relevant","remote","required","responsibilities","responsibility","right","role","salary","same","see","self","send","shall","she","should","since","skills","so","solutions","some","sponsorship","starter","step","steps","still","strong","submit","successful","such","support","take","team","term","than","that","the","their","theirs","them","themselves","then","there","therefore","these","they","this","those","though","through","throughout","thus","time","to","today","too","toward","towards","track","two","uk","under","understanding","united","until","up","upon","use","using","vacancies","vacancy","values","various","verbal","very","via","visa","visit","want","was","wasnt","way","we","website","week","well","were","werent","what","when","where","whether","which","while","whilst","who","whom","whose","why","wide","will","with","within","without","wont","work","working","world","would","written","years","you","your","yours","yourself","yourselves"
                         }
                         _SHORT_TECH_TERMS = {"c#", "go", "ai", "ml", "bi", "qa", "ui", "ux", "ci", "cd", "js", "ts"}
-
-                        def _tokenize_ats(text: str):
-                            cleaned = re.sub(r"[^a-z0-9+#.\s-]", " ", (text or "").lower())
-                            out = []
-                            for raw_tok in cleaned.split():
-                                tok = re.sub(r"[.-]+$", "", re.sub(r"^-+", "", raw_tok))
-                                if not tok or tok.isdigit() or tok in _ATS_STOP_WORDS:
-                                    continue
-                                if len(tok) > 2 or tok in _SHORT_TECH_TERMS:
-                                    out.append(tok)
-                            return out
+                        _CLAUSE_SPLIT_RE = re.compile(r"\.(?=\s|$)|[,;:!?()\[\]{}\n\r\t|•·–—]+")
 
                         def _strip_jd_meta_header(jd_str: str) -> str:
                             lines = (jd_str or "").splitlines()
@@ -826,7 +815,26 @@ if st.session_state.is_searching:
                                 return "\n".join(lines[idx:])
                             return jd_str or ""
 
-                        cv_tokens_set = set(_tokenize_ats(cv_text))
+                        def _extract_ats_terms(text: str):
+                            unigrams = []
+                            bigrams = []
+                            for clause in _CLAUSE_SPLIT_RE.split((text or "").lower()):
+                                cleaned = re.sub(r"[^a-z0-9+#.\s-]", " ", clause)
+                                prev_valid = None
+                                for raw_tok in cleaned.split():
+                                    tok = re.sub(r"[.-]+$", "", re.sub(r"^-+", "", raw_tok))
+                                    if not tok or tok.isdigit() or tok in _ATS_STOP_WORDS or (len(tok) <= 2 and tok not in _SHORT_TECH_TERMS):
+                                        prev_valid = None
+                                        continue
+                                    unigrams.append(tok)
+                                    if prev_valid is not None and prev_valid != tok:
+                                        bigrams.append(f"{prev_valid} {tok}")
+                                    prev_valid = tok
+                            return unigrams, bigrams
+
+                        cv_unigrams, cv_bigrams = _extract_ats_terms(cv_text)
+                        cv_unigram_set = set(cv_unigrams)
+                        cv_bigram_set = set(cv_bigrams)
 
                         # LAZY FETCH DESCRIPTIONS FOR MATCHED JOBS ONLY
                         job_ids = [j['id'] for j in new_jobs if 'id' in j]
@@ -885,12 +893,25 @@ if st.session_state.is_searching:
                                 job['ATS Status'] = "📄 JD Preview"
                                 continue
 
-                            jd_tokens = _tokenize_ats(_strip_jd_meta_header(raw_desc))
-                            if jd_tokens:
-                                counts = Counter(jd_tokens)
-                                top_keywords = [w for w, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:30]]
-                                matches = sum(1 for kw in top_keywords if kw in cv_tokens_set)
-                                score = int(math.floor((matches / len(top_keywords)) * 100.0 + 0.5))
+                            jd_uni, jd_bi = _extract_ats_terms(_strip_jd_meta_header(raw_desc))
+                            if jd_uni:
+                                uni_counts = Counter(jd_uni)
+                                bi_counts = Counter(jd_bi)
+                                candidates = [(c * 2, c, w, False) for w, c in uni_counts.items()]
+                                candidates.extend((c * 3, c, p, True) for p, c in bi_counts.items() if c >= 2)
+                                candidates.sort(key=lambda item: (-item[0], -item[1], item[2]))
+                                top_terms = []
+                                bi_selected = 0
+                                for _, _, term, is_bi in candidates:
+                                    if is_bi:
+                                        if bi_selected >= 12:
+                                            continue
+                                        bi_selected += 1
+                                    top_terms.append((term, is_bi))
+                                    if len(top_terms) >= 30:
+                                        break
+                                matches = sum(1 for term, is_bi in top_terms if (term in cv_bigram_set if is_bi else term in cv_unigram_set))
+                                score = int(math.floor((matches / len(top_terms)) * 100.0 + 0.5)) if top_terms else 0
                             else:
                                 score = 0
 
