@@ -641,7 +641,7 @@ with st.container(border=True):
         salary_threshold = st.selectbox("Salary Threshold", ["Any", "Meets Threshold or Unknown", "Strictly Meets Threshold"])
 
     cv_text = st.text_area("Paste your CV (Optional for ATS Match)", help="Paste your CV text to get a match score against full job descriptions.", max_chars=50000, height=110)
-    st.caption("Runs an instant top-keyword scan against full job descriptions — use Career Studio for a Full CV Audit, impact bullets, UK Cover Letter, or NHS/University Supporting Statement.")
+    st.caption("Runs an instant top-keyword scan against full job descriptions — use Career Studio for a Full CV Audit, impact bullets, UK Cover Letter, and NHS/University Supporting Statement.")
     st.markdown("<p style='font-size: 11px; color: #64748b; margin-top: -10px; margin-bottom: 10px;'>Your CV is temporarily securely stored for 24 hours to enable AI ATS Optimization, then permanently deleted. We never sell applicant data — feel free to omit your name and contact details before pasting.</p>", unsafe_allow_html=True)
 
     btn_label = "⏳ Searching UK Sponsors..." if st.session_state.is_searching else "🚀 Find Sponsored Jobs"
