@@ -641,7 +641,7 @@ with st.container(border=True):
         salary_threshold = st.selectbox("Salary Threshold", ["Any", "Meets Threshold or Unknown", "Strictly Meets Threshold"])
 
     cv_text = st.text_area("Paste your CV (Optional for ATS Match)", help="Paste your CV text to get a match score against full job descriptions.", max_chars=50000, height=110)
-    st.caption("Runs an instant top-keyword scan against full job descriptions — use Career Studio for a Full CV Audit, impact bullets, UK Cover Letter, or 0–3 Supporting Statement.")
+    st.caption("Runs an instant top-keyword scan against full job descriptions — use Career Studio for a Full CV Audit, impact bullets, UK Cover Letter, or NHS/University Supporting Statement.")
     st.markdown("<p style='font-size: 11px; color: #64748b; margin-top: -10px; margin-bottom: 10px;'>Your CV is temporarily securely stored for 24 hours to enable AI ATS Optimization, then permanently deleted. We never sell applicant data — feel free to omit your name and contact details before pasting.</p>", unsafe_allow_html=True)
 
     btn_label = "⏳ Searching UK Sponsors..." if st.session_state.is_searching else "🚀 Find Sponsored Jobs"
@@ -1059,9 +1059,9 @@ def _build_single_card_html(job: dict) -> str:
     nudge_html = ""
     if match_tier == "high":
         if is_supporting_role:
-            nudge_html = "<div class='jc-nudge'>CV keywords match — panels still shortlist on your 0–3 Supporting Statement.</div>"
+            nudge_html = "<div class='jc-nudge'>CV keywords match — panels still shortlist on your Supporting Statement.</div>"
         else:
-            nudge_html = "<div class='jc-nudge'>Top keywords match — Full AI Audit, impact bullets &amp; UK Cover Letter not validated yet.</div>"
+            nudge_html = "<div class='jc-nudge'>Top keywords match — Full AI Audit, impact bullets &amp; UK Cover Letter not done yet.</div>"
 
     title_html = (
         f"<a href='{primary_href}' target='_blank' rel='noopener noreferrer' class='jc-title-link'>{title}</a>"
@@ -1167,8 +1167,8 @@ if st.session_state.search_done:
             return ""
         if _is_supporting_majority(jobs_list):
             return (
-                "🚨 **Your CV is scoring low against the 0–3 shortlisting rubric for some of these roles.** "
-                "NHS Trusts, UK universities, and public-sector panels score your **Supporting Statement** 0–3 against every Essential criterion in the Person Specification — missing key evidence means missing the shortlist. "
+                "🚨 **Your CV is scoring low against the shortlisting criteria for some of these roles.** "
+                "NHS Trusts, UK universities, and public-sector panels score your **Supporting Statement** against every Essential criterion in the Person Specification — missing key evidence means missing the shortlist. "
                 "👉 **Click '⚠️ Supporting Statement' (or '⚠️ Boost CV Match') below to tailor your application for that exact role.**"
             )
         return (
@@ -1183,12 +1183,12 @@ if st.session_state.search_done:
         if _is_supporting_majority(jobs_list):
             return (
                 "✅ **Strong CV keyword overlap — your CV is already pre-loaded!** "
-                "NHS Trusts, UK universities, and public-sector panels still shortlist on your **0–3 rubric Supporting Statement**. "
+                "NHS Trusts, UK universities, and public-sector panels still shortlist on your **Supporting Statement**. "
                 "👉 **Click '📝 Draft Supporting Statement' on any role below to stand out (30 free tokens included).**"
             )
         return (
             "✅ **Top keywords match — your CV is already pre-loaded!** "
-            "Full AI Audit, impact bullets & UK Cover Letter are not validated yet. "
+            "Full AI Audit, impact bullets & UK Cover Letter not done yet. "
             "👉 **Click '✨ Full CV Audit & Cover Letter' on any role below (30 free tokens included).**"
         )
 
