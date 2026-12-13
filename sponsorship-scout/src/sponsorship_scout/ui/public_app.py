@@ -1025,18 +1025,17 @@ if st.session_state.is_searching:
                         new_jobs = fallback_jobs
 
             descriptions_map = {}
-            supabase_client = None
+            supabase_holder = {"client": None}
 
             def _get_supabase():
-                nonlocal supabase_client
-                if supabase_client is not None:
-                    return supabase_client
+                if supabase_holder["client"] is not None:
+                    return supabase_holder["client"]
                 supabase_url = os.environ.get("SUPABASE_URL")
                 supabase_key = os.environ.get("SUPABASE_KEY")
                 if supabase_url and supabase_key:
                     from supabase import create_client
-                    supabase_client = create_client(supabase_url, supabase_key)
-                return supabase_client
+                    supabase_holder["client"] = create_client(supabase_url, supabase_key)
+                return supabase_holder["client"]
 
             # Optional Skills search across full job descriptions (runs only when Skills is provided)
             if new_jobs and skill_terms:
