@@ -504,6 +504,21 @@ div[data-testid="stMetricValue"] {
     border-radius: 6px;
     line-height: 1.42;
 }
+.jc-skills {
+    font-size: 0.78rem;
+    color: var(--verified-text);
+    background: var(--verified-bg);
+    padding: 6px 10px;
+    border-radius: 6px;
+    line-height: 1.42;
+    overflow-wrap: anywhere;
+}
+.jc-skills-label {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    margin-right: 4px;
+    font-variant-numeric: tabular-nums;
+}
 .job-card-actions {
     display: flex;
     gap: 8px;
@@ -688,8 +703,9 @@ with st.container(border=True):
 
     with st.expander("Search tips & UK salary threshold guide", expanded=False):
         st.markdown("""
-        * **Job Title Keywords:** Comma-separated roles (e.g., `Data Engineer, Software Developer, Python, Nurse, Doctor, Lecturer`). Leave blank when filtering by **Company** to see all roles at that sponsor.
+        * **Job Title Keywords:** Comma-separated roles (e.g., `Data Engineer, Software Developer, Python, Nurse, Doctor, Lecturer`). Leave blank when filtering by **Company**, **Skills**, or **Role Level** to unlock all matching roles.
         * **Company (Optional):** Filter by one or more licensed UK sponsors (e.g., `Monzo`, `Wise`, `NHS`, `Palantir`, `University of Oxford`).
+        * **Skills (Optional):** Comma-separated skills searched across full job descriptions (e.g., `Python, SQL, FastAPI, NMC, Clinical Audit, Kubernetes`). Great for discovering roles whose title differs from your skills.
         * **Location:** Comma-separated UK cities (e.g., `London, Manchester, Bristol`) or `UK` for nationwide.
         * **Salary Check:** Based on the standard **£41,700** UK Skilled Worker threshold. Health & Care Worker visas, PhD STEM roles, and New Entrant graduates often qualify at lower thresholds.
         """)
@@ -715,25 +731,35 @@ with st.container(border=True):
     default_level = level_alias_map.get(raw_level, "Any")
 
     default_company = st.query_params.get("company", "")
+    default_skills = st.query_params.get("skills", "")
+
     has_explicit_search = "search" in st.query_params
+    has_other_filter = bool(default_company or default_skills or default_level != "Any")
     if has_explicit_search:
         default_title = st.query_params.get("search", "")
     else:
-        default_title = "" if (default_company or default_level != "Any") else "Data Engineer"
-    default_loc = st.query_params.get("location", "UK" if (default_company or default_level != "Any") else "London")
+        default_title = "" if has_other_filter else "Data Engineer"
+    default_loc = st.query_params.get("location", "UK" if has_other_filter else "London")
 
     row1_col1, row1_col2, row1_col3 = st.columns([2, 1.5, 1.5])
     with row1_col1:
-        job_title = st.text_input("Job Title Keywords", default_title, help="Comma-separated keywords for job titles. Leave blank to show all roles for a specific company or role level.")
+        job_title = st.text_input("Job Title Keywords", default_title, help="Comma-separated keywords for job titles. Leave blank to show all roles matching a specific company, skills, or role level.")
     with row1_col2:
         company_filter = st.text_input("Company (Optional)", default_company, help="Comma-separated sponsor names (e.g. Monzo, Wise, NHS, Palantir).")
     with row1_col3:
         location = st.text_input("Location", default_loc, help="Comma-separated locations (or UK for nationwide).")
 
-    row2_col1, row2_col2 = st.columns(2)
+    row2_col1, row2_col2, row2_col3 = st.columns([2, 1.5, 1.5])
     with row2_col1:
-        role_level = st.selectbox("Role Level", role_level_options, index=role_level_options.index(default_level))
+        skills_filter = st.text_input(
+            "Skills (Optional)",
+            default_skills,
+            placeholder="e.g. Python, SQL, FastAPI, NMC, Clinical Audit",
+            help="Comma-separated skills searched across full job descriptions, automatically ranked by highest skill overlap. Leave Job Title blank to find all sponsored roles asking for your skills.",
+        )
     with row2_col2:
+        role_level = st.selectbox("Role Level", role_level_options, index=role_level_options.index(default_level))
+    with row2_col3:
         salary_threshold = st.selectbox("Salary Threshold", ["Any", "Meets Threshold or Unknown", "Strictly Meets Threshold"])
 
     cv_text = st.text_area("Paste your CV (Optional for keyword match)", help="Paste your CV text to check top-keyword match against full job descriptions.", max_chars=50000, height=110)
@@ -870,8 +896,86 @@ def _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_thres
                 matched.append(job_copy)
     return matched
 
+def _compile_skill_pattern(skill: str) -> re.Pattern:
+    s = skill.strip()
+    escaped = re.escape(s)
+    start_boundary = r"\b" if s and s[0].isalnum() else r"(?<![a-zA-Z0-9])"
+    end_boundary = r"\b" if s and s[-1].isalnum() else r"(?![a-zA-Z0-9])"
+    return re.compile(f"{start_boundary}{escaped}{end_boundary}", re.IGNORECASE)
+
+
+def _fetch_descriptions_for_ids(supabase_client, job_ids: list) -> dict:
+    import concurrent.futures
+
+    descriptions_map = {}
+    if not job_ids:
+        return descriptions_map
+
+    def fetch_chunk(chunk):
+        results = []
+        try:
+            # Keep sub-chunks <= 150 UUIDs to stay safely under PostgREST/Kong's 8KB URL limit
+            for i in range(0, len(chunk), 150):
+                sub_chunk = chunk[i:i + 150]
+                resp = supabase_client.table("jobs").select("id, description").in_("id", sub_chunk).execute()
+                if resp.data:
+                    results.extend(resp.data)
+            return results
+        except Exception as e:
+            print(f"Failed to fetch chunk: {e}")
+            return []
+
+    chunks = [job_ids[i:i + 300] for i in range(0, len(job_ids), 300)]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+        futures = [executor.submit(fetch_chunk, c) for c in chunks]
+        for future in concurrent.futures.as_completed(futures):
+            for row in future.result():
+                descriptions_map[row['id']] = row.get('description', '') or ''
+    return descriptions_map
+
+
+def _fetch_descriptions_by_skills_server_side(supabase_client, skill_terms: list, candidate_id_set: set) -> dict:
+    """Server-side ilike pre-filter on Supabase when candidate pool is large (>1200 jobs)."""
+    descriptions_map = {}
+    clauses = []
+    for raw_skill in skill_terms[:12]:
+        safe_s = re.sub(r"[,()*\"'\\]", " ", raw_skill).strip()
+        if not safe_s:
+            continue
+        clauses.append(f"description.ilike.*{safe_s}*")
+        clauses.append(f"title.ilike.*{safe_s}*")
+    if not clauses:
+        return descriptions_map
+
+    or_expr = ",".join(clauses)
+    page_size = 500
+    max_rows = 2500
+    offset = 0
+    while offset < max_rows:
+        try:
+            resp = (
+                supabase_client.table("jobs")
+                .select("id, description")
+                .or_(or_expr)
+                .range(offset, offset + page_size - 1)
+                .execute()
+            )
+            batch = resp.data or []
+            for row in batch:
+                jid = row.get("id")
+                if jid in candidate_id_set:
+                    descriptions_map[jid] = row.get("description", "") or ""
+            if len(batch) < page_size:
+                break
+            offset += page_size
+        except Exception as e:
+            print(f"Server-side skills pre-filter failed: {e}")
+            break
+    return descriptions_map
+
+
 if st.session_state.is_searching:
-    with st.spinner("Searching database and analysing CV..."):
+    with st.spinner("Searching database and analysing job descriptions..."):
         if 0 < len(cv_text.strip()) < 300:
             cv_text = ""
             st.session_state.search_messages.append(("warning", "The text provided is too short to be a valid CV. Proceeding with standard job search without keyword scoring."))
@@ -879,6 +983,14 @@ if st.session_state.is_searching:
         titles = [t.strip().lower() for t in job_title.split(",") if t.strip()]
         locs = [l.strip().lower() for l in location.split(",") if l.strip()]
         company_terms = [c.strip().lower() for c in company_filter.split(",") if c.strip()]
+        raw_skills = [s.strip() for s in skills_filter.split(",") if s.strip()]
+        skill_terms = []
+        seen_skills = set()
+        for sk in raw_skills:
+            sk_low = sk.lower()
+            if sk_low not in seen_skills:
+                seen_skills.add(sk_low)
+                skill_terms.append(sk)
     
         all_jobs = fetch_all_jobs_from_db()
         if not all_jobs:
@@ -906,6 +1018,52 @@ if st.session_state.is_searching:
                         ))
                         titles = fallback_titles
                         new_jobs = fallback_jobs
+
+            descriptions_map = {}
+            supabase_holder = {"client": None}
+
+            def _get_supabase():
+                if supabase_holder["client"] is not None:
+                    return supabase_holder["client"]
+                supabase_url = os.environ.get("SUPABASE_URL")
+                supabase_key = os.environ.get("SUPABASE_KEY")
+                if supabase_url and supabase_key:
+                    from supabase import create_client
+                    supabase_holder["client"] = create_client(supabase_url, supabase_key)
+                return supabase_holder["client"]
+
+            # Optional Skills search across full job descriptions (runs only when Skills is provided)
+            if new_jobs and skill_terms:
+                sb = _get_supabase()
+                candidate_ids = [j['id'] for j in new_jobs if 'id' in j]
+                if sb and candidate_ids:
+                    if len(candidate_ids) > 1200:
+                        descriptions_map.update(
+                            _fetch_descriptions_by_skills_server_side(sb, skill_terms, set(candidate_ids))
+                        )
+                    else:
+                        descriptions_map.update(_fetch_descriptions_for_ids(sb, candidate_ids))
+
+                compiled_skills = [(sk, _compile_skill_pattern(sk)) for sk in skill_terms]
+                skill_matched_jobs = []
+                for job in new_jobs:
+                    raw_desc = str(descriptions_map.get(job.get('id')) or '')
+                    haystack = f"{job.get('title') or ''}\n{raw_desc}"
+                    matched_skills = [sk for sk, pat in compiled_skills if pat.search(haystack)]
+                    if not matched_skills:
+                        continue
+                    job['_matched_skills'] = matched_skills
+                    job['_skills_total'] = len(skill_terms)
+                    job['Skills Match'] = f"{len(matched_skills)}/{len(skill_terms)} ({', '.join(matched_skills)})"
+                    skill_matched_jobs.append(job)
+
+                skill_matched_jobs.sort(key=lambda x: len(x.get('_matched_skills') or []), reverse=True)
+                new_jobs = skill_matched_jobs
+                if new_jobs:
+                    st.session_state.search_messages.append((
+                        "info",
+                        f"Matched **{len(new_jobs)}** sponsored jobs mentioning your skills (**{', '.join(skill_terms)}**) in the job description, ranked by highest skill overlap."
+                    ))
         
             if new_jobs:
                 if cv_text.strip():
@@ -952,46 +1110,22 @@ if st.session_state.is_searching:
                         cv_unigram_set = set(cv_unigrams)
                         cv_bigram_set = set(cv_bigrams)
 
-                        # LAZY FETCH DESCRIPTIONS FOR MATCHED JOBS ONLY
+                        # LAZY FETCH DESCRIPTIONS FOR MATCHED JOBS ONLY (reusing any already fetched for Skills search)
                         job_ids = [j['id'] for j in new_jobs if 'id' in j]
-                        descriptions_map = {}
                         cv_uuid = ""
                         if job_ids:
-                            supabase_url = os.environ.get("SUPABASE_URL")
-                            supabase_key = os.environ.get("SUPABASE_KEY")
-                            if supabase_url and supabase_key:
-                                from supabase import create_client, Client
-                                import concurrent.futures
-                                supabase: Client = create_client(supabase_url, supabase_key)
-                            
+                            supabase = _get_supabase()
+                            if supabase:
                                 try:
                                     cv_insert = supabase.table("temp_cvs").insert({"cv_text": cv_text.strip()}).execute()
                                     if cv_insert.data:
                                         cv_uuid = cv_insert.data[0].get("id", "")
                                 except Exception as e:
                                     st.session_state.search_messages.append(("warning", f"Failed to store CV temporarily: {e}"))
-                                
-                                def fetch_chunk(chunk):
-                                    results = []
-                                    try:
-                                        # Split the 300-item chunk internally into 150-item sub-chunks 
-                                        # to avoid hitting Kong's 8KB URI limit with 300 UUIDs (~11KB)
-                                        for i in range(0, len(chunk), 150):
-                                            sub_chunk = chunk[i:i+150]
-                                            resp = supabase.table("jobs").select("id, description").in_("id", sub_chunk).execute()
-                                            if resp.data:
-                                                results.extend(resp.data)
-                                        return results
-                                    except Exception as e:
-                                        print(f"Failed to fetch chunk: {e}")
-                                        return []
 
-                                chunks = [job_ids[i:i+300] for i in range(0, len(job_ids), 300)]
-                                with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-                                    futures = [executor.submit(fetch_chunk, c) for c in chunks]
-                                    for future in concurrent.futures.as_completed(futures):
-                                        for row in future.result():
-                                            descriptions_map[row['id']] = row.get('description', '')
+                                missing_desc_ids = [jid for jid in job_ids if jid not in descriptions_map]
+                                if missing_desc_ids:
+                                    descriptions_map.update(_fetch_descriptions_for_ids(supabase, missing_desc_ids))
 
                         st.session_state.last_cv_uuid = cv_uuid
                         for job in new_jobs:
@@ -1038,7 +1172,14 @@ if st.session_state.is_searching:
                             else:
                                 job['ATS Status'] = "Low Score (Fails ATS)"
 
-                        new_jobs.sort(key=lambda x: (x.get('_raw_score') is not None, x.get('_raw_score') if x.get('_raw_score') is not None else -1.0), reverse=True)
+                        new_jobs.sort(
+                            key=lambda x: (
+                                x.get('_raw_score') is not None,
+                                x.get('_raw_score') if x.get('_raw_score') is not None else -1.0,
+                                len(x.get('_matched_skills') or []),
+                            ),
+                            reverse=True,
+                        )
                     except Exception as e:
                         st.session_state.search_messages.append(("warning", f"Could not calculate CV match score: {e}"))
                 else:
@@ -1163,6 +1304,16 @@ def _build_single_card_html(job: dict) -> str:
         else:
             actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>Tailor CV for Role</a>")
 
+    skills_html = ""
+    matched_skills = job.get("_matched_skills") or []
+    skills_total = int(job.get("_skills_total") or len(matched_skills) or 0)
+    if matched_skills:
+        safe_skills = ", ".join(_clean_inline(sk) for sk in matched_skills)
+        skills_html = (
+            f"<div class='jc-skills'><span class='jc-skills-label'>Skills matched ({len(matched_skills)}/{skills_total}):</span>"
+            f"{safe_skills}</div>"
+        )
+
     nudge_html = ""
     if match_tier == "high":
         if is_supporting_role:
@@ -1182,6 +1333,7 @@ def _build_single_card_html(job: dict) -> str:
         f"<div class='jc-badges'><span class='jc-pill {pill_cls}'>{pill_txt}</span>{ats_badge}</div></div>"
         f"<div class='job-card-title'>{title_html}</div>"
         f"<div class='job-card-meta'><span class='jc-meta-label'>Location:</span> {loc}<br><span class='jc-meta-label'>Visa routes:</span> {routes}</div>"
+        f"{skills_html}"
         f"{nudge_html}"
         f"<div class='job-card-actions'>{''.join(actions)}</div>"
         "</div>"
@@ -1253,9 +1405,10 @@ if st.session_state.search_done:
         "Track Job": st.column_config.LinkColumn("Track Job", display_text="Save", width="small"),
         "Details": st.column_config.LinkColumn("View & Apply", display_text="View & Apply", width="small"),
         "Salary Check": st.column_config.TextColumn("Salary Check"),
+        "Skills Match": st.column_config.TextColumn("Skills Match"),
         "Boost ATS Score": st.column_config.LinkColumn("Career Studio", display_text="Audit CV")
     }
-    ordered_cols = ['Track Job', 'company', 'title', 'Details', 'Salary Check', 'salary', 'location', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
+    ordered_cols = ['Track Job', 'company', 'title', 'Details', 'Salary Check', 'salary', 'location', 'Skills Match', 'CV Match Score', 'ATS Status', 'Boost ATS Score', 'routes', 'created_at']
 
     def _is_supporting_majority(jobs_list: list) -> bool:
         if not jobs_list:
