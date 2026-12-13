@@ -417,6 +417,15 @@ div[data-testid="stMetricValue"] {
     line-height: 1.45;
     overflow-wrap: anywhere;
 }
+.jc-nudge {
+    font-size: 11.5px;
+    color: #475569;
+    background: #f8fafc;
+    border-left: 2.5px solid #6366f1;
+    padding: 5px 8px;
+    border-radius: 0 6px 6px 0;
+    line-height: 1.4;
+}
 .job-card-actions {
     display: flex;
     gap: 8px;
@@ -632,7 +641,7 @@ with st.container(border=True):
         salary_threshold = st.selectbox("Salary Threshold", ["Any", "Meets Threshold or Unknown", "Strictly Meets Threshold"])
 
     cv_text = st.text_area("Paste your CV (Optional for ATS Match)", help="Paste your CV text to get a match score against full job descriptions.", max_chars=50000, height=110)
-    st.caption("Runs a strict ATS keyword match against full job descriptions.")
+    st.caption("Runs an instant top-keyword scan against full job descriptions — use Career Studio for a Full CV Audit, impact bullets, UK Cover Letter, or 0–3 Supporting Statement.")
     st.markdown("<p style='font-size: 11px; color: #64748b; margin-top: -10px; margin-bottom: 10px;'>Your CV is temporarily securely stored for 24 hours to enable AI ATS Optimization, then permanently deleted. We never sell applicant data — feel free to omit your name and contact details before pasting.</p>", unsafe_allow_html=True)
 
     btn_label = "⏳ Searching UK Sponsors..." if st.session_state.is_searching else "🚀 Find Sponsored Jobs"
@@ -995,13 +1004,13 @@ def _build_single_card_html(job: dict) -> str:
             score_txt = _clean_inline(score_val_str)
             if raw_score >= 95:
                 match_tier = "high"
-                ats_badge = f"<span class='jc-pill jc-pill-green'>✅ Keywords: {score_txt}</span>"
+                ats_badge = f"<span class='jc-pill jc-pill-green'>✅ Top Keywords: {score_txt}</span>"
             elif raw_score >= 65:
                 match_tier = "medium"
-                ats_badge = f"<span class='jc-pill jc-pill-amber'>⚠️ Keywords: {score_txt}</span>"
+                ats_badge = f"<span class='jc-pill jc-pill-amber'>⚠️ Top Keywords: {score_txt}</span>"
             else:
                 match_tier = "low"
-                ats_badge = f"<span class='jc-pill jc-pill-red'>⚠️ Keywords: {score_txt}</span>"
+                ats_badge = f"<span class='jc-pill jc-pill-red'>⚠️ Top Keywords: {score_txt}</span>"
 
     apply_href = _safe_http_url(job.get("url"))
     track_href = _safe_http_url(job.get("Track Job"))
@@ -1043,9 +1052,16 @@ def _build_single_card_html(job: dict) -> str:
         elif match_tier == "medium":
             actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-warn'>⚠️ Boost CV Match</a>")
         elif match_tier == "high":
-            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>✨ Tailor CV &amp; Cover Letter</a>")
+            actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>✨ Full CV Audit &amp; Cover Letter</a>")
         else:
             actions.append(f"<a href='{ats_href}' target='_blank' rel='noopener noreferrer' class='jc-btn jc-btn-ats'>🎯 Tailor CV for Role</a>")
+
+    nudge_html = ""
+    if match_tier == "high":
+        if is_supporting_role:
+            nudge_html = "<div class='jc-nudge'>CV keywords match — panels still shortlist on your 0–3 Supporting Statement.</div>"
+        else:
+            nudge_html = "<div class='jc-nudge'>Top keywords match — Full AI Audit, impact bullets &amp; UK Cover Letter not validated yet.</div>"
 
     title_html = (
         f"<a href='{primary_href}' target='_blank' rel='noopener noreferrer' class='jc-title-link'>{title}</a>"
@@ -1059,6 +1075,7 @@ def _build_single_card_html(job: dict) -> str:
         f"<div class='jc-badges'><span class='jc-pill {pill_cls}'>{pill_txt}</span>{ats_badge}</div></div>"
         f"<div class='job-card-title'>{title_html}</div>"
         f"<div class='job-card-meta'>📍 {loc}<br>🛂 {routes}</div>"
+        f"{nudge_html}"
         f"<div class='job-card-actions'>{''.join(actions)}</div>"
         "</div>"
     )
@@ -1170,9 +1187,9 @@ if st.session_state.search_done:
                 "👉 **Click '📝 Draft Supporting Statement' on any role below to stand out (30 free tokens included).**"
             )
         return (
-            "✅ **Strong keyword overlap — your CV is already pre-loaded!** "
-            "Keywords get you past the filter, while role-tailored top bullets and a matching **UK Cover Letter** help you win the shortlist. "
-            "👉 **Click '✨ Tailor CV & Cover Letter' on any role below (30 free tokens included).**"
+            "✅ **Top keywords match — your CV is already pre-loaded!** "
+            "Full AI Audit, impact bullets & UK Cover Letter are not validated yet. "
+            "👉 **Click '✨ Full CV Audit & Cover Letter' on any role below (30 free tokens included).**"
         )
 
     if exact_matches or broader_matches:
