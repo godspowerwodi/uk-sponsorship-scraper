@@ -530,6 +530,17 @@ div[data-testid="stMetricValue"] {
     color: var(--danger-text);
     margin-right: 4px;
 }
+.jc-missing-more {
+    color: var(--accent) !important;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    margin-left: 4px;
+    white-space: nowrap;
+}
+.jc-missing-more:hover {
+    color: var(--accent-hover) !important;
+}
 .job-card-actions {
     display: flex;
     gap: 8px;
@@ -814,6 +825,220 @@ def _matches_company(company_lower: str, company_terms: list) -> bool:
                 return True
     return False
 
+_GENERIC_TITLE_WORDS = {
+    "engineer", "engineering", "manager", "management", "analyst", "analytics",
+    "developer", "consultant", "consulting", "specialist", "assistant", "officer",
+    "coordinator", "director", "lead", "senior", "junior", "associate", "principal",
+    "staff", "head", "architect", "technician", "worker", "advisor", "executive",
+    "scientist", "researcher", "administrator", "support", "operations", "services",
+}
+
+# Synced 1:1 with sponsorshipscout-web/functions/seo/job-detail-page.js UK_SKILLS_CATALOG
+# so Missing from CV on search cards aligns directly with Key skills & requirements on /job/<id>
+_UK_SKILLS_CATALOG = [
+    ("Python", re.compile(r"\bpython\b", re.I)),
+    ("TypeScript", re.compile(r"\btypescript\b", re.I)),
+    ("JavaScript", re.compile(r"\bjavascript\b", re.I)),
+    ("Java", re.compile(r"\bjava\b", re.I)),
+    ("C#", re.compile(r"(?<![a-z0-9])c#(?![a-z0-9])", re.I)),
+    ("C++", re.compile(r"(?<![a-z0-9])c\+\+(?![a-z0-9])", re.I)),
+    ("Go", re.compile(r"\b(?:golang|go\s+(?:developer|engineer|programming|services|microservices|backend))\b|\bgo\b(?=\s*[,/&|]|\s+and\s+(?:python|rust|java|typescript|kubernetes))", re.I)),
+    ("Rust", re.compile(r"\brust\b", re.I)),
+    ("Ruby", re.compile(r"\b(?:ruby|ruby on rails)\b", re.I)),
+    ("PHP", re.compile(r"\bphp\b", re.I)),
+    ("Swift", re.compile(r"\bswift\b", re.I)),
+    ("Kotlin", re.compile(r"\bkotlin\b", re.I)),
+    ("Scala", re.compile(r"\bscala\b", re.I)),
+    ("SQL", re.compile(r"\bsql\b", re.I)),
+    ("NoSQL", re.compile(r"\bnosql\b", re.I)),
+    ("React", re.compile(r"\breact(?:\.js|js)?\b", re.I)),
+    ("Next.js", re.compile(r"\bnext\.?js\b", re.I)),
+    ("Angular", re.compile(r"\bangular\b", re.I)),
+    ("Vue.js", re.compile(r"\bvue(?:\.js|js)?\b", re.I)),
+    ("Node.js", re.compile(r"\bnode\.?js\b", re.I)),
+    ("Django", re.compile(r"\bdjango\b", re.I)),
+    ("FastAPI", re.compile(r"\bfastapi\b", re.I)),
+    ("Flask", re.compile(r"\bflask\b", re.I)),
+    ("Spring Boot", re.compile(r"\bspring\s*boot\b", re.I)),
+    (".NET", re.compile(r"(?<![a-z0-9])\.net(?:\s*core)?\b", re.I)),
+    ("GraphQL", re.compile(r"\bgraphql\b", re.I)),
+    ("REST APIs", re.compile(r"\brest(?:ful)?\s*apis?\b", re.I)),
+    ("Microservices", re.compile(r"\bmicroservices?\b", re.I)),
+    ("Git", re.compile(r"\bgit\b", re.I)),
+    ("Linux", re.compile(r"\blinux\b", re.I)),
+    ("PostgreSQL", re.compile(r"\bpostgres(?:ql)?\b", re.I)),
+    ("MySQL", re.compile(r"\bmysql\b", re.I)),
+    ("MongoDB", re.compile(r"\bmongodb\b", re.I)),
+    ("Redis", re.compile(r"\bredis\b", re.I)),
+    ("Elasticsearch", re.compile(r"\belasticsearch\b", re.I)),
+    ("Snowflake", re.compile(r"\bsnowflake\b", re.I)),
+    ("Databricks", re.compile(r"\bdatabricks\b", re.I)),
+    ("BigQuery", re.compile(r"\bbigquery\b", re.I)),
+    ("Redshift", re.compile(r"\bredshift\b", re.I)),
+    ("dbt", re.compile(r"\bdbt\b", re.I)),
+    ("Apache Spark", re.compile(r"\b(?:apache\s+)?(?:py)?spark\b", re.I)),
+    ("Kafka", re.compile(r"\bkafka\b", re.I)),
+    ("Airflow", re.compile(r"\bairflow\b", re.I)),
+    ("ETL / ELT", re.compile(r"\b(?:etl|elt)\b", re.I)),
+    ("Data Warehousing", re.compile(r"\bdata\s+warehous(?:e|ing)\b", re.I)),
+    ("Power BI", re.compile(r"\bpower\s*bi\b", re.I)),
+    ("Tableau", re.compile(r"\btableau\b", re.I)),
+    ("Looker", re.compile(r"\blooker\b", re.I)),
+    ("Excel", re.compile(r"\b(?:microsoft\s+)?excel\b", re.I)),
+    ("PyTorch", re.compile(r"\bpytorch\b", re.I)),
+    ("TensorFlow", re.compile(r"\btensorflow\b", re.I)),
+    ("Scikit-learn", re.compile(r"\bscikit-?learn\b", re.I)),
+    ("Machine Learning", re.compile(r"\bmachine\s+learning\b", re.I)),
+    ("LLMs / GenAI", re.compile(r"\b(?:llms?|large\s+language\s+models?|generative\s+ai|genai)\b", re.I)),
+    ("NLP", re.compile(r"\b(?:nlp|natural\s+language\s+processing)\b", re.I)),
+    ("Computer Vision", re.compile(r"\bcomputer\s+vision\b", re.I)),
+    ("MLOps", re.compile(r"\bmlops\b", re.I)),
+    ("Pandas", re.compile(r"\bpandas\b", re.I)),
+    ("AWS", re.compile(r"\b(?:aws|amazon\s+web\s+services)\b", re.I)),
+    ("Azure", re.compile(r"\b(?:microsoft\s+)?azure\b", re.I)),
+    ("Google Cloud (GCP)", re.compile(r"\b(?:gcp|google\s+cloud(?:\s+platform)?)\b", re.I)),
+    ("Docker", re.compile(r"\bdocker\b", re.I)),
+    ("Kubernetes", re.compile(r"\b(?:kubernetes|k8s)\b", re.I)),
+    ("Terraform", re.compile(r"\bterraform\b", re.I)),
+    ("Ansible", re.compile(r"\bansible\b", re.I)),
+    ("CI/CD", re.compile(r"\bci\s*\/\s*cd\b", re.I)),
+    ("GitHub Actions", re.compile(r"\bgithub\s+actions\b", re.I)),
+    ("Jenkins", re.compile(r"\bjenkins\b", re.I)),
+    ("Prometheus", re.compile(r"\bprometheus\b", re.I)),
+    ("Grafana", re.compile(r"\bgrafana\b", re.I)),
+    ("Cybersecurity", re.compile(r"\bcyber\s*security\b", re.I)),
+    ("ISO 27001", re.compile(r"\biso\s*27001\b", re.I)),
+    ("SIEM", re.compile(r"\bsiem\b", re.I)),
+    ("Penetration Testing", re.compile(r"\bpenetration\s+testing\b", re.I)),
+    ("Networking", re.compile(r"\b(?:tcp\/ip|bgp|firewalls?|cisco|network\s+engineering)\b", re.I)),
+    ("NMC Registration", re.compile(r"\bnmc\b", re.I)),
+    ("GMC Registration", re.compile(r"\bgmc\b", re.I)),
+    ("HCPC Registration", re.compile(r"\bhcpc\b", re.I)),
+    ("GPhC Registration", re.compile(r"\bgphc\b", re.I)),
+    ("GDC Registration", re.compile(r"\bgdc\b", re.I)),
+    ("RCVS Registration", re.compile(r"\brcvs\b", re.I)),
+    ("Clinical Audit", re.compile(r"\bclinical\s+audit\b", re.I)),
+    ("Safeguarding", re.compile(r"\bsafeguarding\b", re.I)),
+    ("Clinical Governance", re.compile(r"\bclinical\s+governance\b", re.I)),
+    ("Patient Safety", re.compile(r"\bpatient\s+safety\b", re.I)),
+    ("Infection Control", re.compile(r"\binfection\s+(?:prevention\s+and\s+)?control\b", re.I)),
+    ("MDT Working", re.compile(r"\b(?:mdt|multidisciplinary\s+team)\b", re.I)),
+    ("Electronic Patient Records", re.compile(r"\b(?:electronic\s+patient\s+records?|patients?['’]?\s+electronic\s+records?|epr|cerner|epic\s+ehr|systmone|emis)\b", re.I)),
+    ("Patient Administration Systems (PAS)", re.compile(r"\b(?:patient\s+administration\s+systems?|patient\s+management\s+systems?|rio\s+system)\b", re.I)),
+    ("CQC Compliance", re.compile(r"\bcqc\b", re.I)),
+    ("Triage", re.compile(r"\btriage\b", re.I)),
+    ("Phlebotomy", re.compile(r"\bphlebotomy\b", re.I)),
+    ("Medical Secretariat", re.compile(r"\b(?:medical\s+secretar(?:y|iat|ial)|audio\s+typing|digital\s+dictation)\b", re.I)),
+    ("Medical Records & Filing", re.compile(r"\b(?:medical\s+records?|patient\s+case\s+notes|filing\s+systems?|document\s+archiving)\b", re.I)),
+    ("Patient Confidentiality", re.compile(r"\b(?:patient\s+confidentiality|caldicott)\b", re.I)),
+    ("Information Governance", re.compile(r"\binformation\s+governance\b", re.I)),
+    ("Care Certificate / NVQ", re.compile(r"\b(?:care\s+certificate|nvq\s+level\s*[234]|health\s+and\s+social\s+care\s+diploma)\b", re.I)),
+    ("Medication Administration", re.compile(r"\b(?:medication\s+administration|administering\s+medication|emar)\b", re.I)),
+    ("First Aid / BLS", re.compile(r"\b(?:first\s+aid|basic\s+life\s+support|resuscitation\s+training)\b", re.I)),
+    ("Manual Handling", re.compile(r"\b(?:manual\s+handling|moving\s+and\s+handling)\b", re.I)),
+    ("Person-Centred Care", re.compile(r"\bperson[- ]centred\s+care\b", re.I)),
+    ("Mental Health Support", re.compile(r"\b(?:mental\s+health\s+act|camhs|iapt|talking\s+therapies)\b", re.I)),
+    ("GMP", re.compile(r"\b(?:c?gmp|good\s+manufacturing\s+practice)\b", re.I)),
+    ("GCP", re.compile(r"\b(?:ich-?)?gcp\b|good\s+clinical\s+practice\b", re.I)),
+    ("MHRA", re.compile(r"\bmhra\b", re.I)),
+    ("Pharmacovigilance", re.compile(r"\bpharmacovigilance\b", re.I)),
+    ("Clinical Trials", re.compile(r"\bclinical\s+trials?\b", re.I)),
+    ("Bioinformatics", re.compile(r"\bbioinformatics\b", re.I)),
+    ("Molecular Biology", re.compile(r"\bmolecular\s+biology\b", re.I)),
+    ("PCR / qPCR", re.compile(r"\bq?pcr\b", re.I)),
+    ("HPLC", re.compile(r"\bhplc\b", re.I)),
+    ("Cell Culture", re.compile(r"\bcell\s+culture\b", re.I)),
+    ("AutoCAD", re.compile(r"\bautocad\b", re.I)),
+    ("Revit", re.compile(r"\brevit\b", re.I)),
+    ("SolidWorks", re.compile(r"\bsolidworks\b", re.I)),
+    ("MATLAB", re.compile(r"\bmatlab\b", re.I)),
+    ("BIM", re.compile(r"\bbim\b", re.I)),
+    ("FEA", re.compile(r"\b(?:fea|finite\s+element)\b", re.I)),
+    ("CFD", re.compile(r"\b(?:cfd|computational\s+fluid)\b", re.I)),
+    ("PLC / SCADA", re.compile(r"\b(?:plc|scada)\b", re.I)),
+    ("Embedded Systems", re.compile(r"\bembedded\s+(?:systems?|software|c|firmware)\b", re.I)),
+    ("FPGA", re.compile(r"\bfpga\b", re.I)),
+    ("PCB Design", re.compile(r"\bpcb\b", re.I)),
+    ("Power Systems", re.compile(r"\bpower\s+systems?\b", re.I)),
+    ("Quantity Surveying", re.compile(r"\bquantity\s+survey(?:or|ing)\b", re.I)),
+    ("RIBA", re.compile(r"\briba\b", re.I)),
+    ("Chartered (CEng)", re.compile(r"\bceng\b|chartered\s+engineer\b", re.I)),
+    ("NEC Contracts", re.compile(r"\bnec[34]?\s+contracts?\b", re.I)),
+    ("PRINCE2", re.compile(r"\bprince2\b", re.I)),
+    ("Agile / Scrum", re.compile(r"\b(?:agile|scrum)\b", re.I)),
+    ("ACCA", re.compile(r"\bacca\b", re.I)),
+    ("ACA / ICAEW", re.compile(r"\b(?:aca|icaew)\b", re.I)),
+    ("CIMA", re.compile(r"\bcima\b", re.I)),
+    ("CFA", re.compile(r"\bcfa\b", re.I)),
+    ("IFRS", re.compile(r"\bifrs\b", re.I)),
+    ("UK GAAP", re.compile(r"\buk\s+gaap\b", re.I)),
+    ("Financial Modelling", re.compile(r"\bfinancial\s+modell?ing\b", re.I)),
+    ("Risk Management", re.compile(r"\brisk\s+management\b", re.I)),
+    ("AML / KYC", re.compile(r"\b(?:aml|kyc|anti-?money\s+laundering)\b", re.I)),
+    ("FCA Regulation", re.compile(r"\bfca\b", re.I)),
+    ("Actuarial", re.compile(r"\bactuarial\b", re.I)),
+    ("Underwriting", re.compile(r"\bunderwriting\b", re.I)),
+    ("SQE / SRA", re.compile(r"\b(?:sqe|sra)\b", re.I)),
+    ("Contract Law", re.compile(r"\bcontract\s+law\b", re.I)),
+    ("Compliance", re.compile(r"\bregulatory\s+compliance\b", re.I)),
+    ("UK GDPR", re.compile(r"\bgdpr\b", re.I)),
+    ("Salesforce", re.compile(r"\bsalesforce\b", re.I)),
+    ("SAP", re.compile(r"\bsap\b", re.I)),
+    ("Oracle", re.compile(r"\boracle\b", re.I)),
+    ("Workday", re.compile(r"\bworkday\b", re.I)),
+    ("Jira", re.compile(r"\bjira\b", re.I)),
+    ("Figma", re.compile(r"\bfigma\b", re.I)),
+    ("Product Management", re.compile(r"\bproduct\s+(?:management|roadmap|strategy)\b", re.I)),
+    ("Stakeholder Management", re.compile(r"\bstakeholder\s+management\b", re.I)),
+    ("Supply Chain", re.compile(r"\bsupply\s+chain\b", re.I)),
+    ("Procurement", re.compile(r"\bprocurement\b", re.I)),
+    ("PhD / Doctorate", re.compile(r"\b(?:phd|dphil|doctorate)\b", re.I)),
+    ("Peer-Reviewed Publications", re.compile(r"\bpeer-?reviewed\b", re.I)),
+    ("Grant Writing", re.compile(r"\bgrant\s+(?:writing|applications?|funding)\b", re.I)),
+    ("Higher Education Teaching", re.compile(r"\b(?:higher\s+education\s+teaching|hea\s+fellow|fhea|lecturing)\b", re.I)),
+    ("Microsoft Office", re.compile(r"\b(?:microsoft\s+office|ms\s+office|microsoft\s+365|office\s+365)\b", re.I)),
+    ("Microsoft Word", re.compile(r"\b(?:microsoft\s+word|ms\s+word)\b", re.I)),
+    ("PowerPoint", re.compile(r"\b(?:microsoft\s+)?powerpoint\b", re.I)),
+    ("Outlook", re.compile(r"\b(?:microsoft\s+outlook|ms\s+outlook|inbox\s+management)\b", re.I)),
+    ("SharePoint", re.compile(r"\bsharepoint\b", re.I)),
+    ("ECDL / ICDL", re.compile(r"\b(?:ecdl|icdl|european\s+computer\s+driving\s+licen[cs]e)\b", re.I)),
+    ("Clerical & Admin Support", re.compile(r"\b(?:clerical\s+(?:and|&)\s+administrative|administrative\s+support|clerical\s+duties|office\s+administration)\b", re.I)),
+    ("Diary Management", re.compile(r"\bdiary\s+management\b", re.I)),
+    ("Minute Taking", re.compile(r"\b(?:minute\s+taking|taking\s+minutes)\b", re.I)),
+    ("Data Entry", re.compile(r"\b(?:data\s+entry|accurate\s+data\s+input)\b", re.I)),
+    ("Customer Service", re.compile(r"\bcustomer\s+(?:service|care|support)\b", re.I)),
+    ("Reception & Front Desk", re.compile(r"\b(?:reception\s+duties|front\s+desk|switchboard)\b", re.I)),
+    ("Payroll / CIPD", re.compile(r"\b(?:payroll|hris|cipd)\b", re.I)),
+    ("QTS (Qualified Teacher Status)", re.compile(r"\b(?:qts|qualified\s+teacher\s+status|pgce)\b", re.I)),
+    ("SEN / SEND", re.compile(r"\b(?:sendco|senco|special\s+educational\s+needs|\bsend\b\s+(?:support|provision|students|pupils))\b", re.I)),
+    ("Food Hygiene / HACCP", re.compile(r"\b(?:food\s+hygiene|haccp|food\s+safety\s+level)\b", re.I)),
+    ("Health & Safety (IOSH / NEBOSH)", re.compile(r"\b(?:iosh|nebosh|coshh|risk\s+assessments?)\b", re.I)),
+    ("CSCS / SMSTS", re.compile(r"\b(?:cscs|smsts|sssts)\b", re.I)),
+    ("DBS Check", re.compile(r"\b(?:dbs\s+check|enhanced\s+dbs|disclosure\s+and\s+barring\s+service)\b", re.I)),
+    ("UK Driving Licence", re.compile(r"\b(?:full\s+uk\s+driving\s+licen[cs]e|clean\s+driving\s+licen[cs]e|valid\s+driving\s+licen[cs]e)\b", re.I)),
+    ("GCSE English / Maths", re.compile(r"\b(?:english\s+(?:language\s+)?gcse|gcse\s+(?:in\s+)?(?:english|maths|mathematics))\b", re.I)),
+    ("Prioritisation & Time Management", re.compile(r"\b(?:prioriti[sz]e\s+tasks?|prioriti[sz]ation|manage\s+your\s+time|time\s+management|meet\s+deadlines)\b", re.I)),
+    ("Problem Solving", re.compile(r"\bproblem[- ]solv(?:e|ing)\b", re.I)),
+    ("Communication Skills", re.compile(r"\b(?:excellent\s+communications?\s+skills?|strong\s+communications?\s+skills?|written\s+and\s+verbal\s+communication)\b", re.I)),
+    ("Organisational Skills", re.compile(r"\borgani[sz]ational\s+skills?\b", re.I)),
+    ("Attention to Detail", re.compile(r"\battention\s+to\s+detail\b", re.I)),
+    ("Budget Management", re.compile(r"\bbudget\s+management\b", re.I)),
+]
+
+
+def _extract_catalog_skills(title: str, raw_desc: str, limit: int = 16, min_len: int = 80) -> list:
+    haystack = f"{title or ''}\n{raw_desc or ''}"
+    if len(haystack.strip()) < min_len:
+        return []
+    found = []
+    for label, regex in _UK_SKILLS_CATALOG:
+        if regex.search(haystack):
+            found.append(label)
+            if len(found) >= limit:
+                break
+    return found
+
+
 def _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_threshold):
     broad_uk_terms = {"uk", "gb", "united kingdom"}
     user_searched_broad_loc = any(l in broad_uk_terms for l in locs) if locs else False
@@ -841,10 +1066,23 @@ def _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_thres
                     if re.search(r'\b' + re.escape(term) + r'\b', title_lower):
                         matches_title = True
                         break
+                elif term in title_lower:
+                    matches_title = True
+                    break
                 else:
-                    if fuzz.partial_ratio(term, title_lower) > 75 or fuzz.token_set_ratio(term, title_lower) > 75:
-                        matches_title = True
-                        break
+                    term_words = re.findall(r"[a-z0-9+#]+", term)
+                    qualifiers = [w for w in term_words if w not in _GENERIC_TITLE_WORDS and len(w) >= 2]
+                    if len(term_words) >= 2 and qualifiers:
+                        # Prevent "Data Engineer" from matching unrelated "HVDC Cable Design Engineer"
+                        # by requiring domain qualifier word(s) to appear in the job title
+                        has_qualifier = any(re.search(r'\b' + re.escape(q) + r'\b', title_lower) for q in qualifiers)
+                        if has_qualifier and (fuzz.token_set_ratio(term, title_lower) >= 75 or fuzz.partial_ratio(term, title_lower) >= 82):
+                            matches_title = True
+                            break
+                    else:
+                        if fuzz.partial_ratio(term, title_lower) > 78 or fuzz.token_set_ratio(term, title_lower) > 78:
+                            matches_title = True
+                            break
 
         matches_loc = True
         if locs:
@@ -1012,23 +1250,16 @@ if st.session_state.is_searching:
         else:
             st.session_state.search_messages.append(("info", f"Loaded **{len(all_jobs)}** sponsored jobs from the database."))
 
-        if all_jobs:
-            new_jobs = _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_threshold)
+        st.session_state.strict_empty_notice = ""
+        st.session_state.broader_heading = ""
 
-            # If a sponsor hub filtered by company has 0 openings in the current public ATS snapshot,
-            # fall back transparently to similar roles across verified UK licensed sponsors so the user never hits a dead end.
-            if company_terms and not new_jobs:
-                fallback_raw = st.query_params.get("fallback_search", "")
-                fallback_titles = titles or [t.strip().lower() for t in fallback_raw.split(",") if t.strip()]
-                if fallback_titles:
-                    fallback_jobs = _filter_jobs(all_jobs, fallback_titles, locs, [], role_level, salary_threshold)
-                    if fallback_jobs:
-                        st.session_state.search_messages.append((
-                            "warning",
-                            f"No live openings directly from **{company_filter}** were detected in today's public ATS snapshot (some employers post exclusively on private portals or update on the next daily scan). Showing **{len(fallback_jobs)} verified UK licensed sponsor openings** for similar roles below, or clear the Company filter to browse all jobs."
-                        ))
-                        titles = fallback_titles
-                        new_jobs = fallback_jobs
+        if all_jobs:
+            broad_uk_terms = {"uk", "gb", "united kingdom"}
+            is_specific_loc = bool(locs) and not any(l in broad_uk_terms for l in locs)
+            has_salary_filter = salary_threshold != "All"
+            has_level_filter = role_level != "Any"
+            fallback_raw = st.query_params.get("fallback_search", "")
+            fallback_titles = titles or [t.strip().lower() for t in fallback_raw.split(",") if t.strip()]
 
             descriptions_map = {}
             supabase_holder = {"client": None}
@@ -1043,21 +1274,22 @@ if st.session_state.is_searching:
                     supabase_holder["client"] = create_client(supabase_url, supabase_key)
                 return supabase_holder["client"]
 
-            # Optional Skills search across full job descriptions (runs only when Skills is provided)
-            if new_jobs and skill_terms:
+            def _apply_skills_filter(jobs_pool):
+                if not jobs_pool or not skill_terms:
+                    return jobs_pool
                 sb = _get_supabase()
-                candidate_ids = [j['id'] for j in new_jobs if 'id' in j]
-                if sb and candidate_ids:
-                    if len(candidate_ids) > 1200:
+                missing_ids = [j['id'] for j in jobs_pool if 'id' in j and j['id'] not in descriptions_map]
+                if sb and missing_ids:
+                    if len(missing_ids) > 1200:
                         descriptions_map.update(
-                            _fetch_descriptions_by_skills_server_side(sb, skill_terms, set(candidate_ids))
+                            _fetch_descriptions_by_skills_server_side(sb, skill_terms, set(missing_ids))
                         )
                     else:
-                        descriptions_map.update(_fetch_descriptions_for_ids(sb, candidate_ids))
+                        descriptions_map.update(_fetch_descriptions_for_ids(sb, missing_ids))
 
                 compiled_skills = [(sk, _compile_skill_pattern(sk)) for sk in skill_terms]
-                skill_matched_jobs = []
-                for job in new_jobs:
+                matched_list = []
+                for job in jobs_pool:
                     raw_desc = str(descriptions_map.get(job.get('id')) or '')
                     haystack = f"{job.get('title') or ''}\n{raw_desc}"
                     matched_skills = [sk for sk, pat in compiled_skills if pat.search(haystack)]
@@ -1066,15 +1298,158 @@ if st.session_state.is_searching:
                     job['_matched_skills'] = matched_skills
                     job['_skills_total'] = len(skill_terms)
                     job['Skills Match'] = f"{len(matched_skills)}/{len(skill_terms)} ({', '.join(matched_skills)})"
-                    skill_matched_jobs.append(job)
+                    matched_list.append(job)
 
-                skill_matched_jobs.sort(key=lambda x: len(x.get('_matched_skills') or []), reverse=True)
-                new_jobs = skill_matched_jobs
-                if new_jobs:
-                    st.session_state.search_messages.append((
-                        "info",
-                        f"Matched **{len(new_jobs)}** sponsored jobs mentioning your skills (**{', '.join(skill_terms)}**) in the job description, ranked by highest skill overlap."
-                    ))
+                matched_list.sort(key=lambda x: len(x.get('_matched_skills') or []), reverse=True)
+                return matched_list
+
+            def _tag_relaxed(jobs_list, limit=None):
+                out = []
+                for j in (jobs_list[:limit] if limit else jobs_list):
+                    jc = dict(j)
+                    jc['_is_relaxed'] = True
+                    out.append(jc)
+                return out
+
+            pre_skill_strict = _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_threshold)
+            strict_jobs = _apply_skills_filter(pre_skill_strict) if (pre_skill_strict and skill_terms) else pre_skill_strict
+
+            if strict_jobs and skill_terms:
+                st.session_state.search_messages.append((
+                    "info",
+                    f"Matched **{len(strict_jobs)}** sponsored jobs mentioning your skills (**{', '.join(skill_terms)}**) in the job description, ranked by highest skill overlap."
+                ))
+
+            relaxed_jobs = []
+            role_label = job_title.strip() or "your search"
+            loc_label = location.strip() or "UK"
+
+            # Case 1: Strict search returned 0 results -> Smart Progressive Relaxation (transparent, never a dead end)
+            if not strict_jobs:
+                # 1a. If skills filtered out all local/strict jobs, try UK-wide with skills first, then relax skills
+                if skill_terms and pre_skill_strict:
+                    if is_specific_loc:
+                        uk_for_skills = _filter_jobs(all_jobs, titles, ["uk"], company_terms, role_level, salary_threshold)
+                        uk_skill_hits = _apply_skills_filter(uk_for_skills)
+                        if uk_skill_hits:
+                            relaxed_jobs = _tag_relaxed(uk_skill_hits, limit=80)
+                            st.session_state.strict_empty_notice = (
+                                f"No live sponsored roles mentioning **{', '.join(skill_terms)}** were found specifically in **{loc_label}**. "
+                                f"Showing **{len(relaxed_jobs)} matching roles across the UK & Remote** below."
+                            )
+                    if not relaxed_jobs:
+                        relaxed_jobs = _tag_relaxed(pre_skill_strict, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live roles matched the skills filter (**{', '.join(skill_terms)}**) within your current filters. "
+                            f"Showing **{len(relaxed_jobs)} similar sponsored roles** matching your other criteria below."
+                        )
+
+                # 1b. Relax Salary Threshold first (many sponsored adverts leave salary unlisted)
+                if not relaxed_jobs and has_salary_filter:
+                    cand = _apply_skills_filter(_filter_jobs(all_jobs, titles, locs, company_terms, role_level, "All"))
+                    if cand:
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live openings met the **{salary_threshold}** salary filter for your search. "
+                            f"Showing **{len(relaxed_jobs)} similar sponsored roles** across all published and unlisted salaries below."
+                        )
+
+                # 1c. Expand specific city/region -> UK-wide & Remote FIRST (keeping Job Title + Role Level + Salary)
+                if not relaxed_jobs and is_specific_loc:
+                    cand = _apply_skills_filter(_filter_jobs(all_jobs, titles, ["uk"], company_terms, role_level, salary_threshold))
+                    if cand:
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        lvl_note = f"**{role_level}** " if has_level_filter else ""
+                        st.session_state.strict_empty_notice = (
+                            f"No live sponsored {lvl_note}**{role_label}** roles were found specifically in **{loc_label}** right now. "
+                            f"Showing **{len(relaxed_jobs)} matching roles across the UK & Remote** below."
+                        )
+
+                # 1d. Relax Role Level inside the requested Location (keeping real Job Title match)
+                if not relaxed_jobs and has_level_filter:
+                    cand = _apply_skills_filter(_filter_jobs(all_jobs, titles, locs, company_terms, "Any", salary_threshold))
+                    if not cand and has_salary_filter:
+                        cand = _apply_skills_filter(_filter_jobs(all_jobs, titles, locs, company_terms, "Any", "All"))
+                    if cand:
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No **{role_level}** openings matched **{role_label}** in **{loc_label}**. "
+                            f"Showing **{len(relaxed_jobs)} matching roles in {loc_label}** across all experience levels below."
+                        )
+
+                # 1e. Relax Company filter (preserves sponsor hub fallback behaviour)
+                if not relaxed_jobs and company_terms:
+                    eff_titles = fallback_titles or titles
+                    cand = _apply_skills_filter(_filter_jobs(all_jobs, eff_titles, locs, [], role_level, salary_threshold))
+                    if not cand and is_specific_loc:
+                        cand = _apply_skills_filter(_filter_jobs(all_jobs, eff_titles, ["uk"], [], role_level, "All"))
+                    if cand:
+                        titles = eff_titles
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live openings directly from **{company_filter}** were detected in today's public ATS snapshot. "
+                            f"Showing **{len(relaxed_jobs)} similar roles** from other verified UK licensed sponsors below."
+                        )
+
+                # 1f. Multi-filter combo (e.g. Data Engineer + York + Junior/Entry) -> keep Job Title across UK & all levels
+                if not relaxed_jobs and titles:
+                    cand = _filter_jobs(all_jobs, titles, ["uk"], [], "Any", "All")
+                    if cand:
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live openings matched every filter combination in **{loc_label}**. "
+                            f"Showing **{len(relaxed_jobs)} UK-wide sponsored roles** matching **{role_label}** across all levels and salaries below."
+                        )
+
+                # 1g. Rare/misspelled title + valid UK location -> show other live sponsored jobs in that location
+                if not relaxed_jobs and is_specific_loc:
+                    cand = _filter_jobs(all_jobs, [], locs, [], "Any", "All")
+                    if cand:
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live roles matching **{role_label}** were found anywhere in the UK right now. "
+                            f"Showing **{len(relaxed_jobs)} other verified UK sponsored openings in {loc_label}** below."
+                        )
+
+                new_jobs = relaxed_jobs
+
+            # Case 2: Strict search found 1–5 results -> keep exact results pure on top AND populate secondary broader section
+            else:
+                strict_ids = {j.get('id') for j in strict_jobs if j.get('id')}
+                extra_broad = []
+                if len(strict_jobs) <= 5:
+                    if is_specific_loc:
+                        uk_cand = _filter_jobs(all_jobs, titles, ["uk"], company_terms, role_level, salary_threshold)
+                        if not uk_cand and (has_level_filter or has_salary_filter):
+                            uk_cand = _filter_jobs(all_jobs, titles, ["uk"], company_terms, "Any", "All")
+                        extra_broad = [j for j in uk_cand if j.get('id') not in strict_ids]
+                        if extra_broad:
+                            st.session_state.broader_heading = (
+                                f"Need more options outside **{loc_label}**? Found **{len(extra_broad[:60])}** similar sponsored roles across other UK locations & Remote:"
+                            )
+                    elif has_level_filter:
+                        lvl_cand = _filter_jobs(all_jobs, titles, locs, company_terms, "Any", salary_threshold)
+                        extra_broad = [j for j in lvl_cand if j.get('id') not in strict_ids]
+                        if extra_broad:
+                            st.session_state.broader_heading = (
+                                f"Need more options? Found **{len(extra_broad[:60])}** similar sponsored roles across other experience levels:"
+                            )
+                    elif has_salary_filter:
+                        sal_cand = _filter_jobs(all_jobs, titles, locs, company_terms, role_level, "All")
+                        extra_broad = [j for j in sal_cand if j.get('id') not in strict_ids]
+                        if extra_broad:
+                            st.session_state.broader_heading = (
+                                f"Need more options? Found **{len(extra_broad[:60])}** similar sponsored roles including unlisted or Health & Care / New Entrant salaries:"
+                            )
+                    elif company_terms and (fallback_titles or titles):
+                        co_cand = _filter_jobs(all_jobs, fallback_titles or titles, locs, [], role_level, salary_threshold)
+                        extra_broad = [j for j in co_cand if j.get('id') not in strict_ids]
+                        if extra_broad:
+                            st.session_state.broader_heading = (
+                                f"Need more options? Found **{len(extra_broad[:60])}** similar roles at other verified UK licensed sponsors:"
+                            )
+
+                new_jobs = strict_jobs + _tag_relaxed(extra_broad, limit=60)
         
             if new_jobs:
                 if cv_text.strip():
@@ -1084,13 +1459,19 @@ if st.session_state.is_searching:
 
                         # Unified Unigram + Bigram Keyword Match scorer (kept identical to Career Studio)
                         _ATS_STOP_WORDS = {
-                            "a","about","above","across","after","again","against","all","along","also","although","am","among","an","and","another","any","appropriate","are","arent","around","as","associated","at","be","because","been","before","behind","being","below","beside","best","between","beyond","both","building","business","but","by","can","candidate","candidates","cannot","cant","career","careers","class","click","closely","closing","collaborate","collaborating","collaboration","company","competitive","confident","contact","contract","could","culture","currently","date","day","deliver","delivering","delivery","demonstrate","demonstrated","desirable","detail","details","development","did","didnt","directly","disability","diversity","do","does","doesnt","doing","done","dont","drive","driven","driving","during","dynamic","each","effectively","efficiently","either","eligible","eligibility","email","employer","end","ensure","environment","equal","equivalent","essential","etc","even","every","excellent","exciting","experience","fast","few","first","fixed","flexible","for","from","full","further","future","get","global","good","great","growing","had","hands","has","have","having","he","help","her","here","hers","herself","high","highly","him","himself","his","holiday","hours","how","however","hybrid","ideal","ideally","if","in","including","inclusion","information","inside","interpersonal","interview","into","is","isnt","it","its","itself","job","jobs","join","just","key","kingdom","know","knowledge","lead","leading","learning","least","leave","less","level","like","location","london","looking","made","make","making","many","may","me","might","more","most","motivated","much","must","my","myself","necessary","need","neither","new","next","no","nor","not","note","now","of","off","offer","office","on","once","one","only","onto","opportunity","or","organisational","organizational","oriented","other","others","our","ours","ourselves","out","outside","over","own","paced","package","part","passionate","pension","people","per","permanent","please","plus","position","post","prefer","preferred","previously","proactive","project","projects","proven","provide","range","record","recruiter","recruitment","regularly","related","relevant","remote","required","responsibilities","responsibility","right","role","salary","same","see","self","send","shall","she","should","since","skills","so","solutions","some","sponsorship","starter","step","steps","still","strong","submit","successful","such","support","take","team","term","than","that","the","their","theirs","them","themselves","then","there","therefore","these","they","this","those","though","through","throughout","thus","time","to","today","too","toward","towards","track","two","uk","under","understanding","united","until","up","upon","use","using","vacancies","vacancy","values","various","verbal","very","via","visa","visit","want","was","wasnt","way","we","website","week","well","were","werent","what","when","where","whether","which","while","whilst","who","whom","whose","why","wide","will","with","within","without","wont","work","working","world","would","written","years","you","your","yours","yourself","yourselves"
+                            "a","about","above","across","after","again","against","all","along","also","although","am","among","amp","an","and","another","any","apos","appropriate","are","arent","around","as","associated","at","be","because","been","before","behind","being","below","beside","best","between","beyond","both","building","business","but","by","can","candidate","candidates","cannot","cant","career","careers","class","click","closely","closing","collaborate","collaborating","collaboration","company","competitive","confident","contact","contract","could","culture","currently","date","day","deliver","delivering","delivery","demonstrate","demonstrated","desirable","detail","details","development","did","didnt","directly","disability","diversity","do","does","doesnt","doing","done","dont","drive","driven","driving","during","dynamic","each","effectively","efficiently","either","eligible","eligibility","email","employer","end","ensure","environment","equal","equivalent","essential","etc","even","every","excellent","exciting","experience","fast","few","first","fixed","flexible","for","from","full","further","future","get","global","good","great","growing","gt","had","hands","has","have","having","he","help","her","here","hers","herself","high","highly","him","himself","his","holiday","hours","how","however","hybrid","ideal","ideally","if","in","including","inclusion","information","inside","interpersonal","interview","into","is","isnt","it","its","itself","job","jobs","join","just","key","kingdom","know","knowledge","lead","leading","learning","least","leave","less","level","like","location","london","looking","lt","made","make","making","many","may","me","might","more","most","motivated","much","must","my","myself","nbsp","necessary","need","neither","new","next","no","nor","not","note","now","of","off","offer","office","on","once","one","only","onto","opportunity","or","organisational","organizational","oriented","other","others","our","ours","ourselves","out","outside","over","own","paced","package","part","passionate","pension","people","per","permanent","please","plus","position","post","prefer","preferred","previously","proactive","project","projects","proven","provide","quot","range","record","recruiter","recruitment","regularly","related","relevant","remote","required","responsibilities","responsibility","right","role","salary","same","see","self","send","shall","she","should","since","skills","so","solutions","some","sponsorship","starter","step","steps","still","strong","submit","successful","such","support","take","team","term","than","that","the","their","theirs","them","themselves","then","there","therefore","these","they","this","those","though","through","throughout","thus","time","to","today","too","toward","towards","track","two","uk","under","understanding","united","until","up","upon","use","using","vacancies","vacancy","values","various","verbal","very","via","visa","visit","want","was","wasnt","way","we","website","week","well","were","werent","what","when","where","whether","which","while","whilst","who","whom","whose","why","wide","will","with","within","without","wont","work","working","world","would","written","years","you","your","yours","yourself","yourselves"
                         }
                         _SHORT_TECH_TERMS = {"c#", "go", "ai", "ml", "bi", "qa", "ui", "ux", "ci", "cd", "js", "ts"}
                         _CLAUSE_SPLIT_RE = re.compile(r"\.(?=\s|$)|[,;:!?()\[\]{}\n\r\t|•·–—]+")
+                        _HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+                        def _clean_jd_plain(jd_str: str) -> str:
+                            unesc = _html.unescape(jd_str or "")
+                            unesc = unesc.replace("\u00a0", " ")
+                            return _HTML_TAG_RE.sub(" ", unesc)
 
                         def _strip_jd_meta_header(jd_str: str) -> str:
-                            lines = (jd_str or "").splitlines()
+                            lines = _clean_jd_plain(jd_str).splitlines()
                             idx = 0
                             while idx < len(lines) and re.match(r"^(Role|Company|Location|Salary):\s*", lines[idx], re.I):
                                 idx += 1
@@ -1098,17 +1479,18 @@ if st.session_state.is_searching:
                                 while idx < len(lines) and not lines[idx].strip():
                                     idx += 1
                                 return "\n".join(lines[idx:])
-                            return jd_str or ""
+                            return "\n".join(lines)
 
-                        def _extract_ats_terms(text: str):
+                        def _extract_ats_terms(text: str, extra_stops: set = None):
                             unigrams = []
                             bigrams = []
+                            stops = _ATS_STOP_WORDS | extra_stops if extra_stops else _ATS_STOP_WORDS
                             for clause in _CLAUSE_SPLIT_RE.split((text or "").lower()):
                                 cleaned = re.sub(r"[^a-z0-9+#.\s-]", " ", clause)
                                 prev_valid = None
                                 for raw_tok in cleaned.split():
                                     tok = re.sub(r"[.-]+$", "", re.sub(r"^-+", "", raw_tok))
-                                    if not tok or tok.isdigit() or tok in _ATS_STOP_WORDS or (len(tok) <= 2 and tok not in _SHORT_TECH_TERMS):
+                                    if not tok or tok.isdigit() or tok in stops or (len(tok) <= 2 and tok not in _SHORT_TECH_TERMS):
                                         prev_valid = None
                                         continue
                                     unigrams.append(tok)
@@ -1117,9 +1499,11 @@ if st.session_state.is_searching:
                                     prev_valid = tok
                             return unigrams, bigrams
 
-                        cv_unigrams, cv_bigrams = _extract_ats_terms(cv_text)
+                        cv_plain = _clean_jd_plain(cv_text)
+                        cv_unigrams, cv_bigrams = _extract_ats_terms(cv_plain)
                         cv_unigram_set = set(cv_unigrams)
                         cv_bigram_set = set(cv_bigrams)
+                        cv_catalog_skills = set(_extract_catalog_skills("", cv_plain, limit=250, min_len=0))
 
                         # LAZY FETCH DESCRIPTIONS FOR MATCHED JOBS ONLY (reusing any already fetched for Skills search)
                         job_ids = [j['id'] for j in new_jobs if 'id' in j]
@@ -1158,7 +1542,13 @@ if st.session_state.is_searching:
                                 job['ATS Status'] = "JD Preview"
                                 continue
 
-                            jd_uni, jd_bi = _extract_ats_terms(_strip_jd_meta_header(raw_desc))
+                            clean_jd = _strip_jd_meta_header(raw_desc)
+                            # Exclude employer name tokens (e.g. "bakerhicks", "monzo", "barclays") from ATS keywords
+                            company_tokens = {
+                                t for t in re.findall(r"[a-z0-9]+", str(job.get('company') or '').lower())
+                                if len(t) >= 3
+                            }
+                            jd_uni, jd_bi = _extract_ats_terms(clean_jd, extra_stops=company_tokens)
                             missing_clean = []
                             if jd_uni:
                                 uni_counts = Counter(jd_uni)
@@ -1178,17 +1568,25 @@ if st.session_state.is_searching:
                                         break
                                 matches = sum(1 for term, is_bi in top_terms if (term in cv_bigram_set if is_bi else term in cv_unigram_set))
                                 score = int(math.floor((matches / len(top_terms)) * 100.0 + 0.5)) if top_terms else 0
-                                raw_missing = [
-                                    term for term, is_bi in top_terms
-                                    if not (term in cv_bigram_set if is_bi else term in cv_unigram_set)
-                                ]
-                                covered_words = set()
-                                for term in raw_missing:
-                                    parts = term.split()
-                                    if len(parts) == 1 and term in covered_words:
-                                        continue
-                                    missing_clean.append(term)
-                                    covered_words.update(parts)
+
+                                # Prefer synced UK_SKILLS_CATALOG (1:1 with /job/<id> Key Skills panel) for Missing from CV
+                                jd_catalog_skills = _extract_catalog_skills(job.get('title') or '', clean_jd, limit=16)
+                                if len(jd_catalog_skills) >= 3:
+                                    missing_clean = [sk for sk in jd_catalog_skills if sk not in cv_catalog_skills]
+                                else:
+                                    raw_missing = [
+                                        term for term, is_bi in top_terms
+                                        if not (term in cv_bigram_set if is_bi else term in cv_unigram_set)
+                                    ]
+                                    covered_words = set()
+                                    for term in raw_missing:
+                                        parts = term.split()
+                                        if len(parts) == 1 and term in covered_words:
+                                            continue
+                                        if any(p in covered_words for p in parts) and len(parts) > 1 and all(p in covered_words for p in parts):
+                                            continue
+                                        missing_clean.append(term)
+                                        covered_words.update(parts)
                             else:
                                 score = 0
 
@@ -1216,6 +1614,9 @@ if st.session_state.is_searching:
                 exact_matches = []
                 broader_matches = []
                 for job in new_jobs:
+                    if job.get('_is_relaxed'):
+                        broader_matches.append(job)
+                        continue
                     title_lower = str(job.get('title') or '').lower()
                     is_exact = any(term in title_lower for term in titles) if titles else True
                     if is_exact:
@@ -1349,7 +1750,13 @@ def _build_single_card_html(job: dict) -> str:
             shown = missing_terms[:4]
             extra = len(missing_terms) - len(shown)
             safe_terms = ", ".join(_clean_inline(t) for t in shown)
-            more_suffix = f" (+{extra} more)" if extra > 0 else ""
+            if extra > 0 and detail_href:
+                skills_anchor = f"{detail_href}#skills-heading"
+                more_suffix = f"<a href='{skills_anchor}' target='_blank' rel='noopener noreferrer' class='jc-missing-more'>(+{extra} more)</a>"
+            elif extra > 0:
+                more_suffix = f" (+{extra} more)"
+            else:
+                more_suffix = ""
             missing_html = (
                 f"<div class='jc-missing'><span class='jc-missing-label'>Missing from CV:</span>"
                 f"{safe_terms}{more_suffix}</div>"
@@ -1565,7 +1972,7 @@ if st.session_state.search_done:
         if exact_matches:
             st.success(f"Found {len(exact_matches)} exact matches.")
             df_exact = pd.DataFrame(exact_matches)
-            df_exact = df_exact[[c for c in ordered_cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes', 'url')]]
+            df_exact = df_exact[[c for c in ordered_cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in ordered_cols and c not in ('description', 'id', 'visa_routes', 'url') and not str(c).startswith('_')]]
         
             col1, col2 = st.columns(2)
             with col1:
@@ -1585,13 +1992,15 @@ if st.session_state.search_done:
             else:
                 _render_paginated_cards(exact_matches, "exact_cards_page", page_size=24)
         else:
-            st.warning("No exact title match was found for your search. Showing similar sponsored roles below.")
+            empty_notice = st.session_state.get("strict_empty_notice") or "No exact title match was found for your search. Showing similar sponsored roles below."
+            st.warning(empty_notice)
         
         if broader_matches:
             if exact_matches:
-                st.info(f"Found {len(broader_matches)} broader matches similar to your search:")
+                custom_broad_heading = st.session_state.get("broader_heading") or f"Found {len(broader_matches)} broader matches similar to your search:"
+                st.info(custom_broad_heading)
             df_broad = pd.DataFrame(broader_matches)
-            df_broad = df_broad[[c for c in ordered_cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes', 'url')]]
+            df_broad = df_broad[[c for c in ordered_cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in ordered_cols and c not in ('description', 'id', 'visa_routes', 'url') and not str(c).startswith('_')]]
         
             st.markdown(ats_cta_banner_html, unsafe_allow_html=True)
 
@@ -1605,7 +2014,7 @@ if st.session_state.search_done:
             else:
                 _render_paginated_cards(broader_matches, "broad_cards_page", page_size=24)
     else:
-        st.warning("No sponsored jobs found matching your criteria.")
+        st.warning("No sponsored jobs found matching your criteria. Try broadening your job title, clearing Skills, or setting Location to UK.")
 
     components.html(
         """
