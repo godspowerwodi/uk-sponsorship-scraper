@@ -1026,9 +1026,9 @@ _UK_SKILLS_CATALOG = [
 ]
 
 
-def _extract_catalog_skills(title: str, raw_desc: str, limit: int = 16) -> list:
+def _extract_catalog_skills(title: str, raw_desc: str, limit: int = 16, min_len: int = 80) -> list:
     haystack = f"{title or ''}\n{raw_desc or ''}"
-    if len(haystack.strip()) < 80:
+    if len(haystack.strip()) < min_len:
         return []
     found = []
     for label, regex in _UK_SKILLS_CATALOG:
@@ -1503,7 +1503,7 @@ if st.session_state.is_searching:
                         cv_unigrams, cv_bigrams = _extract_ats_terms(cv_plain)
                         cv_unigram_set = set(cv_unigrams)
                         cv_bigram_set = set(cv_bigrams)
-                        cv_catalog_skills = set(_extract_catalog_skills("", cv_plain, limit=250))
+                        cv_catalog_skills = set(_extract_catalog_skills("", cv_plain, limit=250, min_len=0))
 
                         # LAZY FETCH DESCRIPTIONS FOR MATCHED JOBS ONLY (reusing any already fetched for Skills search)
                         job_ids = [j['id'] for j in new_jobs if 'id' in j]
