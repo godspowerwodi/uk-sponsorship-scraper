@@ -712,12 +712,19 @@ if 'search_done' not in st.session_state:
     st.session_state.search_done = False
 if 'search_messages' not in st.session_state:
     st.session_state.search_messages = []
+if 'scroll_seq' not in st.session_state:
+    st.session_state.scroll_seq = 0
+if 'should_scroll_results' not in st.session_state:
+    st.session_state.should_scroll_results = False
+if '_pending_scroll' not in st.session_state:
+    st.session_state._pending_scroll = False
 
 
 def trigger_search():
     st.session_state.is_searching = True
     st.session_state.search_done = False
     st.session_state.search_messages = []
+    st.session_state._pending_scroll = True
 
 
 with st.container(border=True):
@@ -1635,6 +1642,9 @@ if st.session_state.is_searching:
 
         st.session_state.is_searching = False
         st.session_state.search_done = True
+        if st.session_state.pop("_pending_scroll", False):
+            st.session_state.should_scroll_results = True
+            st.session_state.scroll_seq = st.session_state.get("scroll_seq", 0) + 1
         st.rerun()
 
 def _clean_inline(val, fallback: str = "") -> str:
@@ -1822,7 +1832,10 @@ def _render_paginated_cards(jobs_list: list, state_key: str, page_size: int = 20
 
 
 if st.session_state.search_done:
-    st.markdown("<div id='results-anchor'></div>", unsafe_allow_html=True)
+    st.markdown(
+        "<div id='results-anchor' style='height: 1px; width: 100%; scroll-margin-top: 12px;'></div>",
+        unsafe_allow_html=True,
+    )
     for msg_type, msg in st.session_state.get('search_messages', []):
         if msg_type == "warning":
             st.warning(msg)
@@ -2016,17 +2029,150 @@ if st.session_state.search_done:
     else:
         st.warning("No sponsored jobs found matching your criteria. Try broadening your job title, clearing Skills, or setting Location to UK.")
 
-    components.html(
-        """
-        <script>
-        const target = window.parent.document.querySelector('#results-anchor, .stDataFrame, [data-testid="stDataFrame"]');
-        if(target) {
-            target.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-        </script>
-        """,
-        height=0
-    )
+    if st.session_state.pop("should_scroll_results", False):
+        scroll_seq = st.session_state.get("scroll_seq", 0)
+        scroll_html = (
+            f"<!-- scroll-seq:{scroll_seq} -->\n"
+            + """<script>
+            (function() {
+                var win = window.parent;
+                var doc = win && win.document;
+                if (!doc) return;
+
+                if (typeof win.__scoutScrollCancel === 'function') {
+                    try { win.__scoutScrollCancel(); } catch (e) {}
+                }
+
+                try {
+                    if (doc.activeElement && doc.activeElement !== doc.body && typeof doc.activeElement.blur === 'function') {
+                        doc.activeElement.blur();
+                    }
+                } catch (e) {}
+
+                var reducedMotion = false;
+                try {
+                    reducedMotion = !!(win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                } catch (e) {}
+
+                var cancelled = false;
+                var timers = [];
+                var boundTargets = [];
+
+                function cancel() {
+                    cancelled = true;
+                    for (var i = 0; i < timers.length; i++) {
+                        win.clearTimeout(timers[i]);
+                    }
+                    timers = [];
+                }
+                win.__scoutScrollCancel = cancel;
+
+                function bindCancel(el) {
+                    if (!el || boundTargets.indexOf(el) !== -1) return;
+                    boundTargets.push(el);
+                    try {
+                        el.addEventListener('touchstart', cancel, { passive: true, once: true });
+                        el.addEventListener('wheel', cancel, { passive: true, once: true });
+                    } catch (e) {}
+                }
+                bindCancel(win);
+                bindCancel(doc);
+
+                function findTarget() {
+                    return (
+                        doc.getElementById('results-anchor') ||
+                        doc.querySelector('.job-cards-grid, [data-testid="stDataFrame"], .stDataFrame')
+                    );
+                }
+
+                function isScrollable(el) {
+                    if (!el || el === doc || el === win) return false;
+                    var style = win.getComputedStyle ? win.getComputedStyle(el) : null;
+                    if (!style) return false;
+                    var oy = style.overflowY || style.overflow || '';
+                    if (!/(auto|scroll|overlay)/.test(oy)) return false;
+                    return (el.scrollHeight - el.clientHeight) > 20;
+                }
+
+                function findScrollContainer(target) {
+                    var node = target ? target.parentElement : null;
+                    while (node && node !== doc.body && node !== doc.documentElement) {
+                        if (isScrollable(node)) return node;
+                        node = node.parentElement;
+                    }
+                    var selectors = [
+                        'section[data-testid="stMain"]',
+                        '[data-testid="stMain"]',
+                        '[data-testid="stAppViewContainer"]',
+                        'section.main',
+                        '.main'
+                    ];
+                    for (var i = 0; i < selectors.length; i++) {
+                        var cand = doc.querySelector(selectors[i]);
+                        if (cand && (cand.scrollHeight - cand.clientHeight) > 20) return cand;
+                    }
+                    var se = doc.scrollingElement || doc.documentElement || doc.body;
+                    if (se && (se.scrollHeight - se.clientHeight) > 20) return se;
+                    return null;
+                }
+
+                function scrollToResults(useSmooth) {
+                    if (cancelled) return;
+                    var target = findTarget();
+                    if (!target) return;
+
+                    var container = findScrollContainer(target);
+                    var behavior = (useSmooth && !reducedMotion) ? 'smooth' : 'auto';
+                    var padTop = 12;
+
+                    if (container && container !== doc.documentElement && container !== doc.body && container !== doc.scrollingElement) {
+                        bindCancel(container);
+                        var cRect = container.getBoundingClientRect();
+                        var tRect = target.getBoundingClientRect();
+                        var delta = tRect.top - cRect.top - padTop;
+                        if (Math.abs(delta) < 18) return;
+                        var nextTop = Math.max(0, Math.round(container.scrollTop + delta));
+                        try {
+                            if (typeof container.scrollTo === 'function') {
+                                container.scrollTo({ top: nextTop, behavior: behavior });
+                            } else {
+                                container.scrollTop = nextTop;
+                            }
+                        } catch (e) {
+                            container.scrollTop = nextTop;
+                        }
+                        if (!useSmooth) {
+                            container.scrollTop = nextTop;
+                        }
+                        return;
+                    }
+
+                    var currentY = win.pageYOffset || doc.documentElement.scrollTop || doc.body.scrollTop || 0;
+                    var rect = target.getBoundingClientRect();
+                    var deltaY = rect.top - padTop;
+                    if (Math.abs(deltaY) < 18) return;
+                    var targetY = Math.max(0, Math.round(currentY + deltaY));
+                    try {
+                        win.scrollTo({ top: targetY, behavior: behavior });
+                    } catch (e) {
+                        win.scrollTo(0, targetY);
+                    }
+                    if (!useSmooth) {
+                        win.scrollTo(0, targetY);
+                    }
+
+                    if (!useSmooth && !container && rect.top > (win.innerHeight || 600) * 0.7) {
+                        try { target.scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (e) {}
+                    }
+                }
+
+                timers.push(win.setTimeout(function() { scrollToResults(true); }, 120));
+                timers.push(win.setTimeout(function() { scrollToResults(true); }, 380));
+                timers.push(win.setTimeout(function() { scrollToResults(false); }, 750));
+            })();
+            </script>"""
+        )
+        components.html(scroll_html, height=0)
 
 st.markdown(
     """
