@@ -1012,23 +1012,16 @@ if st.session_state.is_searching:
         else:
             st.session_state.search_messages.append(("info", f"Loaded **{len(all_jobs)}** sponsored jobs from the database."))
 
-        if all_jobs:
-            new_jobs = _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_threshold)
+        st.session_state.strict_empty_notice = ""
+        st.session_state.broader_heading = ""
 
-            # If a sponsor hub filtered by company has 0 openings in the current public ATS snapshot,
-            # fall back transparently to similar roles across verified UK licensed sponsors so the user never hits a dead end.
-            if company_terms and not new_jobs:
-                fallback_raw = st.query_params.get("fallback_search", "")
-                fallback_titles = titles or [t.strip().lower() for t in fallback_raw.split(",") if t.strip()]
-                if fallback_titles:
-                    fallback_jobs = _filter_jobs(all_jobs, fallback_titles, locs, [], role_level, salary_threshold)
-                    if fallback_jobs:
-                        st.session_state.search_messages.append((
-                            "warning",
-                            f"No live openings directly from **{company_filter}** were detected in today's public ATS snapshot (some employers post exclusively on private portals or update on the next daily scan). Showing **{len(fallback_jobs)} verified UK licensed sponsor openings** for similar roles below, or clear the Company filter to browse all jobs."
-                        ))
-                        titles = fallback_titles
-                        new_jobs = fallback_jobs
+        if all_jobs:
+            broad_uk_terms = {"uk", "gb", "united kingdom"}
+            is_specific_loc = bool(locs) and not any(l in broad_uk_terms for l in locs)
+            has_salary_filter = salary_threshold != "All"
+            has_level_filter = role_level != "Any"
+            fallback_raw = st.query_params.get("fallback_search", "")
+            fallback_titles = titles or [t.strip().lower() for t in fallback_raw.split(",") if t.strip()]
 
             descriptions_map = {}
             supabase_holder = {"client": None}
@@ -1043,21 +1036,22 @@ if st.session_state.is_searching:
                     supabase_holder["client"] = create_client(supabase_url, supabase_key)
                 return supabase_holder["client"]
 
-            # Optional Skills search across full job descriptions (runs only when Skills is provided)
-            if new_jobs and skill_terms:
+            def _apply_skills_filter(jobs_pool):
+                if not jobs_pool or not skill_terms:
+                    return jobs_pool
                 sb = _get_supabase()
-                candidate_ids = [j['id'] for j in new_jobs if 'id' in j]
-                if sb and candidate_ids:
-                    if len(candidate_ids) > 1200:
+                missing_ids = [j['id'] for j in jobs_pool if 'id' in j and j['id'] not in descriptions_map]
+                if sb and missing_ids:
+                    if len(missing_ids) > 1200:
                         descriptions_map.update(
-                            _fetch_descriptions_by_skills_server_side(sb, skill_terms, set(candidate_ids))
+                            _fetch_descriptions_by_skills_server_side(sb, skill_terms, set(missing_ids))
                         )
                     else:
-                        descriptions_map.update(_fetch_descriptions_for_ids(sb, candidate_ids))
+                        descriptions_map.update(_fetch_descriptions_for_ids(sb, missing_ids))
 
                 compiled_skills = [(sk, _compile_skill_pattern(sk)) for sk in skill_terms]
-                skill_matched_jobs = []
-                for job in new_jobs:
+                matched_list = []
+                for job in jobs_pool:
                     raw_desc = str(descriptions_map.get(job.get('id')) or '')
                     haystack = f"{job.get('title') or ''}\n{raw_desc}"
                     matched_skills = [sk for sk, pat in compiled_skills if pat.search(haystack)]
@@ -1066,15 +1060,157 @@ if st.session_state.is_searching:
                     job['_matched_skills'] = matched_skills
                     job['_skills_total'] = len(skill_terms)
                     job['Skills Match'] = f"{len(matched_skills)}/{len(skill_terms)} ({', '.join(matched_skills)})"
-                    skill_matched_jobs.append(job)
+                    matched_list.append(job)
 
-                skill_matched_jobs.sort(key=lambda x: len(x.get('_matched_skills') or []), reverse=True)
-                new_jobs = skill_matched_jobs
-                if new_jobs:
-                    st.session_state.search_messages.append((
-                        "info",
-                        f"Matched **{len(new_jobs)}** sponsored jobs mentioning your skills (**{', '.join(skill_terms)}**) in the job description, ranked by highest skill overlap."
-                    ))
+                matched_list.sort(key=lambda x: len(x.get('_matched_skills') or []), reverse=True)
+                return matched_list
+
+            def _tag_relaxed(jobs_list, limit=None):
+                out = []
+                for j in (jobs_list[:limit] if limit else jobs_list):
+                    jc = dict(j)
+                    jc['_is_relaxed'] = True
+                    out.append(jc)
+                return out
+
+            pre_skill_strict = _filter_jobs(all_jobs, titles, locs, company_terms, role_level, salary_threshold)
+            strict_jobs = _apply_skills_filter(pre_skill_strict) if (pre_skill_strict and skill_terms) else pre_skill_strict
+
+            if strict_jobs and skill_terms:
+                st.session_state.search_messages.append((
+                    "info",
+                    f"Matched **{len(strict_jobs)}** sponsored jobs mentioning your skills (**{', '.join(skill_terms)}**) in the job description, ranked by highest skill overlap."
+                ))
+
+            relaxed_jobs = []
+            role_label = job_title.strip() or "your search"
+            loc_label = location.strip() or "UK"
+
+            # Case 1: Strict search returned 0 results -> Smart Progressive Relaxation (transparent, never a dead end)
+            if not strict_jobs:
+                # 1a. If skills filtered out all local/strict jobs, try UK-wide with skills first, then relax skills
+                if skill_terms and pre_skill_strict:
+                    if is_specific_loc:
+                        uk_for_skills = _filter_jobs(all_jobs, titles, ["uk"], company_terms, role_level, salary_threshold)
+                        uk_skill_hits = _apply_skills_filter(uk_for_skills)
+                        if uk_skill_hits:
+                            relaxed_jobs = _tag_relaxed(uk_skill_hits, limit=80)
+                            st.session_state.strict_empty_notice = (
+                                f"No live sponsored roles mentioning **{', '.join(skill_terms)}** were found specifically in **{loc_label}**. "
+                                f"Showing **{len(relaxed_jobs)} matching roles across the UK & Remote** below."
+                            )
+                    if not relaxed_jobs:
+                        relaxed_jobs = _tag_relaxed(pre_skill_strict, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live roles matched the skills filter (**{', '.join(skill_terms)}**) within your current filters. "
+                            f"Showing **{len(relaxed_jobs)} similar sponsored roles** matching your other criteria below."
+                        )
+
+                # 1b. Relax Salary Threshold first (many sponsored adverts leave salary unlisted)
+                if not relaxed_jobs and has_salary_filter:
+                    cand = _apply_skills_filter(_filter_jobs(all_jobs, titles, locs, company_terms, role_level, "All"))
+                    if cand:
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live openings met the **{salary_threshold}** salary filter for your search. "
+                            f"Showing **{len(relaxed_jobs)} similar sponsored roles** across all published and unlisted salaries below."
+                        )
+
+                # 1c. Relax Role Level (e.g. Junior / Entry in a narrow search)
+                if not relaxed_jobs and has_level_filter:
+                    cand = _apply_skills_filter(_filter_jobs(all_jobs, titles, locs, company_terms, "Any", salary_threshold))
+                    if not cand and has_salary_filter:
+                        cand = _apply_skills_filter(_filter_jobs(all_jobs, titles, locs, company_terms, "Any", "All"))
+                    if cand:
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No **{role_level}** openings matched your exact filters. "
+                            f"Showing **{len(relaxed_jobs)} similar sponsored roles** across all experience levels below."
+                        )
+
+                # 1d. Relax Company filter (preserves sponsor hub fallback behaviour)
+                if not relaxed_jobs and company_terms:
+                    eff_titles = fallback_titles or titles
+                    cand = _apply_skills_filter(_filter_jobs(all_jobs, eff_titles, locs, [], role_level, salary_threshold))
+                    if not cand and is_specific_loc:
+                        cand = _apply_skills_filter(_filter_jobs(all_jobs, eff_titles, ["uk"], [], role_level, "All"))
+                    if cand:
+                        titles = eff_titles
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live openings directly from **{company_filter}** were detected in today's public ATS snapshot. "
+                            f"Showing **{len(relaxed_jobs)} similar roles** from other verified UK licensed sponsors below."
+                        )
+
+                # 1e. Expand specific city/region -> UK-wide & Remote (keeping title, level, salary, skills)
+                if not relaxed_jobs and is_specific_loc:
+                    cand = _apply_skills_filter(_filter_jobs(all_jobs, titles, ["uk"], company_terms, role_level, salary_threshold))
+                    if cand:
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live sponsored openings for **{role_label}** were found specifically in **{loc_label}** right now. "
+                            f"Showing **{len(relaxed_jobs)} matching roles across the UK & Remote** below."
+                        )
+
+                # 1f. Multi-filter combo (e.g. City + Junior + Salary + Skills) -> keep Job Title across UK
+                if not relaxed_jobs and titles:
+                    cand = _filter_jobs(all_jobs, titles, ["uk"], [], "Any", "All")
+                    if cand:
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live openings matched every filter combination in **{loc_label}**. "
+                            f"Showing **{len(relaxed_jobs)} UK-wide sponsored roles** matching **{role_label}** across all levels and salaries below."
+                        )
+
+                # 1g. Rare/misspelled title + valid UK location -> show other live sponsored jobs in that location
+                if not relaxed_jobs and is_specific_loc:
+                    cand = _filter_jobs(all_jobs, [], locs, [], "Any", "All")
+                    if cand:
+                        relaxed_jobs = _tag_relaxed(cand, limit=80)
+                        st.session_state.strict_empty_notice = (
+                            f"No live roles matching **{role_label}** were found in **{loc_label}** right now. "
+                            f"Showing **{len(relaxed_jobs)} other verified UK sponsored openings in {loc_label}** below."
+                        )
+
+                new_jobs = relaxed_jobs
+
+            # Case 2: Strict search found 1–5 results -> keep exact results pure on top AND populate secondary broader section
+            else:
+                strict_ids = {j.get('id') for j in strict_jobs if j.get('id')}
+                extra_broad = []
+                if len(strict_jobs) <= 5:
+                    if is_specific_loc:
+                        uk_cand = _filter_jobs(all_jobs, titles, ["uk"], company_terms, role_level, salary_threshold)
+                        if not uk_cand and (has_level_filter or has_salary_filter):
+                            uk_cand = _filter_jobs(all_jobs, titles, ["uk"], company_terms, "Any", "All")
+                        extra_broad = [j for j in uk_cand if j.get('id') not in strict_ids]
+                        if extra_broad:
+                            st.session_state.broader_heading = (
+                                f"Need more options outside **{loc_label}**? Found **{len(extra_broad[:60])}** similar sponsored roles across other UK locations & Remote:"
+                            )
+                    elif has_level_filter:
+                        lvl_cand = _filter_jobs(all_jobs, titles, locs, company_terms, "Any", salary_threshold)
+                        extra_broad = [j for j in lvl_cand if j.get('id') not in strict_ids]
+                        if extra_broad:
+                            st.session_state.broader_heading = (
+                                f"Need more options? Found **{len(extra_broad[:60])}** similar sponsored roles across other experience levels:"
+                            )
+                    elif has_salary_filter:
+                        sal_cand = _filter_jobs(all_jobs, titles, locs, company_terms, role_level, "All")
+                        extra_broad = [j for j in sal_cand if j.get('id') not in strict_ids]
+                        if extra_broad:
+                            st.session_state.broader_heading = (
+                                f"Need more options? Found **{len(extra_broad[:60])}** similar sponsored roles including unlisted or Health & Care / New Entrant salaries:"
+                            )
+                    elif company_terms and (fallback_titles or titles):
+                        co_cand = _filter_jobs(all_jobs, fallback_titles or titles, locs, [], role_level, salary_threshold)
+                        extra_broad = [j for j in co_cand if j.get('id') not in strict_ids]
+                        if extra_broad:
+                            st.session_state.broader_heading = (
+                                f"Need more options? Found **{len(extra_broad[:60])}** similar roles at other verified UK licensed sponsors:"
+                            )
+
+                new_jobs = strict_jobs + _tag_relaxed(extra_broad, limit=60)
         
             if new_jobs:
                 if cv_text.strip():
@@ -1216,6 +1352,9 @@ if st.session_state.is_searching:
                 exact_matches = []
                 broader_matches = []
                 for job in new_jobs:
+                    if job.get('_is_relaxed'):
+                        broader_matches.append(job)
+                        continue
                     title_lower = str(job.get('title') or '').lower()
                     is_exact = any(term in title_lower for term in titles) if titles else True
                     if is_exact:
@@ -1565,7 +1704,7 @@ if st.session_state.search_done:
         if exact_matches:
             st.success(f"Found {len(exact_matches)} exact matches.")
             df_exact = pd.DataFrame(exact_matches)
-            df_exact = df_exact[[c for c in ordered_cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes', 'url')]]
+            df_exact = df_exact[[c for c in ordered_cols if c in df_exact.columns] + [c for c in df_exact.columns if c not in ordered_cols and c not in ('description', 'id', 'visa_routes', 'url') and not str(c).startswith('_')]]
         
             col1, col2 = st.columns(2)
             with col1:
@@ -1585,13 +1724,15 @@ if st.session_state.search_done:
             else:
                 _render_paginated_cards(exact_matches, "exact_cards_page", page_size=24)
         else:
-            st.warning("No exact title match was found for your search. Showing similar sponsored roles below.")
+            empty_notice = st.session_state.get("strict_empty_notice") or "No exact title match was found for your search. Showing similar sponsored roles below."
+            st.warning(empty_notice)
         
         if broader_matches:
             if exact_matches:
-                st.info(f"Found {len(broader_matches)} broader matches similar to your search:")
+                custom_broad_heading = st.session_state.get("broader_heading") or f"Found {len(broader_matches)} broader matches similar to your search:"
+                st.info(custom_broad_heading)
             df_broad = pd.DataFrame(broader_matches)
-            df_broad = df_broad[[c for c in ordered_cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in ordered_cols and c not in ('description', '_raw_score', 'id', 'visa_routes', 'url')]]
+            df_broad = df_broad[[c for c in ordered_cols if c in df_broad.columns] + [c for c in df_broad.columns if c not in ordered_cols and c not in ('description', 'id', 'visa_routes', 'url') and not str(c).startswith('_')]]
         
             st.markdown(ats_cta_banner_html, unsafe_allow_html=True)
 
@@ -1605,7 +1746,7 @@ if st.session_state.search_done:
             else:
                 _render_paginated_cards(broader_matches, "broad_cards_page", page_size=24)
     else:
-        st.warning("No sponsored jobs found matching your criteria.")
+        st.warning("No sponsored jobs found matching your criteria. Try broadening your job title, clearing Skills, or setting Location to UK.")
 
     components.html(
         """
