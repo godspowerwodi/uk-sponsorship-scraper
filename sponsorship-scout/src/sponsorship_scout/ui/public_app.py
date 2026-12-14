@@ -519,6 +519,17 @@ div[data-testid="stMetricValue"] {
     margin-right: 4px;
     font-variant-numeric: tabular-nums;
 }
+.jc-missing {
+    font-size: 0.79rem;
+    color: var(--text-muted);
+    line-height: 1.42;
+    overflow-wrap: anywhere;
+}
+.jc-missing-label {
+    font-weight: 600;
+    color: var(--danger-text);
+    margin-right: 4px;
+}
 .job-card-actions {
     display: flex;
     gap: 8px;
@@ -1128,11 +1139,14 @@ if st.session_state.is_searching:
                                     descriptions_map.update(_fetch_descriptions_for_ids(supabase, missing_desc_ids))
 
                         st.session_state.last_cv_uuid = cv_uuid
+                        encoded_cv_uuid = urllib.parse.quote_plus(str(cv_uuid)) if cv_uuid else ""
                         for job in new_jobs:
                             raw_desc = str(descriptions_map.get(job.get('id')) or '').strip()
                             encoded_job_id = urllib.parse.quote_plus(str(job.get('id') or ''))
-                            if cv_uuid:
-                                opt_qs = f"cv_id={urllib.parse.quote_plus(str(cv_uuid))}&job_id={encoded_job_id}"
+                            if encoded_cv_uuid:
+                                opt_qs = f"cv_id={encoded_cv_uuid}&job_id={encoded_job_id}"
+                                if encoded_job_id:
+                                    job['Details'] = f"https://sponsorshipscout.co.uk/job/{encoded_job_id}?cv_id={encoded_cv_uuid}"
                             else:
                                 opt_qs = f"job_id={encoded_job_id}"
                             job['Boost ATS Score'] = f"https://sponsorshipscout.co.uk/ats-optimizer/?{opt_qs}"
@@ -1140,10 +1154,12 @@ if st.session_state.is_searching:
                             if len(raw_desc) < 200:
                                 job['CV Match Score'] = "-"
                                 job['_raw_score'] = None
+                                job['_missing_terms'] = []
                                 job['ATS Status'] = "JD Preview"
                                 continue
 
                             jd_uni, jd_bi = _extract_ats_terms(_strip_jd_meta_header(raw_desc))
+                            missing_clean = []
                             if jd_uni:
                                 uni_counts = Counter(jd_uni)
                                 bi_counts = Counter(jd_bi)
@@ -1162,11 +1178,23 @@ if st.session_state.is_searching:
                                         break
                                 matches = sum(1 for term, is_bi in top_terms if (term in cv_bigram_set if is_bi else term in cv_unigram_set))
                                 score = int(math.floor((matches / len(top_terms)) * 100.0 + 0.5)) if top_terms else 0
+                                raw_missing = [
+                                    term for term, is_bi in top_terms
+                                    if not (term in cv_bigram_set if is_bi else term in cv_unigram_set)
+                                ]
+                                covered_words = set()
+                                for term in raw_missing:
+                                    parts = term.split()
+                                    if len(parts) == 1 and term in covered_words:
+                                        continue
+                                    missing_clean.append(term)
+                                    covered_words.update(parts)
                             else:
                                 score = 0
 
                             job['CV Match Score'] = f"{score}%"
                             job['_raw_score'] = float(score)
+                            job['_missing_terms'] = missing_clean
                             if score >= 95:
                                 job['ATS Status'] = "Strong Match"
                             else:
@@ -1314,6 +1342,19 @@ def _build_single_card_html(job: dict) -> str:
             f"{safe_skills}</div>"
         )
 
+    missing_html = ""
+    if match_tier in ("low", "medium"):
+        missing_terms = job.get("_missing_terms") or []
+        if missing_terms:
+            shown = missing_terms[:4]
+            extra = len(missing_terms) - len(shown)
+            safe_terms = ", ".join(_clean_inline(t) for t in shown)
+            more_suffix = f" (+{extra} more)" if extra > 0 else ""
+            missing_html = (
+                f"<div class='jc-missing'><span class='jc-missing-label'>Missing from CV:</span>"
+                f"{safe_terms}{more_suffix}</div>"
+            )
+
     nudge_html = ""
     if match_tier == "high":
         if is_supporting_role:
@@ -1334,6 +1375,7 @@ def _build_single_card_html(job: dict) -> str:
         f"<div class='job-card-title'>{title_html}</div>"
         f"<div class='job-card-meta'><span class='jc-meta-label'>Location:</span> {loc}<br><span class='jc-meta-label'>Visa routes:</span> {routes}</div>"
         f"{skills_html}"
+        f"{missing_html}"
         f"{nudge_html}"
         f"<div class='job-card-actions'>{''.join(actions)}</div>"
         "</div>"
