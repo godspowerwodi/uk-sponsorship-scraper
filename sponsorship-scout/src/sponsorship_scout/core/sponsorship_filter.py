@@ -141,3 +141,90 @@ def excludes_visa_sponsorship(description: str, title: str = "") -> bool:
             normalized = without_band5_note
 
     return any(pat.search(normalized) for pat in _NO_SPONSORSHIP_PATTERNS)
+
+
+# Precision patterns for ATS application form questions / helper text.
+# Excludes neutral Yes/No screening questions ("Do you require sponsorship?",
+# "Do you have the right to work in the UK without sponsorship?") asked by real sponsors,
+# while catching explicit refusals ("Please note we are unable to offer visa sponsorship")
+# and mandatory attestation requirements ("Applicants must have the right to work without sponsorship").
+_FORM_DECLARATIVE_PATTERNS = _NO_SPONSORSHIP_PATTERNS[:7] + [
+    # Declarative requirement ("must have / require / hold right to work ... without sponsorship",
+    # "only apply if you do not require sponsorship", "candidates must not require sponsorship")
+    re.compile(
+        r'\b(?:applicants?|candidates?|you)\s+(?:must|need\s+to|should)\s+'
+        r'(?:already\s+)?(?:have|hold|possess)\s+(?:the\s+)?(?:unrestricted\s+)?'
+        r'right[\s-]+to[\s-]+work\s+(?:in\s+the\s+(?:uk|united\s+kingdom)\s+)?without\s+'
+        r'(?:requiring\s+|needing\s+|any\s+|employer\s+|company\s+|current\s+or\s+future\s+){0,3}'
+        r'(?:visa\s+)?sponsorship\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\b(?:only\s+(?:apply|consider)|must\s+not\s+(?:require|need))\b.{0,80}'
+        r'\b(?:visa\s+)?sponsorship\b',
+        re.IGNORECASE,
+    ),
+]
+
+_FORM_INTERN_ONLY_CAVEAT_RE = re.compile(
+    r'[^.?!\n]*\b(?:internships?|summer\s+interns?|placement\s+students?|student\s+visas?)\b[^.?!\n]*',
+    re.IGNORECASE,
+)
+
+_FORM_HTML_TAG_RE = re.compile(r'<[^>]+>')
+
+
+def _extract_form_field_text(field) -> str:
+    if isinstance(field, str):
+        return field
+    if not isinstance(field, dict):
+        return ""
+    parts = []
+    for key in ("label", "helper", "description", "title", "text"):
+        val = field.get(key)
+        if isinstance(val, str) and val.strip():
+            parts.append(_FORM_HTML_TAG_RE.sub(" ", val))
+    return " ".join(parts).strip()
+
+
+def excludes_visa_sponsorship_in_form(fields, title: str = "") -> bool:
+    """
+    Returns True ONLY if an ATS application form (Workable / Greenhouse) contains an
+    explicit, unambiguous refusal of UK visa sponsorship — either as a declarative
+    statement in a question/helper/description or as a mandatory confirmation checkbox
+    (onlyTrueAllowed=True) requiring right to work without sponsorship.
+
+    Neutral screening questions ("Do you require sponsorship now or in the future?")
+    return False.
+    """
+    if not fields:
+        return False
+
+    title_is_intern = bool(re.search(r'\b(?:intern|internship|placement)\b', title or "", re.IGNORECASE))
+
+    for field in fields:
+        raw = _extract_form_field_text(field)
+        if not raw:
+            continue
+        lower = raw.lower()
+        if "sponsor" not in lower and "visa" not in lower:
+            continue
+
+        normalized = " ".join(raw.split())
+
+        # Case 1: Mandatory checkbox forcing the applicant to attest they need no sponsorship
+        if isinstance(field, dict) and field.get("onlyTrueAllowed") is True:
+            if re.search(r'\bwithout\s+(?:requiring\s+|needing\s+|any\s+|employer\s+|company\s+)?(?:visa\s+)?sponsorship\b', normalized, re.IGNORECASE):
+                return True
+
+        # Strip intern/student-only caveats when evaluating full-time roles
+        check_text = normalized if title_is_intern else _FORM_INTERN_ONLY_CAVEAT_RE.sub(" ", normalized)
+        check_text = " ".join(check_text.split())
+        if not check_text:
+            continue
+
+        if any(pat.search(check_text) for pat in _FORM_DECLARATIVE_PATTERNS):
+            return True
+
+    return False
+

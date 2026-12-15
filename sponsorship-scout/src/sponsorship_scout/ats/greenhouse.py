@@ -36,7 +36,9 @@ async def fetch_greenhouse(session: aiohttp.ClientSession, company: str) -> Tupl
                         'location': _greenhouse_location(j),
                         'url': j.get('absolute_url') or '',
                         'salary': extract_gbp_salary(desc),
-                        'description': desc
+                        'description': desc,
+                        '_gh_board': company,
+                        '_gh_id': str(j.get('id') or ''),
                     })
                 return company, jobs
     except: pass
