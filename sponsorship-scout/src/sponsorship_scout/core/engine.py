@@ -9,8 +9,8 @@ from typing import List, Dict, Set
 from .config import Config, Profile, DestinationType, DiscordDestination, GistDestination, SqliteDestination, SupabaseDestination
 from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored, PRIORITY_TENANTS, WORKABLE_PRIORITY_TENANTS
 from .location_filter import is_uk_location
-from .sponsorship_filter import excludes_visa_sponsorship
-from .db_cache import get_existing_job_ids_with_desc
+from .sponsorship_filter import excludes_visa_sponsorship, excludes_visa_sponsorship_in_form
+from .db_cache import get_existing_job_ids_with_desc, get_job_id_from_url
 from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS, fetch_workable
 from ..destinations import send_to_discord, send_to_gist, send_to_sqlite, send_to_supabase
 
@@ -144,6 +144,52 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
             if is_uk_location(job.get('location') or '', url=job.get('url') or '', company=job.get('company') or '')
         ]
         print(f"Pre-filtered {raw_count} raw jobs -> {len(all_jobs)} UK-located jobs.")
+
+        # Screen application-form questions for brand-new UK Greenhouse jobs (skipping already-cached
+        # Supabase rows and roles already excluded by their JD) to catch hidden no-sponsorship disclaimers.
+        existing_gh_ids = get_existing_job_ids_with_desc("greenhouse.io")
+        gh_candidates = []
+        for job in all_jobs:
+            gh_board = job.pop('_gh_board', '')
+            gh_id = job.pop('_gh_id', '')
+            if not gh_board or not gh_id:
+                continue
+            url = (job.get('url') or '').strip()
+            if not url or get_job_id_from_url(url) in existing_gh_ids:
+                continue
+            if excludes_visa_sponsorship(job.get('description') or '', title=job.get('title') or ''):
+                continue
+            gh_candidates.append((job, gh_board, gh_id))
+
+        if gh_candidates:
+            gh_cap = 400
+            to_check = gh_candidates[:gh_cap]
+            gh_sem = asyncio.Semaphore(10)
+            gh_excluded_urls = set()
+
+            async def check_gh_form(job, board, jid):
+                async with gh_sem:
+                    try:
+                        await asyncio.sleep(random.uniform(0.05, 0.15))
+                        async with session.get(
+                            f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs/{jid}?questions=true",
+                            timeout=10,
+                            ssl=False,
+                        ) as rf:
+                            if rf.status == 200:
+                                detail = await rf.json()
+                                q_fields = detail.get("questions") or []
+                                if excludes_visa_sponsorship_in_form(q_fields, title=job.get("title") or ""):
+                                    gh_excluded_urls.add((job.get("url") or "").strip())
+                                    print(f"[Greenhouse] Excluded {board} - {job.get('title')} (application form excludes visa sponsorship)")
+                    except Exception:
+                        pass
+
+            print(f"[Greenhouse] Screening application forms for {len(to_check)} brand-new UK roles (of {len(gh_candidates)} new, {len(existing_gh_ids)} cached skipped)...")
+            await asyncio.gather(*(check_gh_form(j, b, jid) for j, b, jid in to_check))
+            if gh_excluded_urls:
+                all_jobs = [j for j in all_jobs if (j.get('url') or '').strip() not in gh_excluded_urls]
+                print(f"[Greenhouse] Filtered out {len(gh_excluded_urls)} roles whose application form excludes visa sponsorship.")
 
         # Only Lever's API occasionally returns 404 ghost postings; Greenhouse, Ashby, SmartRecruiters,
         # Workable, Rippling, NHS Jobs, and jobs.ac.uk were just fetched live from active-jobs APIs

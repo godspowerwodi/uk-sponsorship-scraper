@@ -1,6 +1,6 @@
 import aiohttp
 from typing import List, Tuple, Dict
-from .salary_utils import extract_gbp_salary
+from .salary_utils import extract_gbp_salary, strip_html_fast
 
 def _lever_salary(job_json: Dict, desc: str) -> str:
     sr = job_json.get('salaryRange')
@@ -15,6 +15,25 @@ def _lever_salary(job_json: Dict, desc: str) -> str:
             return f"£{int(hi):,}"
     return extract_gbp_salary(desc)
 
+def _lever_full_description(j: Dict) -> str:
+    parts = []
+    main = j.get('descriptionPlain') or strip_html_fast(j.get('description') or '')
+    if main and main.strip():
+        parts.append(main.strip())
+    for lst in (j.get('lists') or []):
+        if not isinstance(lst, dict):
+            continue
+        heading = (lst.get('text') or '').strip()
+        content = strip_html_fast(lst.get('content') or '')
+        if heading and content:
+            parts.append(f"{heading}\n{content}")
+        elif content:
+            parts.append(content)
+    extra = j.get('additionalPlain') or strip_html_fast(j.get('additional') or '')
+    if extra and extra.strip():
+        parts.append(extra.strip())
+    return "\n\n".join(parts).strip()
+
 async def fetch_lever(session: aiohttp.ClientSession, company: str) -> Tuple[str, List[Dict]]:
     try:
         async with session.get(f"https://api.lever.co/v0/postings/{company}", timeout=15, ssl=False) as resp:
@@ -22,7 +41,7 @@ async def fetch_lever(session: aiohttp.ClientSession, company: str) -> Tuple[str
                 data = await resp.json()
                 jobs = []
                 for j in data:
-                    desc = j.get('descriptionPlain') or j.get('description') or ''
+                    desc = _lever_full_description(j)
                     cats = j.get('categories') or {}
                     locs = []
                     primary_loc = (cats.get('location') or '').strip()

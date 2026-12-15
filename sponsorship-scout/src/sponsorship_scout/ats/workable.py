@@ -4,6 +4,7 @@ import aiohttp
 from typing import List, Tuple, Dict, Optional, Set
 from .salary_utils import extract_gbp_salary, clean_whitespace, strip_html_fast
 from ..core.db_cache import get_job_id_from_url
+from ..core.sponsorship_filter import excludes_visa_sponsorship, excludes_visa_sponsorship_in_form
 
 
 def _parse_retry_after(resp: aiohttp.ClientResponse, default_seconds: float) -> float:
@@ -25,7 +26,8 @@ async def fetch_workable(
     """
     Scrape UK-only live jobs from Workable's single-host public API (apply.workable.com).
     Uses strict sequential pacing, DB-cached detail skipping (reduces Workable requests ~85%),
-    Retry-After backoff, and a shared circuit-breaker when Workable's per-IP window fills.
+    application-form sponsorship screening for brand-new roles, Retry-After backoff, and a
+    shared circuit-breaker when Workable's per-IP window fills.
     """
     if state and state.get("aborted"):
         return company, []
@@ -117,13 +119,15 @@ async def fetch_workable(
         if not jobs:
             return company, []
 
-        # Fetch full job descriptions sequentially ONLY for brand-new jobs not yet in Supabase
+        # Fetch full JD + application form questions sequentially ONLY for brand-new jobs not yet in Supabase
         consecutive_detail_429 = 0
-        detail_budget = 25  # Preserve Workable's per-IP window across sponsors
+        detail_budget = 20  # Preserve Workable's per-IP window across sponsors
         fetched_details = 0
+        kept_jobs: List[Dict] = []
         for job in jobs:
             sc = job.pop("_sc", "")
             if not sc or fetched_details >= detail_budget or consecutive_detail_429 >= 2 or (state and state.get("aborted")):
+                kept_jobs.append(job)
                 continue
 
             fetched_details += 1
@@ -157,7 +161,46 @@ async def fetch_workable(
                 except Exception:
                     break
 
-        return company, jobs
+            # If JD already explicitly excludes sponsorship, drop immediately without a /form request
+            if excludes_visa_sponsorship(job.get("description") or "", title=job.get("title") or ""):
+                continue
+
+            # Check application form questions for hidden no-sponsorship disclaimers (e.g. "unable to offer visa sponsorship")
+            excluded_by_form = False
+            if consecutive_detail_429 < 2 and not (state and state.get("aborted")):
+                for attempt in range(2):
+                    await asyncio.sleep(random.uniform(0.4, 0.7))
+                    try:
+                        async with session.get(
+                            f"https://apply.workable.com/api/v1/jobs/{sc}/form",
+                            timeout=10,
+                            ssl=False,
+                        ) as rf:
+                            if rf.status == 429:
+                                consecutive_detail_429 += 1
+                                wait_s = _parse_retry_after(rf, 6.0 * (attempt + 1)) + random.uniform(0.5, 1.5)
+                                print(f"[Workable] Form 429 on {company}/{sc}; cooling down {wait_s:.1f}s.")
+                                await asyncio.sleep(wait_s)
+                                continue
+                            if rf.status == 200:
+                                consecutive_detail_429 = 0
+                                form_sections = await rf.json()
+                                form_fields = []
+                                if isinstance(form_sections, list):
+                                    for sec in form_sections:
+                                        if isinstance(sec, dict) and isinstance(sec.get("fields"), list):
+                                            form_fields.extend(sec["fields"])
+                                if excludes_visa_sponsorship_in_form(form_fields, title=job.get("title") or ""):
+                                    excluded_by_form = True
+                                    print(f"[Workable] Excluded {company} - {job.get('title')} (application form excludes visa sponsorship)")
+                            break
+                    except Exception:
+                        break
+
+            if not excluded_by_form:
+                kept_jobs.append(job)
+
+        return company, kept_jobs
     except Exception:
         pass
     return company, []
