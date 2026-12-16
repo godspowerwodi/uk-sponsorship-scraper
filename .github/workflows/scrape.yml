@@ -26,3 +26,14 @@ jobs:
         run: |
           cd sponsorship-scout
           uv run python -m sponsorship_scout.cli run
+      - name: Sync Cloudflare D1 Edge Mirror
+        if: success()
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.PROD_SUPABASE_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_D1_DATABASE_ID: ${{ secrets.CF_D1_DATABASE_ID }}
+        run: |
+          sponsorship-scout/.venv/bin/python scripts/sync_d1.py
