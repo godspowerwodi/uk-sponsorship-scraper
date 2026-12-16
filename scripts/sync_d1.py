@@ -207,9 +207,17 @@ def clean_desc_plain(raw_desc: Any) -> str:
     text = HTML_TAG_RE.sub(" ", text)
     lines = text.splitlines()
     idx = 0
-    while idx < len(lines) and META_HEADER_RE.match(lines[idx].strip()):
-        idx += 1
-    body = "\n".join(lines[idx:])
+    while idx < len(lines):
+        trimmed = lines[idx].strip()
+        if not trimmed:
+            idx += 1
+            continue
+        if len(trimmed) <= 120 and META_HEADER_RE.match(trimmed):
+            idx += 1
+            continue
+        break
+    rest = "\n".join(lines[idx:]).strip()
+    body = rest if len(rest) >= 80 else text.strip()
     body = re.sub(r"[ \t]+", " ", body)
     body = re.sub(r"\n{3,}", "\n\n", body).strip()
     return body[:6500]
