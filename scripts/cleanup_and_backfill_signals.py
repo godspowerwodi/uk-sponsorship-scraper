@@ -28,7 +28,7 @@ import os
 import random
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -51,7 +51,7 @@ WORKABLE_URL_RE = re.compile(r"apply\.workable\.com/([^/]+)/j/([A-Za-z0-9]+)", r
 GREENHOUSE_URL_RE = re.compile(r"(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io/([^/]+)/jobs/(\d+)", re.IGNORECASE)
 
 
-async def audit_ats_forms(rows: List[Dict]) -> List[Tuple[str, str, str]]:
+async def audit_ats_forms(rows: List[Dict], workable_only: bool = False) -> List[Tuple[str, str, str]]:
     """
     Checks cached Workable & Greenhouse rows against their live application-form endpoints.
     Returns list of (id, company, title) to delete.
@@ -64,39 +64,44 @@ async def audit_ats_forms(rows: List[Dict]) -> List[Tuple[str, str, str]]:
         if wm:
             workable_targets.append((r, wm.group(1), wm.group(2)))
             continue
-        gm = GREENHOUSE_URL_RE.search(url)
-        if gm:
-            greenhouse_targets.append((r, gm.group(1), gm.group(2)))
+        if not workable_only:
+            gm = GREENHOUSE_URL_RE.search(url)
+            if gm:
+                greenhouse_targets.append((r, gm.group(1), gm.group(2)))
 
     print(f"[Form Audit] Found {len(workable_targets)} Workable and {len(greenhouse_targets)} Greenhouse rows to check.")
     flagged: List[Tuple[str, str, str]] = []
     headers = {"User-Agent": "Mozilla/5.0 (compatible; SponsorshipScoutAudit/1.0)"}
 
     async with aiohttp.ClientSession(headers=headers) as session:
-        # 1. Polite sequential Workable form check with 429 guard
-        w_429 = 0
+        # 1. Polite sequential Workable form check with Retry-After backoff so all rows finish cleanly
+        w_checked = 0
         for row, slug, shortcode in workable_targets:
-            if w_429 >= 3:
-                print("[Form Audit] Workable rate limit hit; pausing Workable form checks cleanly.")
-                break
-            await asyncio.sleep(random.uniform(0.35, 0.70))
+            await asyncio.sleep(random.uniform(1.1, 1.7))
             form_url = f"https://apply.workable.com/api/v3/accounts/{slug}/jobs/{shortcode}/form"
-            try:
-                async with session.get(form_url, timeout=10, ssl=False) as resp:
-                    if resp.status == 429:
-                        w_429 += 1
-                        await asyncio.sleep(5)
-                        continue
-                    if resp.status != 200:
-                        continue
-                    w_429 = 0
-                    payload = await resp.json()
-                    fields = payload.get("form_fields") or payload.get("questions") or []
-                    if excludes_visa_sponsorship_in_form(fields, title=row.get("title") or ""):
-                        flagged.append((row["id"], row.get("company") or slug, row.get("title") or ""))
-                        print(f"  [FLAG Workable] {row.get('company')} — {row.get('title')}")
-            except Exception:
-                continue
+            for attempt in range(4):
+                try:
+                    async with session.get(form_url, timeout=12, ssl=False) as resp:
+                        if resp.status == 429:
+                            retry_hdr = resp.headers.get("Retry-After")
+                            wait_s = int(retry_hdr) if (retry_hdr and retry_hdr.isdigit()) else (20 * (attempt + 1))
+                            wait_s = min(max(wait_s, 15), 90)
+                            print(f"  [Workable 429] Waiting {wait_s}s before retry ({w_checked}/{len(workable_targets)} checked)...")
+                            await asyncio.sleep(wait_s)
+                            continue
+                        if resp.status != 200:
+                            break
+                        w_checked += 1
+                        payload = await resp.json()
+                        fields = payload.get("form_fields") or payload.get("questions") or []
+                        if excludes_visa_sponsorship_in_form(fields, title=row.get("title") or ""):
+                            flagged.append((row["id"], row.get("company") or slug, row.get("title") or ""))
+                            print(f"  [FLAG Workable] {row.get('company')} — {row.get('title')}")
+                        break
+                except Exception:
+                    break
+        if workable_targets:
+            print(f"[Form Audit] Completed {w_checked}/{len(workable_targets)} Workable form checks.")
 
         # 2. Polite concurrent Greenhouse form check (sem=8)
         gh_sem = asyncio.Semaphore(8)
@@ -140,6 +145,7 @@ def main():
     parser = argparse.ArgumentParser(description="Audit cached ATS forms & backfill sponsorship/closing_date signals.")
     parser.add_argument("--apply", action="store_true", help="Commit deletes and updates to Supabase (default: dry-run).")
     parser.add_argument("--skip-forms", action="store_true", help="Skip live Workable/Greenhouse application form checks.")
+    parser.add_argument("--workable-only", action="store_true", help="Audit Workable forms only (skip Greenhouse + JD backfill).")
     args = parser.parse_args()
 
     url = os.environ.get("SUPABASE_URL")
@@ -149,7 +155,7 @@ def main():
         sys.exit(1)
 
     supabase = create_client(url, key)
-    today_iso = datetime.utcnow().strftime("%Y-%m-%d")
+    today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     mode = "APPLY" if args.apply else "DRY-RUN"
     print(f"=== Sponsorship Scout Cleanup & Signal Backfill ({mode}) | UTC Date: {today_iso} ===")
 
@@ -158,54 +164,55 @@ def main():
     if not args.skip_forms:
         index_rows = fetch_all_rows(supabase, "id,title,company,url")
         print(f"[Step 1] Loaded {len(index_rows)} rows for Workable/Greenhouse form audit.")
-        flagged_forms = asyncio.run(audit_ats_forms(index_rows))
+        flagged_forms = asyncio.run(audit_ats_forms(index_rows, workable_only=args.workable_only))
         for jid, _, _ in flagged_forms:
             delete_ids.add(jid)
         print(f"[Step 1] Form audit flagged {len(flagged_forms)} non-sponsoring roles.")
 
     # Step 2: Paged description scan for sponsorship_confirmed, closing_date, expired roles & JD exclusions
-    print("[Step 2] Scanning descriptions in batches of 500 to backfill signals & catch expired roles...")
     confirmed_ids: List[str] = []
     closing_updates: List[Tuple[str, str]] = []
     expired_ids: List[str] = []
     jd_excluded_ids: List[str] = []
-
-    offset = 0
-    batch_size = 500
     total_scanned = 0
-    while True:
-        resp = (
-            supabase.table("jobs")
-            .select("id,title,company,description")
-            .range(offset, offset + batch_size - 1)
-            .execute()
-        )
-        batch = resp.data or []
-        if not batch:
-            break
-        for row in batch:
-            total_scanned += 1
-            jid = row["id"]
-            if jid in delete_ids:
-                continue
-            title = row.get("title") or ""
-            desc = row.get("description") or ""
-            if excludes_visa_sponsorship(desc, title=title):
-                jd_excluded_ids.append(jid)
-                delete_ids.add(jid)
-                continue
-            c_iso = extract_closing_date(desc)
-            if c_iso:
-                if c_iso < today_iso:
-                    expired_ids.append(jid)
+
+    if not args.workable_only:
+        print("[Step 2] Scanning descriptions in batches of 500 to backfill signals & catch expired roles...")
+        offset = 0
+        batch_size = 500
+        while True:
+            resp = (
+                supabase.table("jobs")
+                .select("id,title,company,description")
+                .range(offset, offset + batch_size - 1)
+                .execute()
+            )
+            batch = resp.data or []
+            if not batch:
+                break
+            for row in batch:
+                total_scanned += 1
+                jid = row["id"]
+                if jid in delete_ids:
+                    continue
+                title = row.get("title") or ""
+                desc = row.get("description") or ""
+                if excludes_visa_sponsorship(desc, title=title):
+                    jd_excluded_ids.append(jid)
                     delete_ids.add(jid)
                     continue
-                closing_updates.append((jid, c_iso))
-            if confirms_visa_sponsorship(desc, title=title):
-                confirmed_ids.append(jid)
-        if len(batch) < batch_size:
-            break
-        offset += batch_size
+                c_iso = extract_closing_date(desc)
+                if c_iso:
+                    if c_iso < today_iso:
+                        expired_ids.append(jid)
+                        delete_ids.add(jid)
+                        continue
+                    closing_updates.append((jid, c_iso))
+                if confirms_visa_sponsorship(desc, title=title):
+                    confirmed_ids.append(jid)
+            if len(batch) < batch_size:
+                break
+            offset += batch_size
 
     print(f"[Summary] Scanned {total_scanned} rows:")
     print(f"  - To DELETE (total unique):        {len(delete_ids)}")
