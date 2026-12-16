@@ -268,7 +268,8 @@ class D1Client:
             self.query(stmt)
 
 
-def fetch_all_supabase_jobs(supabase_url: str, supabase_key: str) -> List[Dict[str, Any]]:
+def fetch_all_supabase_metadata(supabase_url: str, supabase_key: str) -> List[Dict[str, Any]]:
+    """Fetch lightweight job metadata (NO description) so recurring 6-hour syncs use ~3MB instead of ~85MB egress."""
     base = supabase_url.rstrip("/")
     headers = {
         "apikey": supabase_key,
@@ -276,11 +277,11 @@ def fetch_all_supabase_jobs(supabase_url: str, supabase_key: str) -> List[Dict[s
         "Accept": "application/json",
         "Range-Unit": "items",
     }
-    cols_ext = "id,title,company,location,url,salary,visa_routes,created_at,last_seen_at,sponsorship_confirmed,closing_date,description"
-    cols_base = "id,title,company,location,url,salary,visa_routes,created_at,last_seen_at,description"
+    cols_ext = "id,title,company,location,url,salary,visa_routes,created_at,last_seen_at,sponsorship_confirmed,closing_date"
+    cols_base = "id,title,company,location,url,salary,visa_routes,created_at,last_seen_at"
     use_ext = True
     all_rows: List[Dict[str, Any]] = []
-    page_size = 500
+    page_size = 1000
     offset = 0
     session = requests.Session()
 
@@ -293,7 +294,7 @@ def fetch_all_supabase_jobs(supabase_url: str, supabase_key: str) -> List[Dict[s
             use_ext = False
             continue
         if resp.status_code not in (200, 206):
-            raise RuntimeError(f"Supabase fetch failed at offset {offset}: HTTP {resp.status_code} {resp.text[:250]}")
+            raise RuntimeError(f"Supabase metadata fetch failed at offset {offset}: HTTP {resp.status_code} {resp.text[:250]}")
         batch = resp.json()
         if not isinstance(batch, list) or not batch:
             break
@@ -303,6 +304,38 @@ def fetch_all_supabase_jobs(supabase_url: str, supabase_key: str) -> List[Dict[s
         offset += page_size
 
     return all_rows
+
+
+def fetch_supabase_descriptions_by_ids(supabase_url: str, supabase_key: str, job_ids: List[str]) -> Dict[str, str]:
+    """Fetch raw descriptions ONLY for new or changed job IDs (chunked <= 60 SHA-256 IDs per URL)."""
+    out: Dict[str, str] = {}
+    if not job_ids:
+        return out
+    base = supabase_url.rstrip("/")
+    session = requests.Session()
+    session.headers.update(
+        {
+            "apikey": supabase_key,
+            "Authorization": f"Bearer {supabase_key}",
+            "Accept": "application/json",
+        }
+    )
+    chunk_size = 60
+    for i in range(0, len(job_ids), chunk_size):
+        chunk = job_ids[i : i + chunk_size]
+        in_expr = "(" + ",".join(f'"{str(jid).replace(chr(34), "")}"' for jid in chunk) + ")"
+        resp = session.get(
+            f"{base}/rest/v1/jobs",
+            params={"select": "id,description", "id": f"in.{in_expr}"},
+            timeout=60,
+        )
+        if resp.ok:
+            rows = resp.json()
+            if isinstance(rows, list):
+                for row in rows:
+                    if row and row.get("id"):
+                        out[str(row["id"])] = str(row.get("description") or "")
+    return out
 
 
 def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[str, Dict[str, Any]]:
@@ -372,9 +405,9 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
         is_uk_broad = 1 if (is_nhs or UK_BROAD_RE.search(l_low)) else 0
         sponsorship_confirmed = 1 if row.get("sponsorship_confirmed") else 0
         closing_date = str(row.get("closing_date") or "").strip()[:10]
-        desc_plain = clean_desc_plain(row.get("description"))
+        desc_plain = clean_desc_plain(row.get("description")) if "description" in row else ""
 
-        # Deliberately exclude last_seen_at from sync_hash so unchanged daily jobs consume 0 D1 writes!
+        # Metadata-based sync_hash (excludes last_seen_at & description so unchanged rows use 0 Supabase desc egress & 0 D1 writes!)
         hash_input = "|".join(
             [
                 title,
@@ -390,7 +423,6 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
                 str(is_hybrid),
                 str(sponsorship_confirmed),
                 closing_date,
-                desc_plain,
             ]
         )
         sync_hash = hashlib.sha1(hash_input.encode("utf-8", errors="ignore")).hexdigest()[:16]
@@ -473,17 +505,17 @@ def main() -> int:
     today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     t0 = time.time()
 
-    print("1/4 Fetching jobs from Supabase...")
-    raw_rows = fetch_all_supabase_jobs(supa_url, supa_key)
+    print("1/5 Fetching lightweight job metadata from Supabase (no descriptions yet)...")
+    raw_rows = fetch_all_supabase_metadata(supa_url, supa_key)
     records = prepare_uk_records(raw_rows, today_utc)
     print(f"    Loaded {len(raw_rows)} raw rows -> {len(records)} live UK deduplicated jobs ({time.time() - t0:.1f}s)")
 
     d1 = D1Client(cf_account, cf_token, cf_db_id)
     if not args.dry_run:
-        print("2/4 Ensuring D1 schema & FTS5 triggers...")
+        print("2/5 Ensuring D1 schema & FTS5 triggers...")
         d1.ensure_schema()
 
-    print("3/4 Reading existing D1 sync_hash map...")
+    print("3/5 Reading existing D1 sync_hash map...")
     existing_map: Dict[str, str] = {}
     try:
         rows = d1.query("SELECT id, sync_hash FROM jobs")
@@ -505,7 +537,7 @@ def main() -> int:
     unchanged = len(records) - len(to_upsert)
 
     print(
-        f"4/4 Delta plan: {len(to_upsert)} upserts, {len(to_delete)} deletes, {unchanged} unchanged (0 writes)"
+        f"4/5 Delta plan: {len(to_upsert)} upserts, {len(to_delete)} deletes, {unchanged} unchanged (0 desc egress, 0 D1 writes)"
     )
 
     if args.dry_run:
@@ -521,15 +553,23 @@ def main() -> int:
         print(f"    Capping upserts to --max-upserts={args.max_upserts}")
         to_upsert = to_upsert[: args.max_upserts]
 
-    bs = max(1, min(50, args.batch_size))
-    done = 0
-    for i in range(0, len(to_upsert), bs):
-        chunk = to_upsert[i : i + bs]
-        sql = build_upsert_batch_sql(chunk)
-        d1.query(sql)
-        done += len(chunk)
-        if done % 500 == 0 or done == len(to_upsert):
-            print(f"    Synced {done}/{len(to_upsert)} jobs to D1 ({time.time() - t0:.1f}s)")
+    if to_upsert:
+        print(f"5/5 Fetching descriptions ONLY for {len(to_upsert)} new/changed jobs and syncing to D1...")
+        desc_map = fetch_supabase_descriptions_by_ids(supa_url, supa_key, [r["id"] for r in to_upsert])
+        for rec in to_upsert:
+            rec["desc_plain"] = clean_desc_plain(desc_map.get(rec["id"], ""))
+
+        bs = max(1, min(50, args.batch_size))
+        done = 0
+        for i in range(0, len(to_upsert), bs):
+            chunk = to_upsert[i : i + bs]
+            sql = build_upsert_batch_sql(chunk)
+            d1.query(sql)
+            done += len(chunk)
+            if done % 500 == 0 or done == len(to_upsert):
+                print(f"    Synced {done}/{len(to_upsert)} jobs to D1 ({time.time() - t0:.1f}s)")
+    else:
+        print("5/5 Everything already up to date in D1 (0 descriptions fetched, 0 writes).")
 
     count_rows = d1.query("SELECT COUNT(*) AS cnt FROM jobs")
     final_cnt = count_rows[0]["cnt"] if count_rows else "?"
