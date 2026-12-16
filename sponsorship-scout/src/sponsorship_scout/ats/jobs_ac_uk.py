@@ -198,6 +198,9 @@ async def fetch_jobs_ac_uk(session: aiohttp.ClientSession, search_terms: List[st
                                 job['description'] = BeautifulSoup(raw_desc, 'html.parser').get_text(separator=' ', strip=True)
                             if not job.get('salary'):
                                 job['salary'] = extract_gbp_salary(job['description'])
+                            from ..core.sponsorship_filter import parse_date_to_iso, extract_closing_date
+                            valid_through = parse_date_to_iso(ld.get('validThrough') or '')
+                            job['closing_date'] = valid_through or extract_closing_date(job.get('description') or '')
                             uk_verified_jobs.append(job)
                             return
                     except Exception:
@@ -207,6 +210,8 @@ async def fetch_jobs_ac_uk(session: aiohttp.ClientSession, search_terms: List[st
                 job['description'] = body_text[:6000]
                 if not job.get('salary'):
                     job['salary'] = extract_gbp_salary(job['description'])
+                from ..core.sponsorship_filter import extract_closing_date
+                job['closing_date'] = extract_closing_date(job['description'])
                 uk_verified_jobs.append(job)
             except Exception:
                 pass

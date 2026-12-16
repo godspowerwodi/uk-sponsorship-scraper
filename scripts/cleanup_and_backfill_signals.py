@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""
+One-off polite cleanup & signal backfill utility for Sponsorship Scout UK (Supabase).
+
+What it does:
+  1. Audits cached Workable (apply.workable.com) and Greenhouse (greenhouse.io) jobs in Supabase
+     by checking their application forms via excludes_visa_sponsorship_in_form() — catching roles
+     that hide "no sponsorship" inside their application form (e.g. fifty-five).
+  2. Scans existing Supabase job descriptions in paged batches to backfill:
+     - sponsorship_confirmed (explicitly confirmed visa sponsorship in JD)
+     - closing_date (ISO YYYY-MM-DD extracted from JD)
+     and removes any rows whose closing_date has strictly passed (UTC) or whose JD explicitly
+     excludes sponsorship.
+
+Safety:
+  - Runs in --dry-run mode by default (prints summary without modifying Supabase).
+  - Pass --apply to execute deletes and updates.
+  - Pass --skip-forms to only backfill signals & purge expired closing dates without hitting ATS APIs.
+
+Usage:
+  SUPABASE_URL=... SUPABASE_KEY=... python scripts/cleanup_and_backfill_signals.py
+  SUPABASE_URL=... SUPABASE_KEY=... python scripts/cleanup_and_backfill_signals.py --apply
+"""
+
+import argparse
+import asyncio
+import os
+import random
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import aiohttp
+from supabase import create_client
+
+# Allow running directly from repo root without installing the package
+REPO_SRC = Path(__file__).resolve().parent.parent / "sponsorship-scout" / "src"
+if str(REPO_SRC) not in sys.path:
+    sys.path.insert(0, str(REPO_SRC))
+
+from sponsorship_scout.core.sponsorship_filter import (  # noqa: E402
+    confirms_visa_sponsorship,
+    excludes_visa_sponsorship,
+    excludes_visa_sponsorship_in_form,
+    extract_closing_date,
+)
+
+WORKABLE_URL_RE = re.compile(r"apply\.workable\.com/([^/]+)/j/([A-Za-z0-9]+)", re.IGNORECASE)
+GREENHOUSE_URL_RE = re.compile(r"(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io/([^/]+)/jobs/(\d+)", re.IGNORECASE)
+
+
+async def audit_ats_forms(rows: List[Dict]) -> List[Tuple[str, str, str]]:
+    """
+    Checks cached Workable & Greenhouse rows against their live application-form endpoints.
+    Returns list of (id, company, title) to delete.
+    """
+    workable_targets = []
+    greenhouse_targets = []
+    for r in rows:
+        url = (r.get("url") or "").strip()
+        wm = WORKABLE_URL_RE.search(url)
+        if wm:
+            workable_targets.append((r, wm.group(1), wm.group(2)))
+            continue
+        gm = GREENHOUSE_URL_RE.search(url)
+        if gm:
+            greenhouse_targets.append((r, gm.group(1), gm.group(2)))
+
+    print(f"[Form Audit] Found {len(workable_targets)} Workable and {len(greenhouse_targets)} Greenhouse rows to check.")
+    flagged: List[Tuple[str, str, str]] = []
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; SponsorshipScoutAudit/1.0)"}
+
+    async with aiohttp.ClientSession(headers=headers) as session:
+        # 1. Polite sequential Workable form check with 429 guard
+        w_429 = 0
+        for row, slug, shortcode in workable_targets:
+            if w_429 >= 3:
+                print("[Form Audit] Workable rate limit hit; pausing Workable form checks cleanly.")
+                break
+            await asyncio.sleep(random.uniform(0.35, 0.70))
+            form_url = f"https://apply.workable.com/api/v3/accounts/{slug}/jobs/{shortcode}/form"
+            try:
+                async with session.get(form_url, timeout=10, ssl=False) as resp:
+                    if resp.status == 429:
+                        w_429 += 1
+                        await asyncio.sleep(5)
+                        continue
+                    if resp.status != 200:
+                        continue
+                    w_429 = 0
+                    payload = await resp.json()
+                    fields = payload.get("form_fields") or payload.get("questions") or []
+                    if excludes_visa_sponsorship_in_form(fields, title=row.get("title") or ""):
+                        flagged.append((row["id"], row.get("company") or slug, row.get("title") or ""))
+                        print(f"  [FLAG Workable] {row.get('company')} — {row.get('title')}")
+            except Exception:
+                continue
+
+        # 2. Polite concurrent Greenhouse form check (sem=8)
+        gh_sem = asyncio.Semaphore(8)
+
+        async def check_gh(row: Dict, board: str, jid: str):
+            async with gh_sem:
+                await asyncio.sleep(random.uniform(0.08, 0.20))
+                q_url = f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs/{jid}?questions=true"
+                try:
+                    async with session.get(q_url, timeout=10, ssl=False) as resp:
+                        if resp.status != 200:
+                            return
+                        detail = await resp.json()
+                        q_fields = detail.get("questions") or []
+                        if excludes_visa_sponsorship_in_form(q_fields, title=row.get("title") or ""):
+                            flagged.append((row["id"], row.get("company") or board, row.get("title") or ""))
+                            print(f"  [FLAG Greenhouse] {row.get('company')} — {row.get('title')}")
+                except Exception:
+                    return
+
+        if greenhouse_targets:
+            await asyncio.gather(*(check_gh(r, b, jid) for r, b, jid in greenhouse_targets))
+
+    return flagged
+
+
+def fetch_all_rows(supabase, select_cols: str, page_size: int = 1000) -> List[Dict]:
+    all_rows: List[Dict] = []
+    offset = 0
+    while True:
+        resp = supabase.table("jobs").select(select_cols).range(offset, offset + page_size - 1).execute()
+        batch = resp.data or []
+        all_rows.extend(batch)
+        if len(batch) < page_size:
+            break
+        offset += page_size
+    return all_rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Audit cached ATS forms & backfill sponsorship/closing_date signals.")
+    parser.add_argument("--apply", action="store_true", help="Commit deletes and updates to Supabase (default: dry-run).")
+    parser.add_argument("--skip-forms", action="store_true", help="Skip live Workable/Greenhouse application form checks.")
+    args = parser.parse_args()
+
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_KEY")
+    if not url or not key:
+        print("Error: SUPABASE_URL and SUPABASE_KEY environment variables are required.", file=sys.stderr)
+        sys.exit(1)
+
+    supabase = create_client(url, key)
+    today_iso = datetime.utcnow().strftime("%Y-%m-%d")
+    mode = "APPLY" if args.apply else "DRY-RUN"
+    print(f"=== Sponsorship Scout Cleanup & Signal Backfill ({mode}) | UTC Date: {today_iso} ===")
+
+    # Step 1: Lightweight index for form audit
+    delete_ids = set()
+    if not args.skip_forms:
+        index_rows = fetch_all_rows(supabase, "id,title,company,url")
+        print(f"[Step 1] Loaded {len(index_rows)} rows for Workable/Greenhouse form audit.")
+        flagged_forms = asyncio.run(audit_ats_forms(index_rows))
+        for jid, _, _ in flagged_forms:
+            delete_ids.add(jid)
+        print(f"[Step 1] Form audit flagged {len(flagged_forms)} non-sponsoring roles.")
+
+    # Step 2: Paged description scan for sponsorship_confirmed, closing_date, expired roles & JD exclusions
+    print("[Step 2] Scanning descriptions in batches of 500 to backfill signals & catch expired roles...")
+    confirmed_ids: List[str] = []
+    closing_updates: List[Tuple[str, str]] = []
+    expired_ids: List[str] = []
+    jd_excluded_ids: List[str] = []
+
+    offset = 0
+    batch_size = 500
+    total_scanned = 0
+    while True:
+        resp = (
+            supabase.table("jobs")
+            .select("id,title,company,description")
+            .range(offset, offset + batch_size - 1)
+            .execute()
+        )
+        batch = resp.data or []
+        if not batch:
+            break
+        for row in batch:
+            total_scanned += 1
+            jid = row["id"]
+            if jid in delete_ids:
+                continue
+            title = row.get("title") or ""
+            desc = row.get("description") or ""
+            if excludes_visa_sponsorship(desc, title=title):
+                jd_excluded_ids.append(jid)
+                delete_ids.add(jid)
+                continue
+            c_iso = extract_closing_date(desc)
+            if c_iso:
+                if c_iso < today_iso:
+                    expired_ids.append(jid)
+                    delete_ids.add(jid)
+                    continue
+                closing_updates.append((jid, c_iso))
+            if confirms_visa_sponsorship(desc, title=title):
+                confirmed_ids.append(jid)
+        if len(batch) < batch_size:
+            break
+        offset += batch_size
+
+    print(f"[Summary] Scanned {total_scanned} rows:")
+    print(f"  - To DELETE (total unique):        {len(delete_ids)}")
+    print(f"      * Expired closing dates:       {len(expired_ids)}")
+    print(f"      * Explicit no-sponsorship JD:  {len(jd_excluded_ids)}")
+    print(f"  - To MARK sponsorship_confirmed:   {len(confirmed_ids)}")
+    print(f"  - To SET future closing_date:      {len(closing_updates)}")
+
+    if not args.apply:
+        print("\nDry-run complete. Re-run with --apply to write changes to Supabase.")
+        return
+
+    # Execute deletes in chunks of 200
+    del_list = list(delete_ids)
+    for i in range(0, len(del_list), 200):
+        chunk = del_list[i : i + 200]
+        supabase.table("jobs").delete().in_("id", chunk).execute()
+    print(f"[Applied] Deleted {len(del_list)} rows.")
+
+    # Execute sponsorship_confirmed bulk updates in chunks of 200
+    for i in range(0, len(confirmed_ids), 200):
+        chunk = confirmed_ids[i : i + 200]
+        supabase.table("jobs").update({"sponsorship_confirmed": True}).in_("id", chunk).execute()
+    print(f"[Applied] Marked {len(confirmed_ids)} rows as sponsorship_confirmed = true.")
+
+    # Group closing_date updates by date so each distinct date is a single bulk UPDATE!
+    by_date: Dict[str, List[str]] = {}
+    for jid, iso in closing_updates:
+        by_date.setdefault(iso, []).append(jid)
+    for iso, jids in by_date.items():
+        for i in range(0, len(jids), 200):
+            supabase.table("jobs").update({"closing_date": iso}).in_("id", jids[i : i + 200]).execute()
+    print(f"[Applied] Backfilled closing_date across {len(closing_updates)} rows ({len(by_date)} distinct dates).")
+
+
+if __name__ == "__main__":
+    main()

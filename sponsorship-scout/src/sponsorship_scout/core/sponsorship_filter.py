@@ -228,3 +228,154 @@ def excludes_visa_sponsorship_in_form(fields, title: str = "") -> bool:
 
     return False
 
+
+# --- Positive Sponsorship Confirmation & Closing Date Extractors ---
+# Mirrors sponsorshipscout-web/functions/_shared/job-signals.js so scraper & Worker stay 100% aligned.
+
+_POSITIVE_SPONSORSHIP_PATTERNS = [
+    re.compile(
+        r'\b(?:we\s+(?:can|are\s+(?:able|happy|pleased|glad|delighted|proud|open)\s+to|do|will)\s+'
+        r'(?:offer|provide|support|consider)\s+(?:uk\s+|skilled\s+worker\s+|tier\s*2\s+|work\s+)?'
+        r'(?:visa\s+)?sponsorship)\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\b(?:visa\s+sponsorship\s+(?:is\s+|will\s+be\s+|can\s+be\s+)?'
+        r'(?:available|offered|provided|supported|considered))\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\b(?:sponsorship\s+(?:is\s+|will\s+be\s+|can\s+be\s+)?'
+        r'(?:available|offered|provided|supported)\s+for\s+'
+        r'(?:this\s+(?:role|post|position|vacancy)|eligible|successful|international|overseas))\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\b(?:certificate\s+of\s+sponsorship\s*\(?cos\)?\s+(?:can\s+be\s+|will\s+be\s+|is\s+)?'
+        r'(?:issued|provided|offered|available|arranged|assigned))\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\b(?:eligible\s+for\s+(?:a\s+)?(?:skilled\s+worker|health\s+and\s+care\s+worker|tier\s*2|uk\s+visa|visa)\s+'
+        r'(?:visa\s+)?sponsorship)\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\b(?:offer(?:s|ing)?\s+(?:uk\s+|skilled\s+worker\s+|tier\s*2\s+|work\s+)?visa\s+sponsorship)\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\b(?:relocation\s+and\s+visa\s+sponsorship|visa\s+sponsorship\s+and\s+relocation)\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\b(?:sponsor(?:s|ing)?\s+(?:skilled\s+worker|health\s+and\s+care|tier\s*2)\s+visas?)\b',
+        re.IGNORECASE,
+    ),
+]
+
+
+def confirms_visa_sponsorship(description: str, title: str = "") -> bool:
+    """
+    Returns True if the job description explicitly confirms UK visa sponsorship is available,
+    guarded against any negative sponsorship disclaimer.
+    """
+    text = f"{title or ''}\n{_FORM_HTML_TAG_RE.sub(' ', description or '')}".strip()
+    if not text:
+        return False
+    low = text.lower()
+    if "sponsor" not in low and "visa" not in low:
+        return False
+    if excludes_visa_sponsorship(description or "", title=title or ""):
+        return False
+    normalized = " ".join(text.split())
+    return any(pat.search(normalized) for pat in _POSITIVE_SPONSORSHIP_PATTERNS)
+
+
+_MONTH_MAP = {
+    "jan": 1, "january": 1,
+    "feb": 2, "february": 2,
+    "mar": 3, "march": 3,
+    "apr": 4, "april": 4,
+    "may": 5,
+    "jun": 6, "june": 6,
+    "jul": 7, "july": 7,
+    "aug": 8, "august": 8,
+    "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10,
+    "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+
+_CLOSING_LABEL_RE = re.compile(
+    r'(?:closing\s+date|closes\s+on|closes|application\s+deadline|apply\s+by|'
+    r'deadline\s+for\s+applications|applications?\s+close(?:\s+on)?)\s*[:\-–]?\s*'
+    r'(?:(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*,?\s+)?'
+    r'(\d{1,2}(?:st|nd|rd|th)?\s+[a-z]{3,9}\s+\d{4}|'
+    r'\d{4}-\d{2}-\d{2}|'
+    r'\d{1,2}/\d{1,2}/\d{4}|'
+    r'[a-z]{3,9}\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})',
+    re.IGNORECASE,
+)
+
+
+def _to_valid_iso_date(year: int, month: int, day: int) -> str:
+    from datetime import date
+    if not (2024 <= year <= 2035):
+        return ""
+    try:
+        return date(year, month, day).isoformat()
+    except ValueError:
+        return ""
+
+
+def parse_date_to_iso(raw_date: str) -> str:
+    """
+    Normalizes an ISO, UK (DD/MM/YYYY or '28 December 2026'), or US ('December 28, 2026')
+    date string into 'YYYY-MM-DD', or returns '' if unparseable/out-of-range.
+    """
+    s = str(raw_date or "").strip()
+    if not s:
+        return ""
+    # Strip optional leading weekday name
+    s = re.sub(r'^(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*,?\s+', '', s, flags=re.IGNORECASE).strip()
+
+    # 1. ISO YYYY-MM-DD (also handles full ISO timestamps like 2026-12-31T23:59:59Z)
+    m = re.match(r'^(\d{4})-(\d{2})-(\d{2})', s)
+    if m:
+        return _to_valid_iso_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+    # 2. UK DD/MM/YYYY
+    m = re.match(r'^(\d{1,2})/(\d{1,2})/(\d{4})$', s)
+    if m:
+        return _to_valid_iso_date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+
+    # 3. UK "28 December 2026" or "10th Jan 2027"
+    m = re.match(r'^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\s+(\d{4})$', s, re.IGNORECASE)
+    if m and m.group(2).lower() in _MONTH_MAP:
+        return _to_valid_iso_date(int(m.group(3)), _MONTH_MAP[m.group(2).lower()], int(m.group(1)))
+
+    # 4. US "December 28, 2026"
+    m = re.match(r'^([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$', s, re.IGNORECASE)
+    if m and m.group(1).lower() in _MONTH_MAP:
+        return _to_valid_iso_date(int(m.group(3)), _MONTH_MAP[m.group(1).lower()], int(m.group(2)))
+
+    return ""
+
+
+def extract_closing_date(text: str) -> str:
+    """
+    Extracts an explicit application closing date from HTML or plain text into 'YYYY-MM-DD'.
+    Returns '' if no clear deadline is present.
+    """
+    if not text:
+        return ""
+    plain = " ".join(_FORM_HTML_TAG_RE.sub(" ", str(text)).split())
+    if len(plain) < 12:
+        return ""
+    m = _CLOSING_LABEL_RE.search(plain)
+    if not m:
+        return ""
+    return parse_date_to_iso(m.group(1))
+
+

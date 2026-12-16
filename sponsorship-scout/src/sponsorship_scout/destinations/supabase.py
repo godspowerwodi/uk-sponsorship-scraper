@@ -33,6 +33,7 @@ def send_to_supabase(jobs: List[Dict]):
     records_by_id = {}
     touch_ids_set = set()
     now_iso = datetime.utcnow().isoformat()
+    today_iso = datetime.utcnow().strftime("%Y-%m-%d")
     for job in jobs:
         url = (job.get('url') or '').strip()
         job_id = get_job_id(url) if url else None
@@ -41,6 +42,7 @@ def send_to_supabase(jobs: List[Dict]):
         if job.get('_already_in_db'):
             touch_ids_set.add(job_id)
             continue
+        closing_val = _clean_text(job.get('closing_date'), 20)
         records_by_id[job_id] = {
             "id": job_id,
             "title": _clean_text(job.get('title'), 500),
@@ -50,22 +52,52 @@ def send_to_supabase(jobs: List[Dict]):
             "description": _clean_text(job.get('description'), 30000),
             "salary": _clean_text(job.get('salary'), 200),
             "visa_routes": _clean_text(job.get('visa_routes') or "Unknown", 300),
+            "sponsorship_confirmed": bool(job.get('sponsorship_confirmed', False)),
+            "closing_date": closing_val or None,
             "last_seen_at": now_iso
         }
     # If a job appeared both as full record and cached touch, full record wins
     touch_ids = [jid for jid in touch_ids_set if jid not in records_by_id]
     records = list(records_by_id.values())
+
+    def _strip_signal_cols(rows: List[Dict]) -> List[Dict]:
+        return [
+            {k: v for k, v in r.items() if k not in ("sponsorship_confirmed", "closing_date")}
+            for r in rows
+        ]
+
+    def _is_missing_signal_col_err(err: Exception) -> bool:
+        msg = str(err).lower()
+        return (
+            "sponsorship_confirmed" in msg
+            or "closing_date" in msg
+            or "pgrst204" in msg
+            or "could not find the" in msg
+        )
         
     if records or touch_ids:
         try:
             batch_size = 200
             upserted_total = 0
+            signal_cols_supported = True
             for i in range(0, len(records), batch_size):
-                batch = records[i:i + batch_size]
+                raw_batch = records[i:i + batch_size]
+                batch = raw_batch if signal_cols_supported else _strip_signal_cols(raw_batch)
                 try:
                     supabase.table("jobs").upsert(batch).execute()
                     upserted_total += len(batch)
                 except Exception as batch_err:
+                    if signal_cols_supported and _is_missing_signal_col_err(batch_err):
+                        signal_cols_supported = False
+                        print("[Supabase] Signal columns (sponsorship_confirmed / closing_date) not migrated yet — falling back to base schema for upsert.")
+                        fallback_batch = _strip_signal_cols(raw_batch)
+                        try:
+                            supabase.table("jobs").upsert(fallback_batch).execute()
+                            upserted_total += len(fallback_batch)
+                            continue
+                        except Exception as fb_err:
+                            batch_err = fb_err
+                            batch = fallback_batch
                     print(f"[Supabase] Batch {i//batch_size + 1} failed ({batch_err}); retrying in sub-batches of 25...")
                     for sub_i in range(0, len(batch), 25):
                         sub = batch[sub_i:sub_i + 25]
@@ -160,6 +192,24 @@ def send_to_supabase(jobs: List[Dict]):
                         break
             except Exception as e:
                 print(f"[Supabase] Error purging legacy duplicate NHS jobs: {e}")
+
+            # 5. Purge jobs whose explicit application closing_date has strictly passed (UTC)
+            if signal_cols_supported:
+                try:
+                    expired_total = 0
+                    while True:
+                        resp = supabase.table("jobs").select("id").lt("closing_date", today_iso).limit(1000).execute()
+                        if not resp.data:
+                            break
+                        chunk_ids = [r["id"] for r in resp.data]
+                        expired_total += len(chunk_ids)
+                        batch_delete_ids(chunk_ids, f"expired closing-date jobs (< {today_iso})")
+                        if len(chunk_ids) < 1000:
+                            break
+                    if not expired_total:
+                        print(f"[Supabase] Cleaned up expired closing-date jobs (0 rows with closing_date < {today_iso}).")
+                except Exception as e:
+                    print(f"[Supabase] Skipping closing_date purge (column may not be migrated yet): {e}")
 
             # Note: Non-UK locations and explicit "no visa sponsorship" JDs are filtered strictly
             # in engine.py prior to insert (legacy rows were purged). Avoiding full-table description
