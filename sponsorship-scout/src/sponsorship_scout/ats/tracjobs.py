@@ -3,6 +3,7 @@ import aiohttp
 from typing import List, Tuple, Dict
 import urllib.parse
 from bs4 import BeautifulSoup
+from ..core.sponsorship_filter import parse_date_to_iso, extract_closing_date
 
 def _parse_tracjobs_html(text: str) -> List[Dict]:
     jobs = []
@@ -13,6 +14,7 @@ def _parse_tracjobs_html(text: str) -> List[Dict]:
         title_elem = block.find('a', attrs={'data-test': 'search-result-job-title'})
         loc_block = block.find('div', attrs={'data-test': 'search-result-location'})
         salary_elem = block.find('li', attrs={'data-test': 'search-result-salary'})
+        closing_elem = block.find('li', attrs={'data-test': 'search-result-closingDate'})
         
         if title_elem and loc_block:
             title = title_elem.get_text(strip=True)
@@ -32,12 +34,21 @@ def _parse_tracjobs_html(text: str) -> List[Dict]:
                 strong = salary_elem.find('strong')
                 if strong:
                     salary = " ".join(strong.get_text(" ", strip=True).split())
+
+            closing_date = ''
+            if closing_elem:
+                c_strong = closing_elem.find('strong')
+                if c_strong:
+                    closing_date = parse_date_to_iso(c_strong.get_text(" ", strip=True))
+                if not closing_date:
+                    closing_date = extract_closing_date(closing_elem.get_text(" ", strip=True))
             
             jobs.append({
                 'title': title,
                 'company': company or "NHS",
                 'location': location or 'UK',
                 'salary': salary,
+                'closing_date': closing_date,
                 'url': f"https://www.jobs.nhs.uk{link}" if link.startswith('/') else link
             })
             

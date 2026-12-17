@@ -9,7 +9,13 @@ from typing import List, Dict, Set
 from .config import Config, Profile, DestinationType, DiscordDestination, GistDestination, SqliteDestination, SupabaseDestination
 from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored, PRIORITY_TENANTS, WORKABLE_PRIORITY_TENANTS
 from .location_filter import is_uk_location
-from .sponsorship_filter import excludes_visa_sponsorship, excludes_visa_sponsorship_in_form
+from .sponsorship_filter import (
+    excludes_visa_sponsorship,
+    excludes_visa_sponsorship_in_form,
+    confirms_visa_sponsorship,
+    extract_closing_date,
+    parse_date_to_iso,
+)
 from .db_cache import get_existing_job_ids_with_desc, get_job_id_from_url
 from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS, fetch_workable
 from ..destinations import send_to_discord, send_to_gist, send_to_sqlite, send_to_supabase
@@ -279,6 +285,8 @@ async def run_engine(config: Config, search_terms: List[str] = None):
 
         new_jobs = []
         excluded_no_spons = 0
+        excluded_expired = 0
+        today_iso = datetime.utcnow().strftime('%Y-%m-%d')
         sponsor_cache = {}
         for job in all_jobs:
             title = str(job.get('title') or '').lower()
@@ -315,6 +323,12 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                         matches_loc = any(fuzz.partial_ratio(l.lower(), loc) > 75 or fuzz.token_set_ratio(l.lower(), loc) > 75 for l in profile.target_locations)
             
             if matches_title and matches_loc:
+                closing_iso = parse_date_to_iso(job.get('closing_date') or '') or extract_closing_date(job.get('description') or '')
+                if closing_iso and closing_iso < today_iso:
+                    excluded_expired += 1
+                    continue
+                job['closing_date'] = closing_iso or None
+
                 if job.get('_already_in_db'):
                     if url not in history:
                         new_jobs.append(job)
@@ -328,6 +342,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                 is_spons, routes = sponsor_cache[company_lower]
                 if is_spons:
                     job['visa_routes'] = ', '.join(routes)
+                    job['sponsorship_confirmed'] = confirms_visa_sponsorship(job.get('description') or '', title=job.get('title') or '')
                     if url not in history:
                         print(f"[{profile.name}] Found: {company} - {job['title']}")
                         new_jobs.append(job)
@@ -335,6 +350,8 @@ async def run_engine(config: Config, search_terms: List[str] = None):
 
         if excluded_no_spons:
             print(f"[{profile.name}] Filtered out {excluded_no_spons} roles explicitly excluding visa sponsorship in their JD.")
+        if excluded_expired:
+            print(f"[{profile.name}] Filtered out {excluded_expired} roles whose application closing date has already passed.")
                         
         if new_jobs:
             process_destinations(new_jobs, profile)
