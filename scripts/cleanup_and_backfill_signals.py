@@ -50,6 +50,7 @@ from sponsorship_scout.core.sponsorship_filter import (  # noqa: E402
 
 WORKABLE_URL_RE = re.compile(r"apply\.workable\.com/([^/]+)/j/([A-Za-z0-9]+)", re.IGNORECASE)
 GREENHOUSE_URL_RE = re.compile(r"(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io/([^/]+)/jobs/(\d+)", re.IGNORECASE)
+SMARTRECRUITERS_URL_RE = re.compile(r"jobs\.smartrecruiters\.com/([^/]+)/(\d+)", re.IGNORECASE)
 
 
 async def audit_ats_forms(
@@ -58,12 +59,14 @@ async def audit_ats_forms(
     company_filter: str = "",
 ) -> List[Tuple[str, str, str]]:
     """
-    Checks cached Workable & Greenhouse rows against their live application-form endpoints.
+    Checks cached Workable, Greenhouse & SmartRecruiters rows against their live ATS APIs.
+    Flags non-sponsoring application forms as well as closed/expired postings (404/410 or active=false).
     Returns list of (id, company, title) to delete.
     """
     comp_q = company_filter.strip().lower()
     workable_targets = []
     greenhouse_targets = []
+    smartrecruiters_targets = []
     for r in rows:
         if comp_q and comp_q not in (r.get("company") or "").lower() and comp_q not in (r.get("url") or "").lower():
             continue
@@ -76,8 +79,16 @@ async def audit_ats_forms(
             gm = GREENHOUSE_URL_RE.search(url)
             if gm:
                 greenhouse_targets.append((r, gm.group(1), gm.group(2)))
+                continue
+            sm = SMARTRECRUITERS_URL_RE.search(url)
+            if sm:
+                smartrecruiters_targets.append((r, sm.group(1), sm.group(2)))
 
-    print(f"[Form Audit] Found {len(workable_targets)} Workable and {len(greenhouse_targets)} Greenhouse rows to check.")
+    print(
+        f"[Form Audit] Found {len(workable_targets)} Workable, "
+        f"{len(greenhouse_targets)} Greenhouse, and "
+        f"{len(smartrecruiters_targets)} SmartRecruiters rows to check."
+    )
     flagged: List[Tuple[str, str, str]] = []
     headers = {
         "User-Agent": (
@@ -176,6 +187,31 @@ async def audit_ats_forms(
 
         if greenhouse_targets:
             await asyncio.gather(*(check_gh(r, b, jid) for r, b, jid in greenhouse_targets))
+
+        # 3. Polite concurrent SmartRecruiters active-status check (sem=12)
+        sr_sem = asyncio.Semaphore(12)
+
+        async def check_sr(row: Dict, comp: str, pid: str):
+            async with sr_sem:
+                await asyncio.sleep(random.uniform(0.02, 0.08))
+                api_url = f"https://api.smartrecruiters.com/v1/companies/{comp}/postings/{pid}"
+                try:
+                    async with session.get(api_url, timeout=10, ssl=False) as resp:
+                        if resp.status in (404, 410):
+                            flagged.append((row["id"], row.get("company") or comp, row.get("title") or ""))
+                            print(f"  [DEAD SmartRecruiters {resp.status}] {row.get('company')} — {row.get('title')}")
+                            return
+                        if resp.status != 200:
+                            return
+                        detail = await resp.json()
+                        if detail.get("active") is False:
+                            flagged.append((row["id"], row.get("company") or comp, row.get("title") or ""))
+                            print(f"  [EXPIRED SmartRecruiters active=false] {row.get('company')} — {row.get('title')}")
+                except Exception:
+                    return
+
+        if smartrecruiters_targets:
+            await asyncio.gather(*(check_sr(r, c, pid) for r, c, pid in smartrecruiters_targets))
 
     return flagged
 

@@ -11,11 +11,11 @@ on:
           - apply
           - dry-run
       workable_only:
-        description: "Audit Workable forms only (faster; skips Greenhouse & JD scan)"
+        description: "Audit Workable forms only (faster; skips Greenhouse, SmartRecruiters expiry & JD scan)"
         type: boolean
-        default: true
+        default: false
       company:
-        description: "Optional company/URL filter (leave blank for all Workable roles)"
+        description: "Optional company/URL filter (leave blank for all roles)"
         type: string
         default: ""
       full_d1_sync:
