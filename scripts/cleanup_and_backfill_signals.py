@@ -51,14 +51,21 @@ WORKABLE_URL_RE = re.compile(r"apply\.workable\.com/([^/]+)/j/([A-Za-z0-9]+)", r
 GREENHOUSE_URL_RE = re.compile(r"(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io/([^/]+)/jobs/(\d+)", re.IGNORECASE)
 
 
-async def audit_ats_forms(rows: List[Dict], workable_only: bool = False) -> List[Tuple[str, str, str]]:
+async def audit_ats_forms(
+    rows: List[Dict],
+    workable_only: bool = False,
+    company_filter: str = "",
+) -> List[Tuple[str, str, str]]:
     """
     Checks cached Workable & Greenhouse rows against their live application-form endpoints.
     Returns list of (id, company, title) to delete.
     """
+    comp_q = company_filter.strip().lower()
     workable_targets = []
     greenhouse_targets = []
     for r in rows:
+        if comp_q and comp_q not in (r.get("company") or "").lower() and comp_q not in (r.get("url") or "").lower():
+            continue
         url = (r.get("url") or "").strip()
         wm = WORKABLE_URL_RE.search(url)
         if wm:
@@ -71,29 +78,63 @@ async def audit_ats_forms(rows: List[Dict], workable_only: bool = False) -> List
 
     print(f"[Form Audit] Found {len(workable_targets)} Workable and {len(greenhouse_targets)} Greenhouse rows to check.")
     flagged: List[Tuple[str, str, str]] = []
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; SponsorshipScoutAudit/1.0)"}
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        ),
+        "Accept": "application/json, text/plain, */*",
+    }
 
     async with aiohttp.ClientSession(headers=headers) as session:
-        # 1. Polite sequential Workable form check with Retry-After backoff so all rows finish cleanly
+        # 1. Polite sequential Workable form check using the real v1/jobs/{shortcode}/form endpoint
+        #    with smart Cloudflare Retry-After circuit breaker so it never loops endlessly.
         w_checked = 0
+        consecutive_429 = 0
+        workable_aborted = False
         for row, slug, shortcode in workable_targets:
-            await asyncio.sleep(random.uniform(1.1, 1.7))
-            form_url = f"https://apply.workable.com/api/v3/accounts/{slug}/jobs/{shortcode}/form"
-            for attempt in range(4):
+            if workable_aborted:
+                break
+            await asyncio.sleep(random.uniform(1.1, 1.8))
+            form_url = f"https://apply.workable.com/api/v1/jobs/{shortcode}/form"
+            for attempt in range(2):
                 try:
                     async with session.get(form_url, timeout=12, ssl=False) as resp:
                         if resp.status == 429:
-                            retry_hdr = resp.headers.get("Retry-After")
-                            wait_s = int(retry_hdr) if (retry_hdr and retry_hdr.isdigit()) else (20 * (attempt + 1))
-                            wait_s = min(max(wait_s, 15), 90)
+                            retry_hdr = (resp.headers.get("Retry-After") or "").strip()
+                            retry_s = int(retry_hdr) if retry_hdr.isdigit() else 0
+                            if retry_s > 120:
+                                hrs = retry_s / 3600.0
+                                print(
+                                    f"  [Workable 429] Cloudflare IP cooldown active (Retry-After={retry_s}s / ~{hrs:.1f}h). "
+                                    f"Stopping Workable checks cleanly ({w_checked}/{len(workable_targets)} checked) so we do not extend the ban."
+                                )
+                                workable_aborted = True
+                                break
+                            consecutive_429 += 1
+                            if consecutive_429 >= 3:
+                                print(
+                                    f"  [Workable 429] Hit 3 consecutive rate limits ({w_checked}/{len(workable_targets)} checked); "
+                                    f"stopping Workable checks cleanly."
+                                )
+                                workable_aborted = True
+                                break
+                            wait_s = max(retry_s, 15 * (attempt + 1))
                             print(f"  [Workable 429] Waiting {wait_s}s before retry ({w_checked}/{len(workable_targets)} checked)...")
                             await asyncio.sleep(wait_s)
                             continue
                         if resp.status != 200:
                             break
+                        consecutive_429 = 0
                         w_checked += 1
                         payload = await resp.json()
-                        fields = payload.get("form_fields") or payload.get("questions") or []
+                        fields = []
+                        if isinstance(payload, list):
+                            for sec in payload:
+                                if isinstance(sec, dict) and isinstance(sec.get("fields"), list):
+                                    fields.extend(sec["fields"])
+                        elif isinstance(payload, dict):
+                            fields = payload.get("form_fields") or payload.get("questions") or []
                         if excludes_visa_sponsorship_in_form(fields, title=row.get("title") or ""):
                             flagged.append((row["id"], row.get("company") or slug, row.get("title") or ""))
                             print(f"  [FLAG Workable] {row.get('company')} — {row.get('title')}")
@@ -146,6 +187,7 @@ def main():
     parser.add_argument("--apply", action="store_true", help="Commit deletes and updates to Supabase (default: dry-run).")
     parser.add_argument("--skip-forms", action="store_true", help="Skip live Workable/Greenhouse application form checks.")
     parser.add_argument("--workable-only", action="store_true", help="Audit Workable forms only (skip Greenhouse + JD backfill).")
+    parser.add_argument("--company", default="", help="Optional substring filter on company/URL for targeted form audits.")
     args = parser.parse_args()
 
     url = os.environ.get("SUPABASE_URL")
@@ -164,7 +206,9 @@ def main():
     if not args.skip_forms:
         index_rows = fetch_all_rows(supabase, "id,title,company,url")
         print(f"[Step 1] Loaded {len(index_rows)} rows for Workable/Greenhouse form audit.")
-        flagged_forms = asyncio.run(audit_ats_forms(index_rows, workable_only=args.workable_only))
+        flagged_forms = asyncio.run(
+            audit_ats_forms(index_rows, workable_only=args.workable_only, company_filter=args.company)
+        )
         for jid, _, _ in flagged_forms:
             delete_ids.add(jid)
         print(f"[Step 1] Form audit flagged {len(flagged_forms)} non-sponsoring roles.")
