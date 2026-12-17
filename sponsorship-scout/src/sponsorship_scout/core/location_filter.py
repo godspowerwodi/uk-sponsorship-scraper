@@ -155,10 +155,19 @@ _UNAMBIGUOUS_UK_MULTI_HUB_RE = re.compile(
 )
 
 
+# Org-unit / reporting-group tags appended by ATS feeds (e.g. "Warsaw; Group - London")
+# that describe the parent office/org rather than the job's actual physical location.
+_ORG_GROUP_TAG_RE = re.compile(
+    r'(?:[;|/]\s*|\(\s*)(?:group|team|hub|hq|headquarters|division|department|org|reporting\s+to)\s*[-–—:]\s*[^;|/)]+\)?',
+    re.IGNORECASE,
+)
+
+
 def is_uk_location(location: str, url: str = "", company: str = "") -> bool:
     """
     Strictly verify that a job location is in the United Kingdom.
     - Always accepts UK-only portals (jobs.nhs.uk, jobs.ac.uk).
+    - Strips org-unit tags like '; Group - London' so 'Warsaw; Group - London' is not misclassified as UK.
     - Accepts explicit UK country/nation/postcode strings (including multi-office listings like 'London, UK; New York').
     - Rejects foreign countries/cities (e.g., Nigeria/Lagos/Abuja, USA, Canada, Europe, Asia, Australia)
       and ambiguous bare 'Remote' with no UK indicator.
@@ -168,6 +177,12 @@ def is_uk_location(location: str, url: str = "", company: str = "") -> bool:
         return True
 
     raw = (location or "").strip()
+    if not raw:
+        return False
+
+    # 0. Strip org/reporting group suffixes (e.g. "Warsaw; Group - London" -> "Warsaw",
+    #    while "London; Group - London" -> "London")
+    raw = _ORG_GROUP_TAG_RE.sub("", raw).strip(" ;|/-–—")
     if not raw:
         return False
 

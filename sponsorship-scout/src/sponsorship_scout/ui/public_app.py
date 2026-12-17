@@ -680,6 +680,30 @@ hero_nav_html = (
 )
 
 st.markdown(
+    "<div style='display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;"
+    "padding:14px 18px;margin-bottom:14px;background:#fff8eb;border:1px solid #f0c36d;border-left:4px solid #b45309;"
+    "border-radius:10px;color:#1f2937;font-family:var(--font-body);'>"
+    "<div style='flex:1;min-width:240px;'>"
+    "<div style='font-weight:700;font-size:0.96rem;color:#78350f;margin-bottom:2px;'>"
+    "We&rsquo;ve moved to SponsorshipScout.co.uk"
+    "</div>"
+    "<div style='font-size:0.88rem;line-height:1.45;color:#3b4d63;'>"
+    "This legacy Streamlit app is no longer actively maintained. Visit "
+    "<a href='https://sponsorshipscout.co.uk/' target='_blank' rel='noopener noreferrer' "
+    "style='color:#0b4f6c;font-weight:600;text-decoration:underline;'>sponsorshipscout.co.uk</a> "
+    "for our fastest live UK visa sponsorship search, Sponsorship Confirmed filters, Career Studio, and Job Tracker."
+    "</div>"
+    "</div>"
+    "<a href='https://sponsorshipscout.co.uk/' target='_blank' rel='noopener noreferrer' "
+    "style='display:inline-flex;align-items:center;gap:6px;padding:9px 16px;background:#0b4f6c;color:#ffffff;"
+    "font-weight:600;font-size:0.88rem;border-radius:8px;text-decoration:none;white-space:nowrap;'>"
+    "Open sponsorshipscout.co.uk &rarr;"
+    "</a>"
+    "</div>",
+    unsafe_allow_html=True,
+)
+
+st.markdown(
     "<div class='scout-hero'>"
     "<div class='scout-hero-top'>"
     "<div>"

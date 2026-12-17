@@ -138,16 +138,27 @@ HYBRID_RE = re.compile(r"\bhybrid\b", re.I)
 
 HTML_TAG_RE = re.compile(r"<[^>]+>")
 META_HEADER_RE = re.compile(r"^(Role|Company|Location|Salary):\s*", re.I)
+# Org-unit / reporting-group tags appended by ATS feeds (e.g. "Warsaw; Group - London")
+# that describe the parent org rather than the job's physical work location.
+ORG_GROUP_TAG_RE = re.compile(
+    r"(?:[;|/]\s*|\(\s*)(?:group|team|hub|hq|headquarters|division|department|org|reporting\s+to)\s*[-–—:]\s*[^;|/)]+\)?",
+    re.I,
+)
 
 
 def clean_space(val: Any) -> str:
     return re.sub(r"\s+", " ", str(val or "")).strip()
 
 
+def strip_org_group_tags(loc: Any) -> str:
+    cleaned = ORG_GROUP_TAG_RE.sub("", clean_space(loc))
+    return cleaned.strip(" ;|/-–—")
+
+
 def is_uk_job(row: Dict[str, Any]) -> bool:
     url = str(row.get("url") or "").lower()
     company = str(row.get("company") or "").lower()
-    loc = clean_space(row.get("location"))
+    loc = strip_org_group_tags(row.get("location"))
     if "jobs.nhs.uk" in url or "jobs.ac.uk" in url or re.search(r"\bnhs\b", company):
         return True
     if not loc:
@@ -392,7 +403,8 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
 
         t_low = title.lower()
         c_low = company.lower()
-        l_low = location.lower()
+        l_clean = strip_org_group_tags(location) or location
+        l_low = l_clean.lower()
         u_low = url.lower()
 
         is_dir = bool(DIRECTOR_RE.search(t_low))

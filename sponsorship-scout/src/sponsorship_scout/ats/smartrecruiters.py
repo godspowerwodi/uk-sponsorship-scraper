@@ -20,6 +20,8 @@ async def fetch_smartrecruiters(session: aiohttp.ClientSession, company: str) ->
                 if not content:
                     break
                 for j in content:
+                    if j.get('active') is False:
+                        continue
                     loc = j.get('location') or {}
                     city = clean_whitespace(loc.get('city') or '')
                     is_remote = bool(loc.get('remote'))
@@ -52,8 +54,14 @@ async def fetch_smartrecruiters(session: aiohttp.ClientSession, company: str) ->
             async with sem:
                 try:
                     async with session.get(ref, timeout=10, ssl=False) as r:
+                        if r.status in (404, 410):
+                            job['_inactive'] = True
+                            return
                         if r.status == 200:
                             detail = await r.json()
+                            if detail.get('active') is False:
+                                job['_inactive'] = True
+                                return
                             sections = detail.get('jobAd', {}).get('sections', {})
                             parts = []
                             for key in ('jobDescription', 'qualifications', 'additionalInformation', 'companyDescription'):
@@ -71,6 +79,7 @@ async def fetch_smartrecruiters(session: aiohttp.ClientSession, company: str) ->
         for j in jobs[120:]:
             j.pop('_ref', None)
 
+        jobs = [j for j in jobs if not j.pop('_inactive', False)]
         return company, jobs
     except Exception:
         pass
