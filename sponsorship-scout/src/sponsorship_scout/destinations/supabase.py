@@ -119,7 +119,7 @@ def send_to_supabase(jobs: List[Dict]):
                         print(f"[Supabase] Touch batch {i//batch_size + 1} failed: {touch_err}")
                 print(f"[Supabase] Refreshed last_seen_at for {touched_total}/{len(touch_ids)} existing cached jobs (preserving full descriptions).")
             
-            one_day_ago_string = (datetime.utcnow() - timedelta(hours=24)).isoformat()
+            two_days_ago_string = (datetime.utcnow() - timedelta(hours=48)).isoformat()
             three_days_ago_string = (datetime.utcnow() - timedelta(days=3)).isoformat()
             fourteen_days_ago_string = (datetime.utcnow() - timedelta(days=14)).isoformat()
             twenty_eight_days_ago_string = (datetime.utcnow() - timedelta(days=28)).isoformat()
@@ -153,14 +153,14 @@ def send_to_supabase(jobs: List[Dict]):
             except Exception as e:
                 print(f"[Supabase] Error purging stale jobs (last_seen_at > 14d): {e}")
 
-            # 2a. Purge Dead Always-Scanned ATS Jobs (unseen > 24h = 4 missed 6-hour runs for
+            # 2a. Purge Dead Always-Scanned ATS Jobs (unseen > 48h = 8 missed 6-hour runs for
             #     Greenhouse, Lever, Ashby, SmartRecruiters, Rippling — excludes NHS & rotating Workable)
             try:
                 while True:
                     resp = (
                         supabase.table("jobs")
                         .select("id")
-                        .lt("last_seen_at", one_day_ago_string)
+                        .lt("last_seen_at", two_days_ago_string)
                         .filter("url", "not.ilike", "%jobs.nhs.uk%")
                         .filter("url", "not.ilike", "%apply.workable.com%")
                         .limit(1000)
@@ -169,12 +169,12 @@ def send_to_supabase(jobs: List[Dict]):
                     if not resp.data:
                         break
                     chunk_ids = [r["id"] for r in resp.data]
-                    batch_delete_ids(chunk_ids, "dead ATS jobs (>24h unseen)")
+                    batch_delete_ids(chunk_ids, "dead ATS jobs (>48h unseen)")
                     if len(chunk_ids) < 1000:
                         break
-                print("[Supabase] Cleaned up dead always-scanned ATS jobs (>24h unseen).")
+                print("[Supabase] Cleaned up dead always-scanned ATS jobs (>48h unseen).")
             except Exception as e:
-                print(f"[Supabase] Error purging dead ATS jobs (>24h): {e}")
+                print(f"[Supabase] Error purging dead ATS jobs (>48h): {e}")
 
             # 2b. Purge Dead Workable Jobs (unseen > 3 days to accommodate rotating discovery)
             try:
