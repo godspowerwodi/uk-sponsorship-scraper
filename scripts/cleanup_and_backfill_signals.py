@@ -40,6 +40,7 @@ REPO_SRC = Path(__file__).resolve().parent.parent / "sponsorship-scout" / "src"
 if str(REPO_SRC) not in sys.path:
     sys.path.insert(0, str(REPO_SRC))
 
+from sponsorship_scout.core.location_filter import is_uk_location  # noqa: E402
 from sponsorship_scout.core.sponsorship_filter import (  # noqa: E402
     confirms_visa_sponsorship,
     excludes_visa_sponsorship,
@@ -123,6 +124,12 @@ async def audit_ats_forms(
                             print(f"  [Workable 429] Waiting {wait_s}s before retry ({w_checked}/{len(workable_targets)} checked)...")
                             await asyncio.sleep(wait_s)
                             continue
+                        if resp.status in (404, 410):
+                            consecutive_429 = 0
+                            w_checked += 1
+                            flagged.append((row["id"], row.get("company") or slug, row.get("title") or ""))
+                            print(f"  [DEAD Workable {resp.status}] {row.get('company')} — {row.get('title')}")
+                            break
                         if resp.status != 200:
                             break
                         consecutive_429 = 0
@@ -153,6 +160,10 @@ async def audit_ats_forms(
                 q_url = f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs/{jid}?questions=true"
                 try:
                     async with session.get(q_url, timeout=10, ssl=False) as resp:
+                        if resp.status in (404, 410):
+                            flagged.append((row["id"], row.get("company") or board, row.get("title") or ""))
+                            print(f"  [DEAD Greenhouse {resp.status}] {row.get('company')} — {row.get('title')}")
+                            return
                         if resp.status != 200:
                             return
                         detail = await resp.json()
@@ -201,17 +212,24 @@ def main():
     mode = "APPLY" if args.apply else "DRY-RUN"
     print(f"=== Sponsorship Scout Cleanup & Signal Backfill ({mode}) | UTC Date: {today_iso} ===")
 
-    # Step 1: Lightweight index for form audit
+    # Step 1: Lightweight index for form & UK-location audit
     delete_ids = set()
     if not args.skip_forms:
-        index_rows = fetch_all_rows(supabase, "id,title,company,url")
-        print(f"[Step 1] Loaded {len(index_rows)} rows for Workable/Greenhouse form audit.")
+        index_rows = fetch_all_rows(supabase, "id,title,company,location,url")
+        print(f"[Step 1] Loaded {len(index_rows)} rows for Workable/Greenhouse form & location audit.")
+        non_uk_count = 0
+        for r in index_rows:
+            if not is_uk_location(r.get("location") or "", url=r.get("url") or "", company=r.get("company") or ""):
+                delete_ids.add(r["id"])
+                non_uk_count += 1
+        if non_uk_count:
+            print(f"[Step 1] Location audit flagged {non_uk_count} non-UK rows (e.g. foreign cities with '; Group - London').")
         flagged_forms = asyncio.run(
             audit_ats_forms(index_rows, workable_only=args.workable_only, company_filter=args.company)
         )
         for jid, _, _ in flagged_forms:
             delete_ids.add(jid)
-        print(f"[Step 1] Form audit flagged {len(flagged_forms)} non-sponsoring roles.")
+        print(f"[Step 1] Form audit flagged {len(flagged_forms)} non-sponsoring or dead (404/410) roles.")
 
     # Step 2: Paged description scan for sponsorship_confirmed, closing_date, expired roles & JD exclusions
     confirmed_ids: List[str] = []
