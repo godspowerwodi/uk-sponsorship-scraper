@@ -15,6 +15,7 @@ from .sponsorship_filter import (
     confirms_visa_sponsorship,
     extract_closing_date,
     parse_date_to_iso,
+    is_ineligible_skilled_worker_title,
 )
 from .db_cache import get_existing_job_ids_with_desc, get_job_id_from_url
 from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS, fetch_workable
@@ -286,6 +287,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
         new_jobs = []
         excluded_no_spons = 0
         excluded_expired = 0
+        excluded_ineligible = 0
         today_iso = datetime.utcnow().strftime('%Y-%m-%d')
         sponsor_cache = {}
         for job in all_jobs:
@@ -343,6 +345,9 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                 if is_spons:
                     job['visa_routes'] = ', '.join(routes)
                     job['sponsorship_confirmed'] = confirms_visa_sponsorship(job.get('description') or '', title=job.get('title') or '')
+                    if is_ineligible_skilled_worker_title(job.get('title') or '', sponsorship_confirmed=job['sponsorship_confirmed']):
+                        excluded_ineligible += 1
+                        continue
                     if url not in history:
                         print(f"[{profile.name}] Found: {company} - {job['title']}")
                         new_jobs.append(job)
@@ -350,6 +355,8 @@ async def run_engine(config: Config, search_terms: List[str] = None):
 
         if excluded_no_spons:
             print(f"[{profile.name}] Filtered out {excluded_no_spons} roles explicitly excluding visa sponsorship in their JD.")
+        if excluded_ineligible:
+            print(f"[{profile.name}] Filtered out {excluded_ineligible} Skilled Worker-ineligible elementary roles (e.g. Cleaner, Receptionist, Kitchen Porter).")
         if excluded_expired:
             print(f"[{profile.name}] Filtered out {excluded_expired} roles whose application closing date has already passed.")
                         

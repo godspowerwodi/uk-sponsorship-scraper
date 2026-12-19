@@ -31,9 +31,16 @@ import re
 import sys
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 import requests
+
+REPO_SRC = Path(__file__).resolve().parent.parent / "sponsorship-scout" / "src"
+if str(REPO_SRC) not in sys.path:
+    sys.path.insert(0, str(REPO_SRC))
+
+from sponsorship_scout.core.sponsorship_filter import is_ineligible_skilled_worker_title  # noqa: E402
 
 D1_SCHEMA_STATEMENTS = [
     """CREATE TABLE IF NOT EXISTS jobs (
@@ -368,6 +375,11 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
             continue
         closing = str(row.get("closing_date") or "").strip()[:10]
         if closing and closing < today_utc:
+            continue
+        if is_ineligible_skilled_worker_title(
+            str(row.get("title") or ""),
+            sponsorship_confirmed=bool(row.get("sponsorship_confirmed")),
+        ):
             continue
 
         url_low = raw_url.lower()

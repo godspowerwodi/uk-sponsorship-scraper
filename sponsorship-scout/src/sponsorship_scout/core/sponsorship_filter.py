@@ -86,8 +86,15 @@ _NO_SPONSORSHIP_PATTERNS = [
         re.IGNORECASE,
     ),
     re.compile(
-        r'\bright[\s-]+to[\s-]+work\s+in\s+the\s+(?:uk|united\s+kingdom)\s+without\s+'
-        r'(?:any\s+|employer\s+|company\s+)?(?:visa\s+)?sponsorship\b',
+        r'\b(?:right[\s-]+to[\s-]+work|(?:live\s+and\s+)?work)\s+in\s+the\s+(?:uk|united\s+kingdom)\s+without\s+'
+        r'(?:requiring\s+|needing\s+|the\s+need\s+for\s+|any\s+|current\s+or\s+future\s+|current\s+|future\s+|uk\s+|employer\s+|company\s+|work\s+|skilled\s+worker\s+){0,4}'
+        r'(?:visa\s+)?sponsorship\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\bright[\s-]+to[\s-]+work\s+without\s+'
+        r'(?:requiring\s+|needing\s+|the\s+need\s+for\s+|any\s+|current\s+or\s+future\s+|current\s+|future\s+|uk\s+|employer\s+|company\s+|work\s+|skilled\s+worker\s+){0,4}'
+        r'(?:visa\s+)?sponsorship\b',
         re.IGNORECASE,
     ),
 ]
@@ -153,9 +160,10 @@ _FORM_DECLARATIVE_PATTERNS = _NO_SPONSORSHIP_PATTERNS[:7] + [
     # "only apply if you do not require sponsorship", "candidates must not require sponsorship")
     re.compile(
         r'\b(?:applicants?|candidates?|you)\s+(?:must|need\s+to|should)\s+'
-        r'(?:already\s+)?(?:have|hold|possess)\s+(?:the\s+)?(?:unrestricted\s+)?'
-        r'right[\s-]+to[\s-]+work\s+(?:in\s+the\s+(?:uk|united\s+kingdom)\s+)?without\s+'
-        r'(?:requiring\s+|needing\s+|any\s+|employer\s+|company\s+|current\s+or\s+future\s+){0,3}'
+        r'(?:(?:already\s+)?(?:have|hold|possess)\s+(?:the\s+)?(?:unrestricted\s+)?right[\s-]+to[\s-]+work|'
+        r'(?:have\s+a\s+(?:uk|british)\s+passport\s+or\s+)?be\s+(?:able|eligible|entitled|authorised|authorized)\s+to\s+(?:live\s+and\s+)?work)\s+'
+        r'(?:in\s+the\s+(?:uk|united\s+kingdom)\s+)?without\s+'
+        r'(?:requiring\s+|needing\s+|the\s+need\s+for\s+|any\s+|employer\s+|company\s+|current\s+or\s+future\s+){0,4}'
         r'(?:visa\s+)?sponsorship\b',
         re.IGNORECASE,
     ),
@@ -377,5 +385,127 @@ def extract_closing_date(text: str) -> str:
     if not m:
         return ""
     return parse_date_to_iso(m.group(1))
+
+
+# --- Ineligible Elementary / Non-Skilled-Worker Occupation Title Filter ---
+# UK Skilled Worker visa rules (SOC 2020 RQF Level 6+ / eligible occupations list) do NOT
+# allow sponsorship for elementary cleaning, housekeeping, kitchen/bar, reception, retail
+# assistant, warehouse/delivery operative, or physical security guard roles — even when
+# posted by a company that holds a Home Office sponsor licence for corporate/clinical staff.
+#
+# Guarded strictly against false positives:
+#   1. If sponsorship_confirmed=True, NEVER exclude.
+#   2. Managerial, senior, clinical, and technical roles (e.g. Housekeeping Manager,
+#      Executive Housekeeper, Cyber/IT/Information Security Officer, Data Cleaner,
+#      Warehouse Manager, Chef) are explicitly preserved.
+
+_INELIGIBLE_ELEMENTARY_TITLE_RE = re.compile(
+    r'\b(?:'
+    # Cleaners, domestics & laundry (SOC 9233 / 9232)
+    r'cleaners?|'
+    r'cleaning\s+(?:operative|assistant|attendant|staff|crew|team\s+member)|'
+    r'domestic\s+(?:assistant|cleaner|helper|worker|operative|services\s+assistant)|'
+    r'janitors?|caretakers?|'
+    r'laundry\s+(?:assistant|attendant|operative|worker)|'
+    r'linen\s+porter|'
+    # Housekeeping & room attendants (SOC 9233 / 6231)
+    r'housekeepers?|'
+    r'housekeeping\s+(?:assistant|attendant|staff|team\s+member)|'
+    r'room\s+attendants?|chambermaids?|'
+    # Kitchen & catering assistants (SOC 9272)
+    r'kitchen\s+(?:porters?|assistants?|hands?|team\s+members?|staff)|'
+    r'catering\s+(?:assistants?|attendants?|staff|team\s+members?)|'
+    r'food\s+(?:service|beverage)\s+(?:assistants?|attendants?|servers?|team\s+members?)|'
+    r'food\s*(?:&|and)\s*beverage\s+(?:assistants?|attendants?|servers?|team\s+members?)|'
+    r'dining\s+room\s+(?:assistants?|attendants?)|'
+    r'pot\s*wash(?:er)?|dishwashers?|'
+    # Waiting, bar & front-of-house staff (SOC 9273 / 9274)
+    r'waiters?|waitress(?:es)?|baristas?|bartenders?|'
+    r'bar\s+(?:staff|person|tender|team\s+member|assistant|server|back|and\s+waiting)|'
+    r'front\s+of\s+house\s+(?:assistant|team\s+member|staff)|'
+    r'hospitality\s+(?:assistant|team\s+member|staff)|'
+    r'pub\s+team\s+member|crew\s+member|'
+    # Receptionists, porters & concierge (SOC 4216 / 9235 / 9279)
+    r'receptionists?|'
+    r'front\s+desk\s+(?:agent|clerk|assistant|attendant|receptionist)|'
+    r'night\s+(?:porter|auditor|receptionist)|'
+    r'concierges?|bellboys?|bellhops?|'
+    r'(?:hospital|ward|hotel|general|site|day|night)\s+porters?|'
+    # Delivery, van drivers & warehouse operatives (SOC 8212 / 9260)
+    r'delivery\s+drivers?|van\s+drivers?|multi[-\s]*drop\s+drivers?|courier\s+drivers?|'
+    r'forklift\s+(?:drivers?|operators?)|'
+    r'warehouse\s+(?:operatives?|assistants?|workers?|associates?|pickers?|packers?)|'
+    r'picker\s*(?:&|and|/)\s*packer|'
+    r'goods[-\s]*in\s+operatives?|shelf\s+stackers?|stock\s+replenishment|'
+    # Retail / shop assistants & cashiers (SOC 7111 / 7112)
+    r'retail\s+(?:assistants?|associates?|colleagues?|advisors?|team\s+members?)|'
+    r'sales\s+assistants?|shop\s+assistants?|'
+    r'store\s+(?:assistants?|colleagues?|team\s+members?)|'
+    r'checkout\s+(?:assistants?|operators?)|cashiers?|till\s+operators?'
+    r')\b',
+    re.IGNORECASE,
+)
+
+_ELEMENTARY_EXEMPT_QUALIFIER_RE = re.compile(
+    r'\b(?:'
+    r'manager|managers|director|directors|head\s+of|executive|'
+    r'engineer|engineers|architect|architects|developer|developers|'
+    r'scientist|scientists|analyst|analysts|consultant|consultants|'
+    r'doctor|nurse|pharmacist|solicitor|lawyer|accountant|controller|'
+    r'supervisor|supervisors|team\s+leader|coordinator|'
+    r'data\s+cleaner'
+    r')\b',
+    re.IGNORECASE,
+)
+
+_INELIGIBLE_PHYSICAL_SECURITY_RE = re.compile(
+    r'\b(?:'
+    r'security\s+(?:guards?|officers?|wardens?|patrols?|stewards?|doorm[ae]n|door\s+supervisors?|concierges?)|'
+    r'sia\s+security|door\s+supervisors?|night\s+watchm[ae]n|'
+    r'loss\s+prevention\s+officers?|store\s+detectives?'
+    r')\b',
+    re.IGNORECASE,
+)
+
+_SECURITY_EXEMPT_QUALIFIER_RE = re.compile(
+    r'\b(?:'
+    r'cyber|it|ict|info(?:rmation)?|cloud|network|application|appsec|devsecops|'
+    r'product|data|enterprise|software|systems?|technical|chief|ciso|'
+    r'head\s+of|director|manager|engineer|architect|analyst|consultant|'
+    r'specialist|lead|principal|advisor|governance|risk|compliance|audit|'
+    r'national|defence|defense|aviation|nuclear|maritime'
+    r')\b',
+    re.IGNORECASE,
+)
+
+
+def is_ineligible_skilled_worker_title(title: str, sponsorship_confirmed: bool = False) -> bool:
+    """
+    Returns True if the job title unambiguously belongs to a UK Skilled Worker
+    ineligible elementary occupation (e.g. Cleaner, Housekeeper, Kitchen Porter,
+    Catering Assistant, Receptionist, Waiter, Delivery Driver, Warehouse Operative,
+    Retail Assistant, Physical Security Guard/Officer).
+
+    Never excludes roles where sponsorship_confirmed=True or where managerial,
+    clinical, or technical qualifiers indicate a Skilled Worker-eligible SOC code.
+    """
+    if sponsorship_confirmed:
+        return False
+    clean = " ".join(str(title or "").split()).strip()
+    if not clean:
+        return False
+
+    if _INELIGIBLE_ELEMENTARY_TITLE_RE.search(clean):
+        if _ELEMENTARY_EXEMPT_QUALIFIER_RE.search(clean):
+            return False
+        return True
+
+    if _INELIGIBLE_PHYSICAL_SECURITY_RE.search(clean):
+        if _SECURITY_EXEMPT_QUALIFIER_RE.search(clean):
+            return False
+        return True
+
+    return False
+
 
 

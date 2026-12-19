@@ -46,6 +46,7 @@ from sponsorship_scout.core.sponsorship_filter import (  # noqa: E402
     excludes_visa_sponsorship,
     excludes_visa_sponsorship_in_form,
     extract_closing_date,
+    is_ineligible_skilled_worker_title,
 )
 
 WORKABLE_URL_RE = re.compile(r"apply\.workable\.com/([^/]+)/j/([A-Za-z0-9]+)", re.IGNORECASE)
@@ -272,6 +273,7 @@ def main():
     closing_updates: List[Tuple[str, str]] = []
     expired_ids: List[str] = []
     jd_excluded_ids: List[str] = []
+    ineligible_title_ids: List[str] = []
     total_scanned = 0
 
     if not args.workable_only:
@@ -299,6 +301,11 @@ def main():
                     jd_excluded_ids.append(jid)
                     delete_ids.add(jid)
                     continue
+                is_confirmed = confirms_visa_sponsorship(desc, title=title)
+                if is_ineligible_skilled_worker_title(title, sponsorship_confirmed=is_confirmed):
+                    ineligible_title_ids.append(jid)
+                    delete_ids.add(jid)
+                    continue
                 c_iso = extract_closing_date(desc)
                 if c_iso:
                     if c_iso < today_iso:
@@ -306,7 +313,7 @@ def main():
                         delete_ids.add(jid)
                         continue
                     closing_updates.append((jid, c_iso))
-                if confirms_visa_sponsorship(desc, title=title):
+                if is_confirmed:
                     confirmed_ids.append(jid)
             if len(batch) < batch_size:
                 break
@@ -316,6 +323,7 @@ def main():
     print(f"  - To DELETE (total unique):        {len(delete_ids)}")
     print(f"      * Expired closing dates:       {len(expired_ids)}")
     print(f"      * Explicit no-sponsorship JD:  {len(jd_excluded_ids)}")
+    print(f"      * Ineligible elementary title: {len(ineligible_title_ids)}")
     print(f"  - To MARK sponsorship_confirmed:   {len(confirmed_ids)}")
     print(f"  - To SET future closing_date:      {len(closing_updates)}")
 
