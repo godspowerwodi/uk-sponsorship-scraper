@@ -30,6 +30,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -375,8 +376,61 @@ def fetch_supabase_descriptions_by_ids(supabase_url: str, supabase_key: str, job
     return out
 
 
+PUBLIC_SECTOR_DOMAINS = (
+    "jobs.nhs.uk",
+    "jobs.ac.uk",
+    "jobs.justice.gov.uk",
+    "careers.dwp.gov.uk",
+    "civilservicejobs.service.gov.uk",
+)
+
+
+def _fold_ascii(text: Any) -> str:
+    nfkd = unicodedata.normalize("NFKD", str(text or ""))
+    return "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+
+
+def _canonical_location_set(location: Any) -> str:
+    cleaned = strip_org_group_tags(location) or clean_space(location)
+    parts = re.split(r"[;|/,]+", _fold_ascii(cleaned).lower())
+    tokens = sorted({re.sub(r"[^a-z0-9]+", " ", p).strip() for p in parts if p.strip()})
+    return "|".join(t for t in tokens if t)
+
+
+def _first_loc_is_uk(location: Any) -> int:
+    cleaned = strip_org_group_tags(location) or clean_space(location)
+    first_seg = re.split(r"[;|/]+", cleaned, maxsplit=1)[0].strip()
+    if not first_seg:
+        return 0
+    return 1 if (UK_LOC_RE.search(first_seg) or UK_POSTCODE_RE.search(first_seg)) else 0
+
+
+def build_semantic_dedup_key(row: Dict[str, Any]) -> str:
+    company_norm = re.sub(r"[^a-z0-9]+", " ", _fold_ascii(row.get("company")).lower()).strip()
+    title_norm = re.sub(r"[^a-z0-9+#]+", " ", _fold_ascii(row.get("title")).lower()).strip()
+    loc_norm = _canonical_location_set(row.get("location"))
+    if not company_norm or not title_norm:
+        return ""
+    url_low = str(row.get("url") or "").lower()
+    if any(d in url_low for d in PUBLIC_SECTOR_DOMAINS):
+        closing = str(row.get("closing_date") or "").strip()[:10]
+        sal = clean_space(row.get("salary")).lower()
+        return f"pub|{company_norm}|{title_norm}|{loc_norm}|{closing}|{sal}"
+    return f"ats|{company_norm}|{title_norm}|{loc_norm}"
+
+
+def _row_preference_rank(row: Dict[str, Any]) -> Tuple[int, int, int, int, str]:
+    sal_check, sal_max = parse_salary_info(str(row.get("salary") or ""))
+    has_salary = 1 if sal_max > 0 else 0
+    confirmed = 1 if row.get("sponsorship_confirmed") else 0
+    uk_first = _first_loc_is_uk(row.get("location"))
+    clean_url = 0 if "?" in str(row.get("url") or "") else 1
+    freshness = str(row.get("last_seen_at") or row.get("created_at") or "")
+    return (confirmed, has_salary, uk_first, clean_url, freshness)
+
+
 def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[str, Dict[str, Any]]:
-    deduped: Dict[str, Dict[str, Any]] = {}
+    deduped_url: Dict[str, Dict[str, Any]] = {}
     for row in raw_rows:
         raw_url = str(row.get("url") or "").strip()
         jid = str(row.get("id") or "").strip()
@@ -399,16 +453,19 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
             if "jobs.nhs.uk" in url_low
             else url_low.rstrip("/")
         )
-        existing = deduped.get(canon_key)
-        if not existing:
-            deduped[canon_key] = row
-        else:
-            ex_has_q = "?" in str(existing.get("url") or "")
-            row_has_q = "?" in raw_url
-            if ex_has_q and not row_has_q:
-                deduped[canon_key] = row
-            elif ex_has_q == row_has_q and str(row.get("created_at") or "") > str(existing.get("created_at") or ""):
-                deduped[canon_key] = row
+        existing = deduped_url.get(canon_key)
+        if not existing or _row_preference_rank(row) > _row_preference_rank(existing):
+            deduped_url[canon_key] = row
+
+    # Second pass: collapse multi-office / mirrored ATS duplicates
+    # (e.g. "Malmö; London" vs "London; Malmö" for the exact same company & title),
+    # preferring confirmed sponsorship, listed salary, and UK-first location order.
+    deduped: Dict[str, Dict[str, Any]] = {}
+    for canon_url, row in deduped_url.items():
+        sem_key = build_semantic_dedup_key(row) or f"url|{canon_url}"
+        existing = deduped.get(sem_key)
+        if not existing or _row_preference_rank(row) > _row_preference_rank(existing):
+            deduped[sem_key] = row
 
     records: Dict[str, Dict[str, Any]] = {}
     for row in deduped.values():
