@@ -86,8 +86,15 @@ _NO_SPONSORSHIP_PATTERNS = [
         re.IGNORECASE,
     ),
     re.compile(
-        r'\bright[\s-]+to[\s-]+work\s+in\s+the\s+(?:uk|united\s+kingdom)\s+without\s+'
-        r'(?:any\s+|employer\s+|company\s+)?(?:visa\s+)?sponsorship\b',
+        r'\b(?:right[\s-]+to[\s-]+work|(?:live\s+and\s+)?work)\s+in\s+the\s+(?:uk|united\s+kingdom)\s+without\s+'
+        r'(?:requiring\s+|needing\s+|the\s+need\s+for\s+|any\s+|current\s+or\s+future\s+|current\s+|future\s+|uk\s+|employer\s+|company\s+|work\s+|skilled\s+worker\s+){0,4}'
+        r'(?:visa\s+)?sponsorship\b',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r'\bright[\s-]+to[\s-]+work\s+without\s+'
+        r'(?:requiring\s+|needing\s+|the\s+need\s+for\s+|any\s+|current\s+or\s+future\s+|current\s+|future\s+|uk\s+|employer\s+|company\s+|work\s+|skilled\s+worker\s+){0,4}'
+        r'(?:visa\s+)?sponsorship\b',
         re.IGNORECASE,
     ),
 ]
@@ -153,9 +160,10 @@ _FORM_DECLARATIVE_PATTERNS = _NO_SPONSORSHIP_PATTERNS[:7] + [
     # "only apply if you do not require sponsorship", "candidates must not require sponsorship")
     re.compile(
         r'\b(?:applicants?|candidates?|you)\s+(?:must|need\s+to|should)\s+'
-        r'(?:already\s+)?(?:have|hold|possess)\s+(?:the\s+)?(?:unrestricted\s+)?'
-        r'right[\s-]+to[\s-]+work\s+(?:in\s+the\s+(?:uk|united\s+kingdom)\s+)?without\s+'
-        r'(?:requiring\s+|needing\s+|any\s+|employer\s+|company\s+|current\s+or\s+future\s+){0,3}'
+        r'(?:(?:already\s+)?(?:have|hold|possess)\s+(?:the\s+)?(?:unrestricted\s+)?right[\s-]+to[\s-]+work|'
+        r'(?:have\s+a\s+(?:uk|british)\s+passport\s+or\s+)?be\s+(?:able|eligible|entitled|authorised|authorized)\s+to\s+(?:live\s+and\s+)?work)\s+'
+        r'(?:in\s+the\s+(?:uk|united\s+kingdom)\s+)?without\s+'
+        r'(?:requiring\s+|needing\s+|the\s+need\s+for\s+|any\s+|employer\s+|company\s+|current\s+or\s+future\s+){0,4}'
         r'(?:visa\s+)?sponsorship\b',
         re.IGNORECASE,
     ),
