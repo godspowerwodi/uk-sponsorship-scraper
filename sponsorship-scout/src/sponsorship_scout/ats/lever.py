@@ -1,6 +1,8 @@
+import html as _html
 import aiohttp
 from typing import List, Tuple, Dict
-from .salary_utils import extract_gbp_salary, strip_html_fast
+from .html_utils import sanitize_jd_html
+from .salary_utils import extract_gbp_salary
 
 def _lever_salary(job_json: Dict, desc: str) -> str:
     sr = job_json.get('salaryRange')
@@ -17,22 +19,25 @@ def _lever_salary(job_json: Dict, desc: str) -> str:
 
 def _lever_full_description(j: Dict) -> str:
     parts = []
-    main = j.get('descriptionPlain') or strip_html_fast(j.get('description') or '')
-    if main and main.strip():
-        parts.append(main.strip())
+    main = sanitize_jd_html(j.get('description') or j.get('descriptionPlain') or '', is_full_page=False)
+    if main:
+        parts.append(main)
     for lst in (j.get('lists') or []):
         if not isinstance(lst, dict):
             continue
         heading = (lst.get('text') or '').strip()
-        content = strip_html_fast(lst.get('content') or '')
+        raw_list = (lst.get('content') or '').strip()
+        if raw_list and '<li' in raw_list.lower() and '<ul' not in raw_list.lower() and '<ol' not in raw_list.lower():
+            raw_list = f"<ul>{raw_list}</ul>"
+        content = sanitize_jd_html(raw_list, is_full_page=False)
         if heading and content:
-            parts.append(f"{heading}\n{content}")
+            parts.append(f"<h3>{_html.escape(heading)}</h3>\n{content}")
         elif content:
             parts.append(content)
-    extra = j.get('additionalPlain') or strip_html_fast(j.get('additional') or '')
-    if extra and extra.strip():
-        parts.append(extra.strip())
-    return "\n\n".join(parts).strip()
+    extra = sanitize_jd_html(j.get('additional') or j.get('additionalPlain') or '', is_full_page=False)
+    if extra:
+        parts.append(extra)
+    return "\n".join(parts).strip()
 
 async def fetch_lever(session: aiohttp.ClientSession, company: str) -> Tuple[str, List[Dict]]:
     try:

@@ -2,7 +2,8 @@ import asyncio
 import random
 import aiohttp
 from typing import List, Tuple, Dict, Optional, Set
-from .salary_utils import extract_gbp_salary, clean_whitespace, strip_html_fast
+from .html_utils import sanitize_jd_html
+from .salary_utils import extract_gbp_salary, clean_whitespace
 from ..core.db_cache import get_job_id_from_url
 from ..core.sponsorship_filter import excludes_visa_sponsorship, excludes_visa_sponsorship_in_form
 
@@ -149,11 +150,16 @@ async def fetch_workable(
                             consecutive_detail_429 = 0
                             detail = await r.json()
                             parts = []
-                            for field in ("description", "requirements", "benefits"):
+                            for field, label in (("description", ""), ("requirements", "Requirements"), ("benefits", "Benefits")):
                                 val = detail.get(field)
                                 if val:
-                                    parts.append(strip_html_fast(val))
-                            full_desc = " ".join(parts).strip()
+                                    sec_html = sanitize_jd_html(val, is_full_page=False)
+                                    if sec_html:
+                                        if label and not sec_html.lstrip().lower().startswith(('<h2', '<h3', '<h4')):
+                                            parts.append(f"<h3>{label}</h3>\n{sec_html}")
+                                        else:
+                                            parts.append(sec_html)
+                            full_desc = "\n".join(parts).strip()
                             if full_desc:
                                 job["description"] = full_desc
                                 job["salary"] = extract_gbp_salary(full_desc)

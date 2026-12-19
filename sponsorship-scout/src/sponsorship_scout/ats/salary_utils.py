@@ -67,9 +67,11 @@ def clean_whitespace(text: Optional[str]) -> str:
 
 
 def extract_gbp_salary(text: Optional[str]) -> str:
-    """Extract a clean annual GBP salary or range (e.g. '£55,000 - £75,000') from job description text."""
+    """Extract a clean annual GBP salary or range (e.g. '£55,000 - £75,000') from job description text or HTML."""
     if not text or not isinstance(text, str):
         return ''
+    if '<' in text:
+        text = strip_html_fast(text)
     if '£' not in text and 'GBP' not in text.upper():
         return ''
 

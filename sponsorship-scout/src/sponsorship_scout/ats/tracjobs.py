@@ -3,6 +3,7 @@ import aiohttp
 from typing import List, Tuple, Dict
 import urllib.parse
 from bs4 import BeautifulSoup
+from .html_utils import sanitize_jd_html
 from ..core.sponsorship_filter import parse_date_to_iso, extract_closing_date
 
 def _parse_tracjobs_html(text: str) -> List[Dict]:
@@ -185,7 +186,7 @@ async def fetch_tracjobs(session: aiohttp.ClientSession, search_terms: List[str]
             await asyncio.sleep(random.uniform(0.15, 0.35))
             html = await polite_get(job['url'], timeout=12)
             if html:
-                job['description'] = BeautifulSoup(html, 'html.parser').get_text(separator=' ', strip=True)
+                job['description'] = sanitize_jd_html(html, is_full_page=True)
 
     await asyncio.gather(*(fetch_desc(job) for job in jobs_to_fetch))
     return "TracJobs", final_jobs

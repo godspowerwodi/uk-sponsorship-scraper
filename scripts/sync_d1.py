@@ -40,6 +40,7 @@ REPO_SRC = Path(__file__).resolve().parent.parent / "sponsorship-scout" / "src"
 if str(REPO_SRC) not in sys.path:
     sys.path.insert(0, str(REPO_SRC))
 
+from sponsorship_scout.ats.html_utils import strip_scraped_chrome_plain  # noqa: E402
 from sponsorship_scout.core.sponsorship_filter import is_ineligible_skilled_worker_title  # noqa: E402
 
 D1_SCHEMA_STATEMENTS = [
@@ -223,6 +224,7 @@ def clean_desc_plain(raw_desc: Any) -> str:
     text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
     text = re.sub(r"</(p|div|li|h[1-6]|tr)>", "\n", text, flags=re.I)
     text = HTML_TAG_RE.sub(" ", text)
+    text = strip_scraped_chrome_plain(text)
     lines = text.splitlines()
     idx = 0
     while idx < len(lines):

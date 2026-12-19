@@ -118,7 +118,8 @@ def excludes_visa_sponsorship(description: str, title: str = "") -> bool:
     Returns True if the job title or description contains an explicit, unambiguous
     statement that the role does NOT offer or is NOT eligible for UK visa sponsorship.
     """
-    text = f"{title or ''}\n{description or ''}".strip()
+    plain_desc = re.sub(r'<[^>]+>', ' ', description or '') if '<' in (description or '') else (description or '')
+    text = f"{title or ''}\n{plain_desc}".strip()
     if not text:
         return False
     # Fast pre-check so 99% of regex work is skipped if neither "sponsor" nor "visa" is mentioned

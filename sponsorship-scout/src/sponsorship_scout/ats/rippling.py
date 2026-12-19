@@ -1,7 +1,8 @@
 import asyncio
 import aiohttp
 from typing import List, Tuple, Dict
-from .salary_utils import extract_gbp_salary, clean_whitespace, strip_html_fast
+from .html_utils import sanitize_jd_html
+from .salary_utils import extract_gbp_salary, clean_whitespace
 from ..core.location_filter import is_uk_location
 
 
@@ -89,10 +90,14 @@ async def fetch_rippling(session: aiohttp.ClientSession, company: str) -> Tuple[
                                 if isinstance(raw_desc, dict):
                                     for key in ("role", "company"):
                                         if raw_desc.get(key):
-                                            parts.append(strip_html_fast(raw_desc[key]))
+                                            sec_html = sanitize_jd_html(raw_desc[key], is_full_page=False)
+                                            if sec_html:
+                                                parts.append(sec_html)
                                 elif isinstance(raw_desc, str) and raw_desc:
-                                    parts.append(strip_html_fast(raw_desc))
-                                full_desc = " ".join(parts).strip()
+                                    sec_html = sanitize_jd_html(raw_desc, is_full_page=False)
+                                    if sec_html:
+                                        parts.append(sec_html)
+                                full_desc = "\n".join(parts).strip()
                                 if full_desc:
                                     job["description"] = full_desc
                                 job["salary"] = _extract_rippling_salary(detail.get("payRangeDetails"), full_desc)
