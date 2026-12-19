@@ -173,7 +173,16 @@ def is_uk_location(location: str, url: str = "", company: str = "") -> bool:
       and ambiguous bare 'Remote' with no UK indicator.
     """
     url_lower = (url or "").lower()
-    if "jobs.nhs.uk" in url_lower or "jobs.ac.uk" in url_lower:
+    if any(
+        domain in url_lower
+        for domain in (
+            "jobs.nhs.uk",
+            "jobs.ac.uk",
+            "jobs.justice.gov.uk",
+            "careers.dwp.gov.uk",
+            "civilservicejobs.service.gov.uk",
+        )
+    ):
         return True
 
     raw = (location or "").strip()

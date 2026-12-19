@@ -304,7 +304,12 @@ async def run_engine(config: Config, search_terms: List[str] = None):
             # --- STRICT UK BOUNCER LOGIC ---
             url_lower = (job.get('url') or '').lower()
             company_lower = company.lower()
-            is_nhs = "jobs.nhs.uk" in url_lower or "nhs" in company_lower
+            is_uk_public_portal = (
+                "jobs.nhs.uk" in url_lower
+                or "jobs.justice.gov.uk" in url_lower
+                or "civilservicejobs.service.gov.uk" in url_lower
+                or "nhs" in company_lower
+            )
             matches_loc = is_uk_location(job.get('location') or '', url=url, company=company)
             # -------------------------------
 
@@ -312,7 +317,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                 broad_uk_terms = {"uk", "gb", "united kingdom"}
                 user_searched_broad = any(l.lower() in broad_uk_terms for l in profile.target_locations)
 
-                if is_nhs and user_searched_broad:
+                if is_uk_public_portal and user_searched_broad:
                     matches_loc = True
                 else:
                     common_uk_locs = {"uk", "united kingdom", "gb", "england", "scotland", "wales", "northern ireland", "london", "manchester", "birmingham", "leeds", "glasgow", "liverpool", "newcastle", "sheffield", "belfast", "bristol", "edinburgh", "cardiff"}

@@ -167,7 +167,16 @@ def is_uk_job(row: Dict[str, Any]) -> bool:
     url = str(row.get("url") or "").lower()
     company = str(row.get("company") or "").lower()
     loc = strip_org_group_tags(row.get("location"))
-    if "jobs.nhs.uk" in url or "jobs.ac.uk" in url or re.search(r"\bnhs\b", company):
+    if any(
+        d in url
+        for d in (
+            "jobs.nhs.uk",
+            "jobs.ac.uk",
+            "jobs.justice.gov.uk",
+            "careers.dwp.gov.uk",
+            "civilservicejobs.service.gov.uk",
+        )
+    ) or re.search(r"\bnhs\b", company):
         return True
     if not loc:
         return False

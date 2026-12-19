@@ -74,6 +74,8 @@ def extract_gbp_salary(text: Optional[str]) -> str:
         text = strip_html_fast(text)
     if '£' not in text and 'GBP' not in text.upper():
         return ''
+    # Normalize spaced GBP figures from government/ATS spans (e.g. "£ 38 , 316" -> "£38,316")
+    text = re.sub(r'£\s*(\d{2,3})\s*,\s*(\d{3})', r'£\1,\2', text)
 
     for m in _RANGE_RE.finditer(text):
         if _is_negative_context(text, m.start(), m.end()):
