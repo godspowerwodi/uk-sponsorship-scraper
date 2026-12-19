@@ -6,6 +6,7 @@ import urllib.parse
 from typing import Dict, List, Tuple
 import aiohttp
 from bs4 import BeautifulSoup
+from .html_utils import sanitize_jd_html
 from .salary_utils import clean_whitespace, extract_gbp_salary
 
 _EXCLUDE_TITLE_RE = re.compile(
@@ -195,7 +196,7 @@ async def fetch_jobs_ac_uk(session: aiohttp.ClientSession, search_terms: List[st
                                 job['company'] = org_name
                             raw_desc = ld.get('description') or ''
                             if raw_desc:
-                                job['description'] = BeautifulSoup(raw_desc, 'html.parser').get_text(separator=' ', strip=True)
+                                job['description'] = sanitize_jd_html(raw_desc, is_full_page=False)
                             if not job.get('salary'):
                                 job['salary'] = extract_gbp_salary(job['description'])
                             from ..core.sponsorship_filter import parse_date_to_iso, extract_closing_date
@@ -206,8 +207,7 @@ async def fetch_jobs_ac_uk(session: aiohttp.ClientSession, search_terms: List[st
                     except Exception:
                         pass
                 # Fallback if JSON-LD missing
-                body_text = soup.get_text(separator=' ', strip=True)
-                job['description'] = body_text[:6000]
+                job['description'] = sanitize_jd_html(html, is_full_page=True, max_chars=12000)
                 if not job.get('salary'):
                     job['salary'] = extract_gbp_salary(job['description'])
                 from ..core.sponsorship_filter import extract_closing_date

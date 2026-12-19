@@ -2,7 +2,8 @@ import aiohttp
 from typing import List, Tuple, Dict
 import asyncio
 import random
-from .salary_utils import extract_gbp_salary, clean_whitespace, strip_html_fast
+from .html_utils import sanitize_jd_html
+from .salary_utils import extract_gbp_salary, clean_whitespace
 
 def _ashby_salary(job_json: Dict) -> str:
     comp = job_json.get('compensation')
@@ -40,21 +41,21 @@ async def fetch_ashby(session: aiohttp.ClientSession, company: str) -> Tuple[str
                     'location': _ashby_location(j),
                     'url': j.get('jobUrl') or '',
                     'salary': _ashby_salary(j),
-                    'description': j.get('descriptionPlain') or j.get('descriptionHtml') or ''
+                    'description': j.get('descriptionHtml') or j.get('descriptionPlain') or ''
                 } for j in data.get('jobs', [])]
 
                 sem = asyncio.Semaphore(5)
                 async def fetch_desc(job):
                     async with sem:
                         if job.get('description'):
-                            job['description'] = strip_html_fast(job['description'])
+                            job['description'] = sanitize_jd_html(job['description'], is_full_page=False)
                         elif job['url']:
                             try:
                                 await asyncio.sleep(random.uniform(0.1, 0.4))
                                 async with session.get(job['url'], timeout=10, ssl=False) as r:
                                     if r.status == 200:
                                         html = await r.text()
-                                        job['description'] = strip_html_fast(html)
+                                        job['description'] = sanitize_jd_html(html, is_full_page=True)
                             except: pass
                         if not job.get('salary') and job.get('description'):
                             job['salary'] = extract_gbp_salary(job['description'])

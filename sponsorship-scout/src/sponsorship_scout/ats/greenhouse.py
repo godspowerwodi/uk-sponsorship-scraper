@@ -1,6 +1,7 @@
 import aiohttp
 from typing import List, Tuple, Dict
-from .salary_utils import extract_gbp_salary, strip_html_fast
+from .html_utils import sanitize_jd_html
+from .salary_utils import extract_gbp_salary
 
 def _greenhouse_location(job_json: Dict) -> str:
     primary = (job_json.get('location') or {}).get('name') or ''
@@ -30,7 +31,7 @@ async def fetch_greenhouse(session: aiohttp.ClientSession, company: str) -> Tupl
                 data = await resp.json()
                 jobs = []
                 for j in data.get('jobs', []):
-                    desc = strip_html_fast(j.get('content', ''))
+                    desc = sanitize_jd_html(j.get('content', ''), is_full_page=False)
                     jobs.append({
                         'title': j.get('title') or '',
                         'location': _greenhouse_location(j),

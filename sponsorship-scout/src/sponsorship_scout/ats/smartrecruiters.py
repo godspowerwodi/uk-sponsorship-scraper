@@ -1,7 +1,8 @@
 import asyncio
+import html as _html
 import aiohttp
 from typing import List, Tuple, Dict
-from bs4 import BeautifulSoup
+from .html_utils import sanitize_jd_html
 from .salary_utils import extract_gbp_salary, clean_whitespace
 
 async def fetch_smartrecruiters(session: aiohttp.ClientSession, company: str) -> Tuple[str, List[Dict]]:
@@ -67,8 +68,14 @@ async def fetch_smartrecruiters(session: aiohttp.ClientSession, company: str) ->
                             for key in ('jobDescription', 'qualifications', 'additionalInformation', 'companyDescription'):
                                 sec = sections.get(key)
                                 if isinstance(sec, dict) and sec.get('text'):
-                                    parts.append(BeautifulSoup(sec['text'], 'html.parser').get_text(separator=' ', strip=True))
-                            full_desc = ' '.join(parts).strip()
+                                    sec_html = sanitize_jd_html(sec['text'], is_full_page=False)
+                                    if sec_html:
+                                        sec_title = clean_whitespace(sec.get('title') or '')
+                                        if sec_title and not sec_html.lstrip().lower().startswith(('<h2', '<h3', '<h4')):
+                                            parts.append(f"<h3>{_html.escape(sec_title)}</h3>\n{sec_html}")
+                                        else:
+                                            parts.append(sec_html)
+                            full_desc = '\n'.join(parts).strip()
                             if full_desc:
                                 job['description'] = full_desc
                                 job['salary'] = extract_gbp_salary(full_desc)

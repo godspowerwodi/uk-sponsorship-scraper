@@ -97,6 +97,12 @@ _NO_SPONSORSHIP_PATTERNS = [
         r'(?:visa\s+)?sponsorship\b',
         re.IGNORECASE,
     ),
+    # 7. Civil Service / public sector phrasing: "not open to applicants/candidates who require visa sponsorship"
+    re.compile(
+        r'\bnot\s+open\s+to\s+(?:applicants?|candidates?|individuals?)\s+who\s+(?:require|need)\s+'
+        r'(?:uk\s+|skilled\s+worker\s+|work\s+|a\s+){0,3}(?:visa\s+)?sponsorship\b',
+        re.IGNORECASE,
+    ),
 ]
 
 # Generic NHS Trust-wide boilerplate: "Band 2, Band 3 and Band 4 roles are not eligible for sponsorship."
@@ -118,7 +124,8 @@ def excludes_visa_sponsorship(description: str, title: str = "") -> bool:
     Returns True if the job title or description contains an explicit, unambiguous
     statement that the role does NOT offer or is NOT eligible for UK visa sponsorship.
     """
-    text = f"{title or ''}\n{description or ''}".strip()
+    plain_desc = re.sub(r'<[^>]+>', ' ', description or '') if '<' in (description or '') else (description or '')
+    text = f"{title or ''}\n{plain_desc}".strip()
     if not text:
         return False
     # Fast pre-check so 99% of regex work is skipped if neither "sponsor" nor "visa" is mentioned
@@ -319,7 +326,7 @@ _CLOSING_LABEL_RE = re.compile(
     r'(?:closing\s+date|closes\s+on|closes|application\s+deadline|apply\s+by|'
     r'deadline\s+for\s+applications|applications?\s+close(?:\s+on)?)\s*[:\-–]?\s*'
     r'(?:(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*,?\s+)?'
-    r'(\d{1,2}(?:st|nd|rd|th)?\s+[a-z]{3,9}\s+\d{4}|'
+    r'(\d{1,2}(?:st|nd|rd|th)?[\s-]+[a-z]{3,9}[\s-]+\d{4}|'
     r'\d{4}-\d{2}-\d{2}|'
     r'\d{1,2}/\d{1,2}/\d{4}|'
     r'[a-z]{3,9}\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})',
@@ -358,8 +365,8 @@ def parse_date_to_iso(raw_date: str) -> str:
     if m:
         return _to_valid_iso_date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
 
-    # 3. UK "28 December 2026" or "10th Jan 2027"
-    m = re.match(r'^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\s+(\d{4})$', s, re.IGNORECASE)
+    # 3. UK "28 December 2026", "10th Jan 2027", or "13-Jan-2027"
+    m = re.match(r'^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([a-z]{3,9})[\s-]+(\d{4})$', s, re.IGNORECASE)
     if m and m.group(2).lower() in _MONTH_MAP:
         return _to_valid_iso_date(int(m.group(3)), _MONTH_MAP[m.group(2).lower()], int(m.group(1)))
 
