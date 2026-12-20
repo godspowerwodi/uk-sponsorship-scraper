@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import html
+import json
 import os
 import re
 import sys
@@ -67,6 +68,11 @@ D1_SCHEMA_STATEMENTS = [
       closing_date TEXT NOT NULL DEFAULT '',
       desc_plain TEXT NOT NULL DEFAULT '',
       sync_hash TEXT NOT NULL DEFAULT ''
+    )""",
+    """CREATE TABLE IF NOT EXISTS sync_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     )""",
     "CREATE INDEX IF NOT EXISTS idx_jobs_recent ON jobs (ts_ms DESC, id DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_salary ON jobs (salary_max DESC, ts_ms DESC)",
@@ -671,9 +677,61 @@ def main() -> int:
     else:
         print("5/5 Everything already up to date in D1 (0 descriptions fetched, 0 writes).")
 
-    count_rows = d1.query("SELECT COUNT(*) AS cnt FROM jobs")
-    final_cnt = count_rows[0]["cnt"] if count_rows else "?"
-    print(f"D1 sync complete: {final_cnt} live UK jobs ready at the Cloudflare edge in {time.time() - t0:.1f}s.")
+    # Pre-compute 1-row summary metadata so Cloudflare Workers read 1 row instead of
+    # running 27k-row COUNT(*) and broad-UK facet full-table scans on cold edge PoPs.
+    def _build_default_facets(subset: List[Dict[str, Any]]) -> Dict[str, Any]:
+        lvl_jr = sum(1 for r in subset if r.get("role_level") == "Junior / Entry")
+        lvl_mid = sum(1 for r in subset if r.get("role_level") == "Mid Level")
+        lvl_sr = sum(1 for r in subset if r.get("role_level") == "Senior / Lead")
+        lvl_dir = sum(1 for r in subset if r.get("role_level") == "Director / Exec")
+        sal_strict = sum(1 for r in subset if r.get("salary_check") == "Meets £41.7k")
+        sal_or_unk = sum(1 for r in subset if r.get("salary_check") in ("Meets £41.7k", "Unlisted"))
+        wk_rem = sum(1 for r in subset if r.get("is_remote"))
+        wk_hyb = sum(1 for r in subset if r.get("is_hybrid"))
+        conf_cnt = sum(1 for r in subset if r.get("sponsorship_confirmed"))
+        companies = {str(r.get("company") or "").strip().lower() for r in subset if r.get("company")}
+        total_n = len(subset)
+        return {
+            "facets": {
+                "level": {
+                    "Any": total_n,
+                    "Junior / Entry": lvl_jr,
+                    "Mid Level": lvl_mid,
+                    "Senior / Lead": lvl_sr,
+                    "Director / Exec": lvl_dir,
+                },
+                "salary": {
+                    "Any": total_n,
+                    "Meets Threshold or Unknown": sal_or_unk,
+                    "Strictly Meets Threshold": sal_strict,
+                },
+                "workplace": {
+                    "Any": total_n,
+                    "Remote": wk_rem,
+                    "Hybrid": wk_hyb,
+                },
+                "sponsorship_confirmed": conf_cnt,
+            },
+            "strictTotal": total_n,
+            "strictCompanies": len(companies),
+        }
+
+    all_recs = list(records.values())
+    broad_recs = [r for r in all_recs if r.get("is_uk_broad")]
+    summary_payload = {
+        "day": today_utc,
+        "total_live_jobs": len(all_recs),
+        "broad_uk_default": _build_default_facets(broad_recs),
+        "all_uk_default": _build_default_facets(all_recs),
+    }
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    d1.query(
+        "INSERT INTO sync_meta (key, value, updated_at) "
+        f"VALUES ('uk_summary', {sql_str(json.dumps(summary_payload, separators=(',', ':')))}, {sql_str(now_iso)}) "
+        "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
+    )
+
+    print(f"D1 sync complete: {len(all_recs)} live UK jobs + 1-row uk_summary ready at the Cloudflare edge in {time.time() - t0:.1f}s.")
     return 0
 
 
