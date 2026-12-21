@@ -3,6 +3,7 @@ import aiohttp
 import os
 import json
 import random
+import re
 from datetime import datetime
 from typing import List, Dict, Set
 
@@ -20,6 +21,59 @@ from .sponsorship_filter import (
 from .db_cache import get_existing_job_ids_with_desc, get_job_id_from_url
 from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS, fetch_workable
 from ..destinations import send_to_discord, send_to_gist, send_to_sqlite, send_to_supabase
+
+_LEGAL_SUFFIX_RE = re.compile(
+    r"\b(limited|ltd|plc|llp|inc|corp|corporation|group|holdings|uk|u\.k\.|nhs\s+foundation\s+trust|nhs\s+trust)\b",
+    re.IGNORECASE,
+)
+
+
+def _source_priority(url: str) -> int:
+    """Higher score wins when the same company+title appears across multiple platforms (Direct ATS > Portal)."""
+    u = (url or "").lower()
+    if any(d in u for d in ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com", "workable.com", "rippling.com")):
+        return 3
+    if any(d in u for d in ("jobs.nhs.uk", "trac.jobs", "jobs.ac.uk", "teaching-vacancies.service.gov.uk", "jobs.justice.gov.uk")):
+        return 2
+    return 1
+
+
+def _semantic_job_key(job: Dict) -> str:
+    company = _LEGAL_SUFFIX_RE.sub(" ", str(job.get("company") or "").lower())
+    company = re.sub(r"[^a-z0-9]+", " ", company).strip()
+    title = re.sub(r"[^a-z0-9]+", " ", str(job.get("title") or "").lower()).strip()
+    if not company or not title:
+        return ""
+    return f"{company}||{title}"
+
+
+def deduplicate_cross_source_jobs(jobs: List[Dict]) -> List[Dict]:
+    """Deduplicate overlapping listings across direct ATS boards and centralised portals (Direct ATS wins)."""
+    best_by_key: Dict[str, Dict] = {}
+    passthrough: List[Dict] = []
+
+    def _rank_tuple(j: Dict):
+        return (
+            _source_priority(j.get("url") or ""),
+            1 if j.get("sponsorship_confirmed") else 0,
+            1 if (j.get("salary") or "").strip() else 0,
+            len(str(j.get("description") or "")),
+            0 if j.get("_already_in_db") else 1,
+        )
+
+    for job in jobs:
+        key = _semantic_job_key(job)
+        if not key:
+            passthrough.append(job)
+            continue
+        existing = best_by_key.get(key)
+        if existing is None:
+            best_by_key[key] = job
+            continue
+        if _rank_tuple(job) > _rank_tuple(existing):
+            best_by_key[key] = job
+    return list(best_by_key.values()) + passthrough
+
 
 WORKABLE_MAX_TENANTS = 150
 
@@ -308,6 +362,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                 "jobs.nhs.uk" in url_lower
                 or "jobs.justice.gov.uk" in url_lower
                 or "civilservicejobs.service.gov.uk" in url_lower
+                or "teaching-vacancies.service.gov.uk" in url_lower
                 or "nhs" in company_lower
             )
             matches_loc = is_uk_location(job.get('location') or '', url=url, company=company)
@@ -349,7 +404,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                 is_spons, routes = sponsor_cache[company_lower]
                 if is_spons:
                     job['visa_routes'] = ', '.join(routes)
-                    job['sponsorship_confirmed'] = confirms_visa_sponsorship(job.get('description') or '', title=job.get('title') or '')
+                    job['sponsorship_confirmed'] = bool(job.get('sponsorship_confirmed')) or confirms_visa_sponsorship(job.get('description') or '', title=job.get('title') or '')
                     if is_ineligible_skilled_worker_title(job.get('title') or '', sponsorship_confirmed=job['sponsorship_confirmed']):
                         excluded_ineligible += 1
                         continue
@@ -366,6 +421,10 @@ async def run_engine(config: Config, search_terms: List[str] = None):
             print(f"[{profile.name}] Filtered out {excluded_expired} roles whose application closing date has already passed.")
                         
         if new_jobs:
+            before_dedup = len(new_jobs)
+            new_jobs = deduplicate_cross_source_jobs(new_jobs)
+            if len(new_jobs) < before_dedup:
+                print(f"[{profile.name}] Cross-source semantic dedup removed {before_dedup - len(new_jobs)} overlapping portal/ATS duplicates (Direct ATS prioritised).")
             process_destinations(new_jobs, profile)
             with open(history_file, "w") as f:
                 json.dump(list(history), f)
