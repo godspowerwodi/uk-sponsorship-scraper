@@ -1,9 +1,18 @@
 import asyncio
 import aiohttp
-from typing import List, Tuple, Dict
+from typing import List, Tuple, Dict, Optional, Set
 from .html_utils import sanitize_jd_html
 from .salary_utils import extract_gbp_salary, clean_whitespace
+from ..core.db_cache import get_job_id_from_url
 from ..core.location_filter import is_uk_location
+
+_EXISTING_RIPPLING_IDS: Set[str] = set()
+MAX_UNCACHED_DETAILS_PER_COMPANY = 200
+
+
+def set_existing_rippling_ids(ids: Optional[Set[str]]) -> None:
+    global _EXISTING_RIPPLING_IDS
+    _EXISTING_RIPPLING_IDS = set(ids or ())
 
 
 def _extract_rippling_salary(pay_details, desc: str) -> str:
@@ -24,11 +33,16 @@ def _extract_rippling_salary(pay_details, desc: str) -> str:
     return extract_gbp_salary(desc)
 
 
-async def fetch_rippling(session: aiohttp.ClientSession, company: str) -> Tuple[str, List[Dict]]:
+async def fetch_rippling(
+    session: aiohttp.ClientSession,
+    company: str,
+    existing_ids: Optional[Set[str]] = None,
+) -> Tuple[str, List[Dict]]:
     """
     Scrape UK-located live jobs from Rippling's single-host public ATS API (api.rippling.com).
-    Pre-filters to UK locations before fetching full descriptions so non-UK roles never waste requests.
+    Pre-filters to UK locations and skips detail fetches for jobs already stored with a JD in Supabase.
     """
+    known_ids = existing_ids if existing_ids is not None else _EXISTING_RIPPLING_IDS
     try:
         async with session.get(
             f"https://api.rippling.com/platform/api/ats/v1/board/{company}/jobs",
@@ -55,14 +69,18 @@ async def fetch_rippling(session: aiohttp.ClientSession, company: str) -> Tuple[
                     url = f"https://ats.rippling.com/{company}/jobs/{uuid}"
                 if not url:
                     continue
-                uk_jobs.append({
+                already_cached = get_job_id_from_url(url) in known_ids
+                entry = {
                     "title": clean_whitespace(j.get("name") or ""),
                     "location": loc_label or "United Kingdom",
                     "url": url,
                     "salary": "",
                     "description": "",
-                    "_uuid": uuid,
-                })
+                    "_uuid": "" if already_cached else uuid,
+                }
+                if already_cached:
+                    entry["_already_in_db"] = True
+                uk_jobs.append(entry)
 
             if not uk_jobs:
                 return company, []
@@ -104,8 +122,9 @@ async def fetch_rippling(session: aiohttp.ClientSession, company: str) -> Tuple[
                     except Exception:
                         pass
 
-            await asyncio.gather(*(fetch_detail(j) for j in uk_jobs[:120]))
-            for j in uk_jobs[120:]:
+            to_fetch = [j for j in uk_jobs if j.get("_uuid")]
+            await asyncio.gather(*(fetch_detail(j) for j in to_fetch[:MAX_UNCACHED_DETAILS_PER_COMPANY]))
+            for j in uk_jobs:
                 j.pop("_uuid", None)
 
             return company, uk_jobs

@@ -19,7 +19,13 @@ from .sponsorship_filter import (
     is_ineligible_skilled_worker_title,
 )
 from .db_cache import get_existing_job_ids_with_desc, get_job_id_from_url
-from ..ats import TENANT_SCRAPERS, CENTRALIZED_SCRAPERS, fetch_workable
+from ..ats import (
+    TENANT_SCRAPERS,
+    CENTRALIZED_SCRAPERS,
+    fetch_workable,
+    set_existing_smartrecruiters_ids,
+    set_existing_rippling_ids,
+)
 from ..destinations import send_to_discord, send_to_gist, send_to_sqlite, send_to_supabase
 
 _LEGAL_SUFFIX_RE = re.compile(
@@ -89,6 +95,18 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'}
     
     all_jobs = []
+
+    # Prefetch existing SmartRecruiters & Rippling job IDs that already have full JDs in Supabase
+    # so we skip redundant detail requests and backfill any previously capped (#121+) roles cleanly.
+    existing_sr_ids = get_existing_job_ids_with_desc("jobs.smartrecruiters.com")
+    set_existing_smartrecruiters_ids(existing_sr_ids)
+    existing_rippling_ids = get_existing_job_ids_with_desc("rippling.com")
+    set_existing_rippling_ids(existing_rippling_ids)
+    if existing_sr_ids or existing_rippling_ids:
+        print(
+            f"[DB Cache] Prefetched existing JD IDs: SmartRecruiters={len(existing_sr_ids)}, "
+            f"Rippling={len(existing_rippling_ids)}"
+        )
 
     async with aiohttp.ClientSession(connector=connector, headers=headers) as session:
         # Phase 1: Scan high-priority verified UK sponsors FIRST before the 125k speculative
