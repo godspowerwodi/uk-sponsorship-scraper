@@ -48,6 +48,8 @@ async def fetch_smartrecruiters(
                     posting_id = j.get('id') or ''
                     job_url = f"https://jobs.smartrecruiters.com/{company}/{posting_id}" if posting_id else ''
                     already_cached = bool(job_url and get_job_id_from_url(job_url) in known_ids)
+                    comp_obj = j.get('company')
+                    comp_display = clean_whitespace(comp_obj.get('name') or '') if isinstance(comp_obj, dict) else ''
                     entry = {
                         'title': clean_whitespace(j.get('name') or ''),
                         'location': loc_name,
@@ -56,6 +58,8 @@ async def fetch_smartrecruiters(
                         'description': '',
                         '_ref': '' if already_cached else (j.get('ref') or ''),
                     }
+                    if len(comp_display) >= 2:
+                        entry['company'] = comp_display
                     if already_cached:
                         entry['_already_in_db'] = True
                     jobs.append(entry)
