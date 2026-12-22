@@ -427,11 +427,13 @@ _INELIGIBLE_ELEMENTARY_TITLE_RE = re.compile(
     r'dining\s+room\s+(?:assistants?|attendants?)|'
     r'pot\s*wash(?:er)?|dishwashers?|'
     # Waiting, bar & front-of-house staff (SOC 9273 / 9274)
-    r'waiters?|waitress(?:es)?|baristas?|bartenders?|'
-    r'bar\s+(?:staff|person|tender|team\s+member|assistant|server|back|and\s+waiting)|'
+    r'waiters?|waitress(?:es)?|waiting\s+staff|baristas?|bartenders?|'
+    r'bar\s*(?:&|and)\s*waiting(?:\s+staff)?|'
+    r'bar\s+(?:staff|person|tender|team\s+member|assistant|server|back)|'
     r'front\s+of\s+house\s+(?:assistant|team\s+member|staff)|'
     r'hospitality\s+(?:assistant|team\s+member|staff)|'
-    r'pub\s+team\s+member|crew\s+member|'
+    r'hotel\s+(?:staff|team\s+members?|assistants?)|'
+    r'pub\s+(?:staff|team\s+members?)|crew\s+member|'
     # Receptionists, porters & concierge (SOC 4216 / 9235 / 9279)
     r'receptionists?|'
     r'front\s+desk\s+(?:agent|clerk|assistant|attendant|receptionist)|'
@@ -505,6 +507,10 @@ def is_ineligible_skilled_worker_title(title: str, sponsorship_confirmed: bool =
     if _INELIGIBLE_ELEMENTARY_TITLE_RE.search(clean):
         if _ELEMENTARY_EXEMPT_QUALIFIER_RE.search(clean):
             return False
+        return True
+
+    # Kitchen Team Leader / Housekeeping Supervisor (SOC 9272 / 6231 — ineligible under 2026 rules)
+    if re.search(r'\b(?:kitchen\s+team\s+leader|housekeeping\s+supervisor)\b', clean, re.IGNORECASE):
         return True
 
     if _INELIGIBLE_PHYSICAL_SECURITY_RE.search(clean):

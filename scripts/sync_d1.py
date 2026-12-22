@@ -187,11 +187,10 @@ def is_uk_job(row: Dict[str, Any]) -> bool:
         return True
     if not loc:
         return False
-    if UK_LOC_RE.search(loc) or UK_POSTCODE_RE.search(loc):
-        if re.search(r"\bnew york\b", loc, re.I) and not re.search(
-            r"\b(uk|united kingdom|london|england|scotland|wales)\b", loc, re.I
-        ):
-            return False
+    # Strip foreign homonym phrases before checking UK nations/cities
+    # (e.g. "New South Wales" contains "Wales", "New York" contains "York", "New England" contains "England")
+    loc_for_uk = re.sub(r"\b(?:new\s+south\s+wales|new\s+england|new\s+york)\b", "", loc, flags=re.I)
+    if UK_LOC_RE.search(loc_for_uk) or UK_POSTCODE_RE.search(loc_for_uk):
         return True
     if NON_UK_LOC_RE.search(loc):
         return False
