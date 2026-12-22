@@ -178,10 +178,12 @@ def is_uk_job(row: Dict[str, Any]) -> bool:
         d in url
         for d in (
             "jobs.nhs.uk",
+            "jobs.scot.nhs.uk",
             "jobs.ac.uk",
             "jobs.justice.gov.uk",
             "careers.dwp.gov.uk",
             "civilservicejobs.service.gov.uk",
+            "teaching-vacancies.service.gov.uk",
         )
     ) or re.search(r"\bnhs\b", company):
         return True
@@ -383,10 +385,12 @@ def fetch_supabase_descriptions_by_ids(supabase_url: str, supabase_key: str, job
 
 PUBLIC_SECTOR_DOMAINS = (
     "jobs.nhs.uk",
+    "jobs.scot.nhs.uk",
     "jobs.ac.uk",
     "jobs.justice.gov.uk",
     "careers.dwp.gov.uk",
     "civilservicejobs.service.gov.uk",
+    "teaching-vacancies.service.gov.uk",
 )
 
 

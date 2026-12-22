@@ -179,10 +179,12 @@ def is_uk_location(location: str, url: str = "", company: str = "") -> bool:
         domain in url_lower
         for domain in (
             "jobs.nhs.uk",
+            "jobs.scot.nhs.uk",
             "jobs.ac.uk",
             "jobs.justice.gov.uk",
             "careers.dwp.gov.uk",
             "civilservicejobs.service.gov.uk",
+            "teaching-vacancies.service.gov.uk",
         )
     ):
         return True

@@ -39,7 +39,7 @@ def _source_priority(url: str) -> int:
     u = (url or "").lower()
     if any(d in u for d in ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com", "workable.com", "rippling.com")):
         return 3
-    if any(d in u for d in ("jobs.nhs.uk", "trac.jobs", "jobs.ac.uk", "teaching-vacancies.service.gov.uk", "jobs.justice.gov.uk")):
+    if any(d in u for d in ("jobs.nhs.uk", "jobs.scot.nhs.uk", "trac.jobs", "jobs.ac.uk", "teaching-vacancies.service.gov.uk", "jobs.justice.gov.uk")):
         return 2
     return 1
 
@@ -378,6 +378,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
             company_lower = company.lower()
             is_uk_public_portal = (
                 "jobs.nhs.uk" in url_lower
+                or "jobs.scot.nhs.uk" in url_lower
                 or "jobs.justice.gov.uk" in url_lower
                 or "civilservicejobs.service.gov.uk" in url_lower
                 or "teaching-vacancies.service.gov.uk" in url_lower
