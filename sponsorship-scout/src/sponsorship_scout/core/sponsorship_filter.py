@@ -19,15 +19,34 @@ _NO_SPONSORSHIP_PATTERNS = [
         r'(?:uk\s+|skilled\s+worker\s+|work\s+|a\s+){0,3}(?:visa\s+)?sponsorship\b',
         re.IGNORECASE,
     ),
-    # 2. "unable / not able / not in a position to offer/provide/support/issue visa sponsorship or sponsor"
+    # 2. "unable / not [currently] able / not in a position [to] offer/provide/support/issue visa sponsorship or sponsor"
+    #    Optional "to" also catches employer typos like "We are not able offer visa sponsorship."
     re.compile(
-        r'\b(?:unable|not\s+able|not\s+in\s+a\s+position)\s+to\s+'
-        r'(?:currently\s+)?'
+        r'\b(?:unable|not\s+(?:(?:currently|presently|unfortunately|regrettably)\s+)?able|not\s+in\s+a\s+position)\s+'
+        r'(?:to\s+)?(?:currently\s+)?'
         r'(?:(?:offer|provide|support|grant|issue|arrange|consider|facilitate)\s+'
         r'(?:any\s+|uk\s+|skilled\s+worker\s+|tier\s*2\s+|work\s+|a\s+){0,4}'
         r'(?:visa\s+)?(?:sponsorship|certificate\s+of\s+sponsorship)\b|'
         r'sponsor\s+(?:visas?|work\s+visas?|skilled\s+worker|tier\s*2|applicants?|candidates?|individuals?|this\s+(?:role|post|position)|for\s+this)\b|'
         r'sponsor\b(?=\s*(?:[.,;!?)]|$)))',
+        re.IGNORECASE,
+    ),
+    # 2b. "not [currently/longer] offering/providing/supporting/sponsoring visa sponsorship / visas"
+    #     (excludes caveats like "not sponsoring for every role")
+    re.compile(
+        r'\b(?:not|no\s+longer)\s+(?:(?:currently|presently|unfortunately|regrettably)\s+)?'
+        r'(?:(?:offering|providing|supporting|granting|issuing)\s+'
+        r'(?:any\s+|uk\s+|skilled\s+worker\s+|tier\s*2\s+|work\s+|a\s+){0,4}'
+        r'(?:visa\s+)?(?:sponsorship|certificate\s+of\s+sponsorship)\b|'
+        r'sponsoring\s+(?:any\s+|uk\s+|work\s+|skilled\s+worker\s+|tier\s*2\s+){0,3}(?:visas?|applicants?|candidates?)\b)'
+        r'(?!\s+(?:for|in)\s+(?:every|all)\b)',
+        re.IGNORECASE,
+    ),
+    # 2c. "do not accept applications from overseas [applicants] who do not already have a permit/right to work"
+    re.compile(
+        r'\b(?:do\s+not|don[\'’]t|cannot|can[\'’]t|unable\s+to)\s+accept\s+applications?\s+from\s+'
+        r'(?:overseas|international)(?:\s+(?:applicants?|candidates?))?\s+who\s+do\s+not\s+'
+        r'(?:already\s+)?(?:have|hold)\s+(?:a\s+|the\s+)?(?:permit|right)\s+to\s+work\b',
         re.IGNORECASE,
     ),
     # 3a. "cannot / do not / does not / will not offer/provide/support/issue visa sponsorship"
@@ -262,10 +281,16 @@ _CONDITIONAL_SPONSORSHIP_DISCLAIMER_RE = re.compile(
     r'not\s+all\s+(?:of\s+our\s+)?(?:roles|posts|positions|jobs|vacancies)\s+(?:are|will\s+be)\s+eligible\s+for\s+(?:uk\s+|skilled\s+worker\s+|health\s+and\s+care\s+)?(?:visa\s+)?sponsorship|'
     r'not\s+every\s+(?:role|post|position|job|vacancy)\s+(?:is|will\s+be)\s+eligible\s+for\s+(?:visa\s+)?sponsorship|'
     r'(?:this\s+)?(?:role|post|position|job|vacancy)\s+(?:may|might)\s+not\s+(?:be\s+eligible|qualify|meet\s+the\s+(?:criteria|requirements?))\s+for\s+(?:a\s+|uk\s+|skilled\s+worker\s+|health\s+and\s+care\s+)?(?:visa\s+|certificate\s+of\s+)?sponsorship|'
+    r'(?:salary\s+(?:for\s+(?:this|the)\s+(?:role|post|position|job)\s+)?)(?:may|might)\s+not\s+meet\s+(?:the\s+)?(?:minimum\s+)?(?:salary\s+)?(?:threshold|criteria|requirements?)\s+(?:required\s+)?for\s+(?:visa\s+)?sponsorship|'
     r'(?:may|might)\s+not\s+be\s+eligible\s+for\s+(?:a\s+|uk\s+|skilled\s+worker\s+|health\s+and\s+care\s+|tier\s*2\s+|work\s+)?(?:visa\s+)?sponsorship|'
     r'(?:visa\s+)?(?:sponsorship|certificate\s+of\s+sponsorship)\s+(?:is\s+)?not\s+guaranteed|'
     r'check\s+(?:if|whether)\s+(?:this\s+)?(?:role|post|position|job|you)\s+(?:is|are)\s+eligible\s+for\s+(?:visa\s+)?sponsorship'
     r')\b',
+    re.IGNORECASE,
+)
+
+_CLAUSE_NEGATION_RE = re.compile(
+    r'\b(?:not|no|never|unable|cannot|can[\'’]?t|don[\'’]?t|doesn[\'’]?t|won[\'’]?t|aren[\'’]?t|isn[\'’]?t|without|ineligible|neither|nor)\b',
     re.IGNORECASE,
 )
 
@@ -325,10 +350,27 @@ _POSITIVE_SPONSORSHIP_PATTERNS = [
 ]
 
 
+def _has_affirmative_positive_match(normalized: str) -> bool:
+    """
+    Matches positive sponsorship patterns ONLY when the immediately preceding
+    text in the same clause (stopping at punctuation boundaries) contains no
+    negation word (guards against employer typos like "not able offer visa sponsorship").
+    """
+    for pat in _POSITIVE_SPONSORSHIP_PATTERNS:
+        for m in pat.finditer(normalized):
+            window_start = max(0, m.start() - 60)
+            prefix = normalized[window_start:m.start()]
+            # Restrict prefix to the current clause (after last sentence/clause punctuation)
+            clause_prefix = re.split(r'[.!?;:,\n]', prefix)[-1]
+            if not _CLAUSE_NEGATION_RE.search(clause_prefix):
+                return True
+    return False
+
+
 def confirms_visa_sponsorship(description: str, title: str = "") -> bool:
     """
     Returns True if the job description explicitly confirms UK visa sponsorship is available,
-    guarded against negative disclaimers and generic "not all roles / may not be eligible" notices.
+    guarded against negative disclaimers, typo-laden negations, and generic "not all roles / may not be eligible" notices.
     """
     text = f"{title or ''}\n{_FORM_HTML_TAG_RE.sub(' ', description or '')}".strip()
     if not text:
@@ -341,7 +383,7 @@ def confirms_visa_sponsorship(description: str, title: str = "") -> bool:
     normalized = " ".join(text.split())
     if _CONDITIONAL_SPONSORSHIP_DISCLAIMER_RE.search(normalized):
         return False
-    return any(pat.search(normalized) for pat in _POSITIVE_SPONSORSHIP_PATTERNS)
+    return _has_affirmative_positive_match(normalized)
 
 
 _MONTH_MAP = {
