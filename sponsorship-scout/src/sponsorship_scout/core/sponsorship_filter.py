@@ -525,20 +525,38 @@ _SECURITY_EXEMPT_QUALIFIER_RE = re.compile(
 )
 
 
+_INTERNAL_ONLY_TITLE_RE = re.compile(
+    r'\b(?:'
+    r'internal(?:\s+[a-z0-9&-]+){0,3}\s+(?:applicants?|candidates?|staff|employees?|vacanc(?:y|ies)|secondments?|applications?)\s+only|'
+    r'internal\s+only|'
+    r'for\s+internal(?:\s+[a-z0-9&-]+){0,2}\s+(?:applicants?|candidates?|staff|employees?)\s+only|'
+    r'(?:current|existing)\s+(?:[a-z0-9&-]+\s+){0,2}(?:staff|employees?)\s+only|'
+    r'secondment\s+only\s*[-–—:(]?\s*internal'
+    r')\b',
+    re.IGNORECASE,
+)
+
+
 def is_ineligible_skilled_worker_title(title: str, sponsorship_confirmed: bool = False) -> bool:
     """
-    Returns True if the job title unambiguously belongs to a UK Skilled Worker
-    ineligible elementary occupation (e.g. Cleaner, Housekeeper, Kitchen Porter,
-    Catering Assistant, Receptionist, Waiter, Delivery Driver, Warehouse Operative,
-    Retail Assistant, Physical Security Guard/Officer).
+    Returns True if the job title is either:
+      - Explicitly restricted to internal applicants/staff only (excluded regardless of sponsorship_confirmed), or
+      - Unambiguously belongs to a UK Skilled Worker ineligible elementary occupation
+        (e.g. Cleaner, Housekeeper, Kitchen Porter, Catering Assistant, Receptionist, Waiter,
+        Delivery Driver, Warehouse Operative, Retail Assistant, Physical Security Guard/Officer).
 
-    Never excludes roles where sponsorship_confirmed=True or where managerial,
+    Never excludes elementary-title roles where sponsorship_confirmed=True or where managerial,
     clinical, or technical qualifiers indicate a Skilled Worker-eligible SOC code.
     """
-    if sponsorship_confirmed:
-        return False
     clean = " ".join(str(title or "").split()).strip()
     if not clean:
+        return False
+
+    # External job seekers can never apply to internal-only NHS/corporate postings
+    if _INTERNAL_ONLY_TITLE_RE.search(clean):
+        return True
+
+    if sponsorship_confirmed:
         return False
 
     if _INELIGIBLE_ELEMENTARY_TITLE_RE.search(clean):
