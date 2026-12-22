@@ -270,6 +270,7 @@ def main():
 
     # Step 2: Paged description scan for sponsorship_confirmed, closing_date, expired roles & JD exclusions
     confirmed_ids: List[str] = []
+    unconfirm_ids: List[str] = []
     closing_updates: List[Tuple[str, str]] = []
     expired_ids: List[str] = []
     jd_excluded_ids: List[str] = []
@@ -283,7 +284,7 @@ def main():
         while True:
             resp = (
                 supabase.table("jobs")
-                .select("id,title,company,description")
+                .select("id,title,company,url,description,sponsorship_confirmed")
                 .range(offset, offset + batch_size - 1)
                 .execute()
             )
@@ -297,11 +298,14 @@ def main():
                     continue
                 title = row.get("title") or ""
                 desc = row.get("description") or ""
+                url_low = str(row.get("url") or "").lower()
+                was_confirmed = bool(row.get("sponsorship_confirmed"))
                 if excludes_visa_sponsorship(desc, title=title):
                     jd_excluded_ids.append(jid)
                     delete_ids.add(jid)
                     continue
-                is_confirmed = confirms_visa_sponsorship(desc, title=title)
+                is_native_confirmed = "teaching-vacancies.service.gov.uk" in url_low
+                is_confirmed = is_native_confirmed or confirms_visa_sponsorship(desc, title=title)
                 if is_ineligible_skilled_worker_title(title, sponsorship_confirmed=is_confirmed):
                     ineligible_title_ids.append(jid)
                     delete_ids.add(jid)
@@ -313,8 +317,10 @@ def main():
                         delete_ids.add(jid)
                         continue
                     closing_updates.append((jid, c_iso))
-                if is_confirmed:
+                if is_confirmed and not was_confirmed:
                     confirmed_ids.append(jid)
+                elif not is_confirmed and was_confirmed:
+                    unconfirm_ids.append(jid)
             if len(batch) < batch_size:
                 break
             offset += batch_size
@@ -325,6 +331,7 @@ def main():
     print(f"      * Explicit no-sponsorship JD:  {len(jd_excluded_ids)}")
     print(f"      * Ineligible elementary title: {len(ineligible_title_ids)}")
     print(f"  - To MARK sponsorship_confirmed:   {len(confirmed_ids)}")
+    print(f"  - To CLEAR false confirmed flag:   {len(unconfirm_ids)}")
     print(f"  - To SET future closing_date:      {len(closing_updates)}")
 
     if not args.apply:
@@ -343,6 +350,12 @@ def main():
         chunk = confirmed_ids[i : i + 200]
         supabase.table("jobs").update({"sponsorship_confirmed": True}).in_("id", chunk).execute()
     print(f"[Applied] Marked {len(confirmed_ids)} rows as sponsorship_confirmed = true.")
+
+    # Clear stale false-positive sponsorship_confirmed flags in chunks of 200
+    for i in range(0, len(unconfirm_ids), 200):
+        chunk = unconfirm_ids[i : i + 200]
+        supabase.table("jobs").update({"sponsorship_confirmed": False}).in_("id", chunk).execute()
+    print(f"[Applied] Cleared sponsorship_confirmed = false on {len(unconfirm_ids)} rows.")
 
     # Group closing_date updates by date so each distinct date is a single bulk UPDATE!
     by_date: Dict[str, List[str]] = {}

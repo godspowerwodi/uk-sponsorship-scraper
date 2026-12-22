@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import html
+import json
 import os
 import re
 import sys
@@ -67,6 +68,11 @@ D1_SCHEMA_STATEMENTS = [
       closing_date TEXT NOT NULL DEFAULT '',
       desc_plain TEXT NOT NULL DEFAULT '',
       sync_hash TEXT NOT NULL DEFAULT ''
+    )""",
+    """CREATE TABLE IF NOT EXISTS sync_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     )""",
     "CREATE INDEX IF NOT EXISTS idx_jobs_recent ON jobs (ts_ms DESC, id DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_salary ON jobs (salary_max DESC, ts_ms DESC)",
@@ -172,20 +178,21 @@ def is_uk_job(row: Dict[str, Any]) -> bool:
         d in url
         for d in (
             "jobs.nhs.uk",
+            "jobs.scot.nhs.uk",
             "jobs.ac.uk",
             "jobs.justice.gov.uk",
             "careers.dwp.gov.uk",
             "civilservicejobs.service.gov.uk",
+            "teaching-vacancies.service.gov.uk",
         )
     ) or re.search(r"\bnhs\b", company):
         return True
     if not loc:
         return False
-    if UK_LOC_RE.search(loc) or UK_POSTCODE_RE.search(loc):
-        if re.search(r"\bnew york\b", loc, re.I) and not re.search(
-            r"\b(uk|united kingdom|london|england|scotland|wales)\b", loc, re.I
-        ):
-            return False
+    # Strip foreign homonym phrases before checking UK nations/cities
+    # (e.g. "New South Wales" contains "Wales", "New York" contains "York", "New England" contains "England")
+    loc_for_uk = re.sub(r"\b(?:new\s+south\s+wales|new\s+england|new\s+york)\b", "", loc, flags=re.I)
+    if UK_LOC_RE.search(loc_for_uk) or UK_POSTCODE_RE.search(loc_for_uk):
         return True
     if NON_UK_LOC_RE.search(loc):
         return False
@@ -378,10 +385,12 @@ def fetch_supabase_descriptions_by_ids(supabase_url: str, supabase_key: str, job
 
 PUBLIC_SECTOR_DOMAINS = (
     "jobs.nhs.uk",
+    "jobs.scot.nhs.uk",
     "jobs.ac.uk",
     "jobs.justice.gov.uk",
     "careers.dwp.gov.uk",
     "civilservicejobs.service.gov.uk",
+    "teaching-vacancies.service.gov.uk",
 )
 
 
@@ -615,13 +624,17 @@ def main() -> int:
         print("2/5 Ensuring D1 schema & FTS5 triggers...")
         d1.ensure_schema()
 
-    print("3/5 Reading existing D1 sync_hash map...")
+    print("3/5 Reading existing D1 sync_hash & desc_len map...")
     existing_map: Dict[str, str] = {}
+    empty_desc_ids: set[str] = set()
     try:
-        rows = d1.query("SELECT id, sync_hash FROM jobs")
+        rows = d1.query("SELECT id, sync_hash, LENGTH(desc_plain) AS desc_len FROM jobs")
         for r in rows:
             if r.get("id"):
-                existing_map[str(r["id"])] = str(r.get("sync_hash") or "")
+                jid = str(r["id"])
+                existing_map[jid] = str(r.get("sync_hash") or "")
+                if int(r.get("desc_len") or 0) < 80:
+                    empty_desc_ids.add(jid)
     except Exception as exc:
         if args.dry_run:
             print(f"    (Dry-run note: jobs table may not exist yet: {exc})")
@@ -629,15 +642,22 @@ def main() -> int:
             raise
 
     to_delete = [jid for jid in existing_map.keys() if jid not in records]
-    to_upsert = [
+    changed_upserts = [
         rec
         for jid, rec in records.items()
         if args.full or existing_map.get(jid) != rec["sync_hash"]
     ]
-    unchanged = len(records) - len(to_upsert)
+    changed_ids = {rec["id"] for rec in changed_upserts}
+    backfill_candidates = [
+        rec
+        for jid, rec in records.items()
+        if jid in empty_desc_ids and jid not in changed_ids
+    ][:1500]
+    unchanged = len(records) - len(changed_upserts)
 
     print(
-        f"4/5 Delta plan: {len(to_upsert)} upserts, {len(to_delete)} deletes, {unchanged} unchanged (0 desc egress, 0 D1 writes)"
+        f"4/5 Delta plan: {len(changed_upserts)} changed upserts, {len(backfill_candidates)} empty-JD backfill checks, "
+        f"{len(to_delete)} deletes, {unchanged} unchanged"
     )
 
     if args.dry_run:
@@ -649,16 +669,32 @@ def main() -> int:
         in_list = ",".join(sql_str(jid) for jid in chunk)
         d1.query(f"DELETE FROM jobs WHERE id IN ({in_list})")
 
+    to_upsert = list(changed_upserts)
+    fetch_ids = [r["id"] for r in changed_upserts] + [r["id"] for r in backfill_candidates]
+    if fetch_ids:
+        print(
+            f"5/5 Fetching descriptions for {len(changed_upserts)} new/changed jobs "
+            f"+ checking {len(backfill_candidates)} empty-JD D1 rows..."
+        )
+        desc_map = fetch_supabase_descriptions_by_ids(supa_url, supa_key, fetch_ids)
+        for rec in changed_upserts:
+            rec["desc_plain"] = clean_desc_plain(desc_map.get(rec["id"], ""))
+
+        backfilled = 0
+        for rec in backfill_candidates:
+            cleaned = clean_desc_plain(desc_map.get(rec["id"], ""))
+            if len(cleaned) >= 80:
+                rec["desc_plain"] = cleaned
+                to_upsert.append(rec)
+                backfilled += 1
+        if backfill_candidates:
+            print(f"    Empty-JD backfill: {backfilled}/{len(backfill_candidates)} now have descriptions and will update D1 (0 writes for still-empty rows).")
+
     if len(to_upsert) > args.max_upserts:
         print(f"    Capping upserts to --max-upserts={args.max_upserts}")
         to_upsert = to_upsert[: args.max_upserts]
 
     if to_upsert:
-        print(f"5/5 Fetching descriptions ONLY for {len(to_upsert)} new/changed jobs and syncing to D1...")
-        desc_map = fetch_supabase_descriptions_by_ids(supa_url, supa_key, [r["id"] for r in to_upsert])
-        for rec in to_upsert:
-            rec["desc_plain"] = clean_desc_plain(desc_map.get(rec["id"], ""))
-
         bs = max(1, min(50, args.batch_size))
         done = 0
         for i in range(0, len(to_upsert), bs):
@@ -669,11 +705,63 @@ def main() -> int:
             if done % 500 == 0 or done == len(to_upsert):
                 print(f"    Synced {done}/{len(to_upsert)} jobs to D1 ({time.time() - t0:.1f}s)")
     else:
-        print("5/5 Everything already up to date in D1 (0 descriptions fetched, 0 writes).")
+        print("5/5 Everything already up to date in D1 (0 writes).")
 
-    count_rows = d1.query("SELECT COUNT(*) AS cnt FROM jobs")
-    final_cnt = count_rows[0]["cnt"] if count_rows else "?"
-    print(f"D1 sync complete: {final_cnt} live UK jobs ready at the Cloudflare edge in {time.time() - t0:.1f}s.")
+    # Pre-compute 1-row summary metadata so Cloudflare Workers read 1 row instead of
+    # running 27k-row COUNT(*) and broad-UK facet full-table scans on cold edge PoPs.
+    def _build_default_facets(subset: List[Dict[str, Any]]) -> Dict[str, Any]:
+        lvl_jr = sum(1 for r in subset if r.get("role_level") == "Junior / Entry")
+        lvl_mid = sum(1 for r in subset if r.get("role_level") == "Mid Level")
+        lvl_sr = sum(1 for r in subset if r.get("role_level") == "Senior / Lead")
+        lvl_dir = sum(1 for r in subset if r.get("role_level") == "Director / Exec")
+        sal_strict = sum(1 for r in subset if r.get("salary_check") == "Meets £41.7k")
+        sal_or_unk = sum(1 for r in subset if r.get("salary_check") in ("Meets £41.7k", "Unlisted"))
+        wk_rem = sum(1 for r in subset if r.get("is_remote"))
+        wk_hyb = sum(1 for r in subset if r.get("is_hybrid"))
+        conf_cnt = sum(1 for r in subset if r.get("sponsorship_confirmed"))
+        companies = {str(r.get("company") or "").strip().lower() for r in subset if r.get("company")}
+        total_n = len(subset)
+        return {
+            "facets": {
+                "level": {
+                    "Any": total_n,
+                    "Junior / Entry": lvl_jr,
+                    "Mid Level": lvl_mid,
+                    "Senior / Lead": lvl_sr,
+                    "Director / Exec": lvl_dir,
+                },
+                "salary": {
+                    "Any": total_n,
+                    "Meets Threshold or Unknown": sal_or_unk,
+                    "Strictly Meets Threshold": sal_strict,
+                },
+                "workplace": {
+                    "Any": total_n,
+                    "Remote": wk_rem,
+                    "Hybrid": wk_hyb,
+                },
+                "sponsorship_confirmed": conf_cnt,
+            },
+            "strictTotal": total_n,
+            "strictCompanies": len(companies),
+        }
+
+    all_recs = list(records.values())
+    broad_recs = [r for r in all_recs if r.get("is_uk_broad")]
+    summary_payload = {
+        "day": today_utc,
+        "total_live_jobs": len(all_recs),
+        "broad_uk_default": _build_default_facets(broad_recs),
+        "all_uk_default": _build_default_facets(all_recs),
+    }
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    d1.query(
+        "INSERT INTO sync_meta (key, value, updated_at) "
+        f"VALUES ('uk_summary', {sql_str(json.dumps(summary_payload, separators=(',', ':')))}, {sql_str(now_iso)}) "
+        "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
+    )
+
+    print(f"D1 sync complete: {len(all_recs)} live UK jobs + 1-row uk_summary ready at the Cloudflare edge in {time.time() - t0:.1f}s.")
     return 0
 
 

@@ -143,7 +143,9 @@ _NON_UK_HOMONYM_RE = re.compile(
     r'salisbury\s*,\s*(?:md|nc|ma)\b|'
     r'winchester\s*,\s*(?:va|ma|ky|tn)\b|'
     r'portsmouth\s*,\s*(?:nh|va|oh|ri)\b|'
-    r'new york\b'
+    r'new\s+south\s+wales\b|'
+    r'new\s+england\b|'
+    r'new\s+york\b'
     r')',
     re.IGNORECASE,
 )
@@ -177,10 +179,12 @@ def is_uk_location(location: str, url: str = "", company: str = "") -> bool:
         domain in url_lower
         for domain in (
             "jobs.nhs.uk",
+            "jobs.scot.nhs.uk",
             "jobs.ac.uk",
             "jobs.justice.gov.uk",
             "careers.dwp.gov.uk",
             "civilservicejobs.service.gov.uk",
+            "teaching-vacancies.service.gov.uk",
         )
     ):
         return True
@@ -195,17 +199,19 @@ def is_uk_location(location: str, url: str = "", company: str = "") -> bool:
     if not raw:
         return False
 
-    # 1. Explicit UK country/nation marker (e.g. "UK", "United Kingdom", "England", "Scotland", "Wales")
-    #    Safe even on multi-office roles like "London, UK; Berlin, Germany" or "Remote - UK / EMEA".
-    if _UK_COUNTRY_RE.search(raw):
-        return True
-
-    # 2. UK postcode (e.g. "EC2A 4NE", "SW1A 1AA")
-    if _UK_POSTCODE_RE.search(raw):
-        return True
-
-    # 3. Reject known non-UK homonyms ("London, Ontario", "Cambridge, MA", "New York", "Perth, WA")
+    # 1. Strip known non-UK homonyms BEFORE checking UK country/nation markers so
+    #    "Sydney, New South Wales, Australia" never matches "Wales" and
+    #    "Boston, New England, USA" never matches "England".
     cleaned = _NON_UK_HOMONYM_RE.sub("", raw)
+
+    # 2. Explicit UK country/nation marker (e.g. "UK", "United Kingdom", "England", "Scotland", "Wales")
+    #    Safe even on multi-office roles like "London, UK; Berlin, Germany" or "Remote - UK / EMEA".
+    if _UK_COUNTRY_RE.search(cleaned):
+        return True
+
+    # 3. UK postcode (e.g. "EC2A 4NE", "SW1A 1AA")
+    if _UK_POSTCODE_RE.search(cleaned):
+        return True
 
     # 4. If no foreign markers remain, require a positive UK city/county match
     has_foreign = bool(_FOREIGN_RE.search(cleaned)) or bool(_US_STATE_CODE_RE.search(cleaned))
