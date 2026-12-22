@@ -97,12 +97,13 @@ async def fetch_adzuna_api(session: aiohttp.ClientSession, search_terms: List[st
                     if is_recruitment_agency(company):
                         continue
                     title = clean_whitespace(item.get("title") or "")
-                    # Strip tracking query params from Adzuna landing URL for clean canonical deduplication
+                    # Preserve full Adzuna redirect_url (required for Adzuna click routing & API attribution),
+                    # while deduplicating cleanly by Adzuna ad ID / base path.
                     raw_url = clean_whitespace(item.get("redirect_url") or "")
                     if not title or not raw_url:
                         continue
-                    canon_url = raw_url.split("?", 1)[0].strip()
-                    if canon_url in by_url:
+                    dedup_key = str(item.get("id") or raw_url.split("?", 1)[0]).strip()
+                    if dedup_key in by_url:
                         continue
                     loc_obj = item.get("location") or {}
                     loc_display = clean_whitespace(
@@ -111,12 +112,12 @@ async def fetch_adzuna_api(session: aiohttp.ClientSession, search_terms: List[st
                     location = f"{loc_display}, UK" if loc_display and "uk" not in loc_display.lower() else (loc_display or "United Kingdom")
                     desc = clean_whitespace(item.get("description") or "")
                     salary = _format_adzuna_salary(item, desc)
-                    by_url[canon_url] = {
+                    by_url[dedup_key] = {
                         "title": title,
                         "company": company,
                         "location": location,
                         "salary": salary,
-                        "url": canon_url,
+                        "url": raw_url,
                         "description": desc,
                     }
         except Exception:
