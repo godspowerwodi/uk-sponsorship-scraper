@@ -32,7 +32,7 @@ REED_QUERIES = [
     "actuary",
 ]
 
-MAX_UNCACHED_DETAILS_PER_RUN = 150
+MAX_UNCACHED_DETAILS_PER_RUN = 250
 
 # Strict third-party recruitment agency / staffing firm exclusion patterns
 AGENCY_NAME_RE = re.compile(
@@ -147,14 +147,13 @@ async def fetch_reed_api(session: aiohttp.ClientSession, search_terms: List[str]
                     location = f"{loc}, UK" if loc and "uk" not in loc.lower() else (loc or "United Kingdom")
                     salary = _format_reed_salary(item.get("minimumSalary"), item.get("maximumSalary"), item.get("currency"))
                     closing = _parse_reed_date_ddmmyyyy(item.get("expirationDate") or "")
-                    snippet = clean_whitespace(item.get("jobDescription") or "")
                     by_id[jid] = {
                         "title": title,
                         "company": employer,
                         "location": location,
                         "salary": salary,
                         "url": url,
-                        "description": snippet,
+                        "description": "",
                         "closing_date": closing,
                         "_reed_id": jid,
                     }
@@ -166,7 +165,8 @@ async def fetch_reed_api(session: aiohttp.ClientSession, search_terms: List[str]
         print("[Reed API] Found 0 direct-employer candidates.")
         return "Reed API", []
 
-    existing_ids = get_existing_job_ids_with_desc("reed.co.uk")
+    # Exclude previously ingested truncated Reed search previews (<650 chars ending in '...') so they self-heal
+    existing_ids = get_existing_job_ids_with_desc("reed.co.uk", exclude_truncated=True)
     cached_jobs: List[Dict] = []
     to_fetch: List[Dict] = []
 
@@ -178,34 +178,35 @@ async def fetch_reed_api(session: aiohttp.ClientSession, search_terms: List[str]
         else:
             to_fetch.append(job)
 
-    sem = asyncio.Semaphore(4)
+    sem = asyncio.Semaphore(5)
+    fetched_jobs: List[Dict] = []
 
     async def fetch_detail(job: Dict):
         rid = job.pop("_reed_id", "")
         if not rid or rate_limited:
             return
         async with sem:
-            await asyncio.sleep(random.uniform(0.2, 0.45))
+            await asyncio.sleep(random.uniform(0.18, 0.38))
             try:
                 async with session.get(f"{REED_DETAIL_URL}/{rid}", auth=auth, timeout=12, ssl=False) as r:
                     if r.status == 200:
                         detail = await r.json()
                         raw_desc = detail.get("jobDescription") or ""
                         clean_desc = sanitize_jd_html(raw_desc, is_full_page=False)
-                        if clean_desc:
+                        if clean_desc and len(clean_desc) >= 80:
                             job["description"] = clean_desc
                             if not job["salary"]:
                                 job["salary"] = extract_gbp_salary(clean_desc)
+                            fetched_jobs.append(job)
             except Exception:
                 pass
 
     await asyncio.gather(*(fetch_detail(j) for j in to_fetch[:MAX_UNCACHED_DETAILS_PER_RUN]))
-    for j in to_fetch:
-        j.pop("_reed_id", None)
 
-    combined = to_fetch + cached_jobs
+    # NEVER save un-fetched Reed roles with truncated search snippets; remaining candidates are fetched on subsequent runs
+    combined = fetched_jobs + cached_jobs
     print(
         f"[Reed API] Found {len(by_id)} direct-employer roles -> "
-        f"{min(len(to_fetch), MAX_UNCACHED_DETAILS_PER_RUN)} full JDs fetched + {len(cached_jobs)} cached."
+        f"{len(fetched_jobs)} full JDs fetched (cap {MAX_UNCACHED_DETAILS_PER_RUN}) + {len(cached_jobs)} cached."
     )
     return "Reed API", combined

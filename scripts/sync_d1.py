@@ -626,14 +626,21 @@ def main() -> int:
 
     print("3/5 Reading existing D1 sync_hash & desc_len map...")
     existing_map: Dict[str, str] = {}
+    existing_desc_len: Dict[str, int] = {}
     empty_desc_ids: set[str] = set()
     try:
-        rows = d1.query("SELECT id, sync_hash, LENGTH(desc_plain) AS desc_len FROM jobs")
+        rows = d1.query(
+            "SELECT id, sync_hash, LENGTH(desc_plain) AS desc_len, "
+            "CASE WHEN LENGTH(desc_plain) < 650 AND desc_plain LIKE '%...' THEN 1 ELSE 0 END AS is_trunc "
+            "FROM jobs"
+        )
         for r in rows:
             if r.get("id"):
                 jid = str(r["id"])
+                dlen = int(r.get("desc_len") or 0)
                 existing_map[jid] = str(r.get("sync_hash") or "")
-                if int(r.get("desc_len") or 0) < 80:
+                existing_desc_len[jid] = dlen
+                if dlen < 80 or int(r.get("is_trunc") or 0) == 1:
                     empty_desc_ids.add(jid)
     except Exception as exc:
         if args.dry_run:
@@ -683,7 +690,8 @@ def main() -> int:
         backfilled = 0
         for rec in backfill_candidates:
             cleaned = clean_desc_plain(desc_map.get(rec["id"], ""))
-            if len(cleaned) >= 80:
+            old_len = existing_desc_len.get(rec["id"], 0)
+            if len(cleaned) >= 80 and len(cleaned) > old_len + 40:
                 rec["desc_plain"] = cleaned
                 to_upsert.append(rec)
                 backfilled += 1
