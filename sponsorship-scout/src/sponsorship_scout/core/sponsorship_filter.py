@@ -579,10 +579,24 @@ _INTERNAL_ONLY_TITLE_RE = re.compile(
 )
 
 
+_UNPAID_VOLUNTEER_TITLE_RE = re.compile(
+    r'\b(?:volunteer(?:s)?|voluntary\s+(?:worker|assistant|role|position|helper))\b',
+    re.IGNORECASE,
+)
+
+_VOLUNTEER_PAID_STAFF_RE = re.compile(
+    r'\b(?:volunteer(?:ing)?\s+(?:coordinator|manager|lead|officer|director|head|supervisor|administrator|recruitment|engagement|services|development|support\s+(?:worker|officer|coordinator))|'
+    r'head\s+of\s+volunteer(?:ing|s)?|'
+    r'(?:manager|coordinator|lead|officer|director)\s*[-–—:,/]?\s*volunteer(?:ing|s)?)\b',
+    re.IGNORECASE,
+)
+
+
 def is_ineligible_skilled_worker_title(title: str, sponsorship_confirmed: bool = False) -> bool:
     """
     Returns True if the job title is either:
       - Explicitly restricted to internal applicants/staff only (excluded regardless of sponsorship_confirmed), or
+      - An unpaid Volunteer role (cannot meet Skilled Worker paid salary rules; excludes paid Volunteer Managers/Coordinators), or
       - Unambiguously belongs to a UK Skilled Worker ineligible elementary occupation
         (e.g. Cleaner, Housekeeper, Kitchen Porter, Catering Assistant, Receptionist, Waiter,
         Delivery Driver, Warehouse Operative, Retail Assistant, Physical Security Guard/Officer).
@@ -600,6 +614,9 @@ def is_ineligible_skilled_worker_title(title: str, sponsorship_confirmed: bool =
 
     if sponsorship_confirmed:
         return False
+
+    if _UNPAID_VOLUNTEER_TITLE_RE.search(clean) and not _VOLUNTEER_PAID_STAFF_RE.search(clean):
+        return True
 
     if _INELIGIBLE_ELEMENTARY_TITLE_RE.search(clean):
         if _ELEMENTARY_EXEMPT_QUALIFIER_RE.search(clean):
