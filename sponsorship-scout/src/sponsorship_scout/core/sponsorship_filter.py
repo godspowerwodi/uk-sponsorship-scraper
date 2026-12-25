@@ -592,9 +592,35 @@ _VOLUNTEER_PAID_STAFF_RE = re.compile(
 )
 
 
+_NON_VACANCY_EXPLICIT_RE = re.compile(
+    r'\b(?:'
+    r'(?:join|sign\s+up\s+(?:for|to)|register\s+(?:for|with|in|to))\s+(?:our|the|a)?\s*(?:[a-z0-9&-]+\s+){0,2}talent\s+(?:community|network|pool|bank|pipeline|database)|'
+    r'(?:general|speculative|open|unsolicited|spontaneous|wildcard)\s+(?:applications?|interest|consideration|submissions?|cv\s+drop|resume\s+drop|candidacy)|'
+    r'expressions?\s+of\s+interest|'
+    r'register\s+your\s+interest|'
+    r'(?:future|upcoming)\s+(?:opportunities|openings|roles|vacancies|positions|hiring)|'
+    r'(?:don[\'’]?t|do\s+not|didn[\'’]?t|can[\'’]?t|cannot)\s+(?:see|find)\s+(?:your|the|a)\s+(?:role|job|position|fit|opening)|'
+    r'(?:submit|drop|send(?:\s+us)?|upload)\s+your\s+(?:cv|resume)|'
+    r'always\s+hiring|pitch\s+your\s+(?:own\s+)?role|create\s+your\s+own\s+role'
+    r')\b',
+    re.IGNORECASE,
+)
+
+_TALENT_POOL_TITLE_RE = re.compile(
+    r'\btalent\s+(?:community|network|pool|pipeline)\b',
+    re.IGNORECASE,
+)
+
+_TALENT_POOL_REAL_ROLE_RE = re.compile(
+    r'\b(?:manager|lead|leader|coordinator|specialist|recruiter|partner|director|head\s+of|analyst|engineer|developer|administrator|officer|architect|executive|advisor|consultant)\b',
+    re.IGNORECASE,
+)
+
+
 def is_ineligible_skilled_worker_title(title: str, sponsorship_confirmed: bool = False) -> bool:
     """
     Returns True if the job title is either:
+      - An evergreen non-vacancy / talent-community / speculative CV-drop placeholder (excluded regardless of sponsorship_confirmed), or
       - Explicitly restricted to internal applicants/staff only (excluded regardless of sponsorship_confirmed), or
       - An unpaid Volunteer role (cannot meet Skilled Worker paid salary rules; excludes paid Volunteer Managers/Coordinators), or
       - Unambiguously belongs to a UK Skilled Worker ineligible elementary occupation
@@ -607,6 +633,12 @@ def is_ineligible_skilled_worker_title(title: str, sponsorship_confirmed: bool =
     clean = " ".join(str(title or "").split()).strip()
     if not clean:
         return False
+
+    # Non-vacancy ATS placeholders (Talent Community, General Application, Expression of Interest, etc.)
+    if _NON_VACANCY_EXPLICIT_RE.search(clean):
+        return True
+    if _TALENT_POOL_TITLE_RE.search(clean) and not _TALENT_POOL_REAL_ROLE_RE.search(clean):
+        return True
 
     # External job seekers can never apply to internal-only NHS/corporate postings
     if _INTERNAL_ONLY_TITLE_RE.search(clean):
