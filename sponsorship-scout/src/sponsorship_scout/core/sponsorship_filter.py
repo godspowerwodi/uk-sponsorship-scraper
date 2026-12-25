@@ -594,15 +594,21 @@ _VOLUNTEER_PAID_STAFF_RE = re.compile(
 
 _NON_VACANCY_EXPLICIT_RE = re.compile(
     r'\b(?:'
-    r'(?:join|sign\s+up\s+(?:for|to)|register\s+(?:for|with|in|to))\s+(?:our|the|a)?\s*(?:[a-z0-9&-]+\s+){0,2}talent\s+(?:community|network|pool|bank|pipeline|database)|'
+    r'(?:join|sign\s+up\s+(?:for|to)|register\s+(?:for|with|in|to))\s+(?:our|the|a)?\s*(?:[a-z0-9&-]+\s+){0,3}talent\s+(?:[a-z0-9&-]+\s+){0,2}(?:community|network|pool|bank|pipeline|database)|'
     r'(?:general|speculative|open|unsolicited|spontaneous|wildcard)\s+(?:applications?|interest|consideration|submissions?|cv\s+drop|resume\s+drop|candidacy)|'
     r'expressions?\s+of\s+interest|'
+    r'interested\s+in\s+joining\b|'
     r'register\s+your\s+interest|'
-    r'(?:future|upcoming)\s+(?:opportunities|openings|roles|vacancies|positions|hiring)|'
+    r'(?:future|upcoming)\s+(?:[a-z0-9&-]+\s+){0,3}(?:opportunities|openings|roles|vacancies|positions|hiring)|'
     r'(?:don[\'’]?t|do\s+not|didn[\'’]?t|can[\'’]?t|cannot)\s+(?:see|find)\s+(?:your|the|a)\s+(?:role|job|position|fit|opening)|'
     r'(?:submit|drop|send(?:\s+us)?|upload)\s+your\s+(?:cv|resume)|'
     r'always\s+hiring|pitch\s+your\s+(?:own\s+)?role|create\s+your\s+own\s+role'
     r')\b',
+    re.IGNORECASE,
+)
+
+_JOIN_PRACTICE_PREFIX_RE = re.compile(
+    r'^\s*join\s+(?:our|the)\s+(?:[a-z0-9&-]+\s+){0,5}(?:team|practice|community|network|family)\b',
     re.IGNORECASE,
 )
 
@@ -612,7 +618,7 @@ _TALENT_POOL_TITLE_RE = re.compile(
 )
 
 _TALENT_POOL_REAL_ROLE_RE = re.compile(
-    r'\b(?:manager|lead|leader|coordinator|specialist|recruiter|partner|director|head\s+of|analyst|engineer|developer|administrator|officer|architect|executive|advisor|consultant)\b',
+    r'\b(?:manager|lead|leader|coordinator|specialist|recruiter|partner|director|head\s+of|analyst|engineer|developer|scientist|administrator|officer|architect|executive|advisor|consultant|designer|nurse|doctor|therapist|pharmacist|solicitor|lawyer|accountant|teacher|lecturer|technician)\b',
     re.IGNORECASE,
 )
 
@@ -637,7 +643,7 @@ def is_ineligible_skilled_worker_title(title: str, sponsorship_confirmed: bool =
     # Non-vacancy ATS placeholders (Talent Community, General Application, Expression of Interest, etc.)
     if _NON_VACANCY_EXPLICIT_RE.search(clean):
         return True
-    if _TALENT_POOL_TITLE_RE.search(clean) and not _TALENT_POOL_REAL_ROLE_RE.search(clean):
+    if (_TALENT_POOL_TITLE_RE.search(clean) or _JOIN_PRACTICE_PREFIX_RE.search(clean)) and not _TALENT_POOL_REAL_ROLE_RE.search(clean):
         return True
 
     # External job seekers can never apply to internal-only NHS/corporate postings
