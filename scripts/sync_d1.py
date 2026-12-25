@@ -75,7 +75,7 @@ D1_SCHEMA_STATEMENTS = [
       updated_at TEXT NOT NULL
     )""",
     "CREATE INDEX IF NOT EXISTS idx_jobs_recent ON jobs (ts_ms DESC, id DESC)",
-    "CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs (created_at DESC, id DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_jobs_created_ts ON jobs (created_at DESC, ts_ms DESC, id DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_salary ON jobs (salary_max DESC, ts_ms DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_company ON jobs (company COLLATE NOCASE, ts_ms DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_confirmed ON jobs (sponsorship_confirmed, ts_ms DESC)",
