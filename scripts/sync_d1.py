@@ -74,7 +74,16 @@ D1_SCHEMA_STATEMENTS = [
       value TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )""",
+    """CREATE TABLE IF NOT EXISTS expired_job_stubs (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      company TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '',
+      expired_at INTEGER NOT NULL
+    )""",
+    "CREATE INDEX IF NOT EXISTS idx_expired_job_stubs_exp ON expired_job_stubs (expired_at)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_recent ON jobs (ts_ms DESC, id DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_jobs_created_ts ON jobs (created_at DESC, ts_ms DESC, id DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_salary ON jobs (salary_max DESC, ts_ms DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_company ON jobs (company COLLATE NOCASE, ts_ms DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_confirmed ON jobs (sponsorship_confirmed, ts_ms DESC)",
@@ -98,6 +107,11 @@ D1_SCHEMA_STATEMENTS = [
       VALUES ('delete', old.rowid, old.title, old.company, old.location, old.desc_plain);
       INSERT INTO jobs_fts(rowid, title, company, location, desc_plain)
       VALUES (new.rowid, new.title, new.company, new.location, new.desc_plain);
+    END""",
+    """CREATE TRIGGER IF NOT EXISTS trg_jobs_archive_expired_stub AFTER DELETE ON jobs
+    WHEN OLD.title IS NOT NULL AND TRIM(OLD.title) != '' BEGIN
+      INSERT OR REPLACE INTO expired_job_stubs (id, title, company, location, expired_at)
+      VALUES (OLD.id, OLD.title, COALESCE(OLD.company, ''), COALESCE(OLD.location, ''), unixepoch());
     END""",
 ]
 
@@ -670,11 +684,17 @@ def main() -> int:
     if args.dry_run:
         return 0
 
-    # Delete stale / expired rows in batches of 80
+    # Delete stale / expired rows in batches of 80 (AFTER DELETE trigger archives stubs automatically)
     for i in range(0, len(to_delete), 80):
         chunk = to_delete[i : i + 80]
         in_list = ",".join(sql_str(jid) for jid in chunk)
         d1.query(f"DELETE FROM jobs WHERE id IN ({in_list})")
+
+    # Keep expired_job_stubs compact (auto-prune stubs older than 90 days)
+    try:
+        d1.query("DELETE FROM expired_job_stubs WHERE expired_at < unixepoch() - (90 * 86400)")
+    except Exception:
+        pass
 
     to_upsert = list(changed_upserts)
     fetch_ids = [r["id"] for r in changed_upserts] + [r["id"] for r in backfill_candidates]
