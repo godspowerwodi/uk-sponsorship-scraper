@@ -92,6 +92,11 @@ def load_private_sponsor_sources() -> Tuple[Set[str], Set[str], Dict[str, str], 
                 f"{len(workable)} Workable slugs, {len(workday_boards)} Workday boards, "
                 f"and {len(mappings)} legal-name mappings from Supabase."
             )
+        else:
+            print(
+                "[Private Sources] scraper_sources returned 0 active rows "
+                "(verify table is seeded and SUPABASE_KEY has service_role access past RLS)."
+            )
         return priority, workable, mappings, workday_boards
     except Exception as e:
         msg = str(e).lower()

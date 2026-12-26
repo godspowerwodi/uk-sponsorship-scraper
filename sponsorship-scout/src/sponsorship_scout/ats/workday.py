@@ -2,6 +2,7 @@ import asyncio
 import random
 from typing import Dict, List, Optional, Set, Tuple
 import aiohttp
+import requests
 from .html_utils import sanitize_jd_html
 from .salary_utils import clean_whitespace, extract_gbp_salary
 from ..core.db_cache import get_job_id_from_url
@@ -115,40 +116,46 @@ async def fetch_workday_boards(
     ordered_boards = _interleave_by_cluster(boards)
     cluster_429: Dict[str, int] = {}
     cluster_paused: Set[str] = set()
+    http_error_counts: Dict[int, int] = {}
     all_jobs: List[Dict] = []
     total_details_fetched = 0
     total_cached_skipped = 0
     boards_with_hits = 0
 
-    req_headers = {
+    # Use standard requests.Session (urllib3 HTTP/1.1 + default TLS verification) instead of aiohttp:
+    # Cloudflare-fronted Workday clusters (wd1/wd3/wd5/wd103) return immediate 429 HTML to aiohttp
+    # while responding cleanly (200 JSON) to standard requests.Session.
+    req_session = requests.Session()
+    req_session.headers.update({
         "Content-Type": "application/json",
         "Accept": "application/json",
-    }
+        "Accept-Language": "en-GB,en;q=0.9",
+    })
+
+    def _sync_post(url: str, payload: Dict):
+        return req_session.post(url, json=payload, timeout=14)
+
+    def _sync_get(url: str):
+        return req_session.get(url, timeout=14)
 
     async def post_jobs(api_base: str, wd: str, payload: Dict) -> Optional[Dict]:
         if wd in cluster_paused:
             return None
         await asyncio.sleep(random.uniform(0.45, 0.85))
         try:
-            async with session.post(
-                f"{api_base}/jobs",
-                json=payload,
-                headers=req_headers,
-                timeout=aiohttp.ClientTimeout(total=12),
-                ssl=False,
-            ) as resp:
-                if resp.status == 200:
-                    cluster_429[wd] = 0
-                    return await resp.json()
-                if resp.status == 429:
-                    cluster_429[wd] = cluster_429.get(wd, 0) + 1
-                    if cluster_429[wd] >= CLUSTER_429_STRIKE_LIMIT:
-                        cluster_paused.add(wd)
-                        print(f"[Workday] Cluster {wd} rate-limited (429); pausing {wd} politely for this run.")
-                    else:
-                        await asyncio.sleep(3.5)
-                    return None
-                return None
+            resp = await asyncio.to_thread(_sync_post, f"{api_base}/jobs", payload)
+            if resp.status_code == 200:
+                cluster_429[wd] = 0
+                return resp.json()
+            http_error_counts[resp.status_code] = http_error_counts.get(resp.status_code, 0) + 1
+            if resp.status_code == 429:
+                cluster_429[wd] = cluster_429.get(wd, 0) + 1
+                if cluster_429[wd] >= CLUSTER_429_STRIKE_LIMIT:
+                    cluster_paused.add(wd)
+                    print(f"[Workday] Cluster {wd} rate-limited (429); pausing {wd} politely for this run.")
+                else:
+                    await asyncio.sleep(3.5)
+            return None
         except Exception:
             return None
 
@@ -157,204 +164,203 @@ async def fetch_workday_boards(
             return None
         await asyncio.sleep(random.uniform(0.35, 0.70))
         try:
-            async with session.get(
-                f"{api_base}{ext_path}",
-                headers={"Accept": "application/json"},
-                timeout=aiohttp.ClientTimeout(total=12),
-                ssl=False,
-            ) as resp:
-                if resp.status == 200:
-                    cluster_429[wd] = 0
-                    return await resp.json()
-                if resp.status == 429:
-                    cluster_429[wd] = cluster_429.get(wd, 0) + 1
-                    if cluster_429[wd] >= CLUSTER_429_STRIKE_LIMIT:
-                        cluster_paused.add(wd)
-                        print(f"[Workday] Cluster {wd} rate-limited (429) on detail fetch; pausing {wd}.")
-                    return None
-                return None
+            resp = await asyncio.to_thread(_sync_get, f"{api_base}{ext_path}")
+            if resp.status_code == 200:
+                cluster_429[wd] = 0
+                return resp.json()
+            http_error_counts[resp.status_code] = http_error_counts.get(resp.status_code, 0) + 1
+            if resp.status_code == 429:
+                cluster_429[wd] = cluster_429.get(wd, 0) + 1
+                if cluster_429[wd] >= CLUSTER_429_STRIKE_LIMIT:
+                    cluster_paused.add(wd)
+                    print(f"[Workday] Cluster {wd} rate-limited (429) on detail fetch; pausing {wd}.")
+            return None
         except Exception:
             return None
 
-    for board in ordered_boards:
-        tenant = str(board.get("tenant") or "").strip()
-        wd = str(board.get("wd") or "wd3").strip().lower()
-        site = str(board.get("site") or "").strip()
-        company_name = clean_whitespace(board.get("company") or tenant)
-        if not tenant or not site or wd in cluster_paused:
-            continue
-
-        api_base = f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}"
-        web_base = f"https://{tenant}.{wd}.myworkdayjobs.com/{site}"
-
-        # Page 0 discovery: detect UK country facet cleanly
-        first_data = await post_jobs(
-            api_base,
-            wd,
-            {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": ""},
-        )
-        if not first_data or int(first_data.get("total") or 0) <= 0:
-            continue
-
-        uk_param, uk_id, uk_count = _find_uk_country_facet(first_data.get("facets"))
-        uk_faceted = False
-        applied_facets: Dict[str, List[str]] = {}
-        search_text = ""
-        postings: List[Dict] = []
-        total_available = 0
-
-        if uk_param and uk_id:
-            if uk_count <= 0:
+    try:
+        for board in ordered_boards:
+            tenant = str(board.get("tenant") or "").strip()
+            wd = str(board.get("wd") or "wd3").strip().lower()
+            site = str(board.get("site") or "").strip()
+            company_name = clean_whitespace(board.get("company") or tenant)
+            if not tenant or not site or wd in cluster_paused:
                 continue
-            uk_faceted = True
-            applied_facets = {uk_param: [uk_id]}
-            page0 = await post_jobs(
+
+            api_base = f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}"
+            web_base = f"https://{tenant}.{wd}.myworkdayjobs.com/{site}"
+
+            # Page 0 discovery: detect UK country facet cleanly
+            first_data = await post_jobs(
                 api_base,
                 wd,
-                {"appliedFacets": applied_facets, "limit": 20, "offset": 0, "searchText": ""},
+                {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": ""},
             )
-            if not page0:
+            if not first_data or int(first_data.get("total") or 0) <= 0:
                 continue
-            total_available = int(page0.get("total") or 0)
-            postings.extend(page0.get("jobPostings") or [])
-        else:
-            # No country facet (e.g. UK-only boards like Lloyds Banking Group, or custom boards).
-            # Check if page-0 listings are already UK-heavy; otherwise probe searchText="United Kingdom".
-            p0_list = first_data.get("jobPostings") or []
-            uk_hits_p0 = sum(1 for p in p0_list if is_uk_location(str(p.get("locationsText") or "")))
-            multi_loc_p0 = sum(1 for p in p0_list if "location" in str(p.get("locationsText") or "").lower())
-            if uk_hits_p0 >= max(1, len(p0_list) // 3) or (int(first_data.get("total") or 0) <= 250 and multi_loc_p0 >= max(1, len(p0_list) // 3)):
-                total_available = int(first_data.get("total") or 0)
-                postings.extend(p0_list)
-            else:
-                search_text = "United Kingdom"
+
+            uk_param, uk_id, uk_count = _find_uk_country_facet(first_data.get("facets"))
+            uk_faceted = False
+            applied_facets: Dict[str, List[str]] = {}
+            search_text = ""
+            postings: List[Dict] = []
+            total_available = 0
+
+            if uk_param and uk_id:
+                if uk_count <= 0:
+                    continue
+                uk_faceted = True
+                applied_facets = {uk_param: [uk_id]}
                 page0 = await post_jobs(
                     api_base,
                     wd,
-                    {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": search_text},
+                    {"appliedFacets": applied_facets, "limit": 20, "offset": 0, "searchText": ""},
                 )
                 if not page0:
                     continue
                 total_available = int(page0.get("total") or 0)
                 postings.extend(page0.get("jobPostings") or [])
+            else:
+                # No country facet (e.g. UK-only boards like Lloyds Banking Group, or custom boards).
+                # Check if page-0 listings are already UK-heavy; otherwise probe searchText="United Kingdom".
+                p0_list = first_data.get("jobPostings") or []
+                uk_hits_p0 = sum(1 for p in p0_list if is_uk_location(str(p.get("locationsText") or "")))
+                multi_loc_p0 = sum(1 for p in p0_list if "location" in str(p.get("locationsText") or "").lower())
+                if uk_hits_p0 >= max(1, len(p0_list) // 3) or (int(first_data.get("total") or 0) <= 250 and multi_loc_p0 >= max(1, len(p0_list) // 3)):
+                    total_available = int(first_data.get("total") or 0)
+                    postings.extend(p0_list)
+                else:
+                    search_text = "United Kingdom"
+                    page0 = await post_jobs(
+                        api_base,
+                        wd,
+                        {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": search_text},
+                    )
+                    if not page0:
+                        continue
+                    total_available = int(page0.get("total") or 0)
+                    postings.extend(page0.get("jobPostings") or [])
 
-        # Paginate remaining pages up to MAX_LISTING_PAGES_PER_BOARD
-        page_size = 20
-        for page_idx in range(1, MAX_LISTING_PAGES_PER_BOARD):
-            offset = page_idx * page_size
-            if offset >= total_available or wd in cluster_paused:
-                break
-            pdata = await post_jobs(
-                api_base,
-                wd,
-                {
-                    "appliedFacets": applied_facets,
-                    "limit": page_size,
-                    "offset": offset,
-                    "searchText": search_text,
-                },
-            )
-            if not pdata:
-                break
-            batch = pdata.get("jobPostings") or []
-            if not batch:
-                break
-            postings.extend(batch)
-            if len(batch) < page_size:
-                break
+            # Paginate remaining pages up to MAX_LISTING_PAGES_PER_BOARD
+            page_size = 20
+            for page_idx in range(1, MAX_LISTING_PAGES_PER_BOARD):
+                offset = page_idx * page_size
+                if offset >= total_available or wd in cluster_paused:
+                    break
+                pdata = await post_jobs(
+                    api_base,
+                    wd,
+                    {
+                        "appliedFacets": applied_facets,
+                        "limit": page_size,
+                        "offset": offset,
+                        "searchText": search_text,
+                    },
+                )
+                if not pdata:
+                    break
+                batch = pdata.get("jobPostings") or []
+                if not batch:
+                    break
+                postings.extend(batch)
+                if len(batch) < page_size:
+                    break
 
-        if not postings:
-            continue
-
-        board_jobs: List[Dict] = []
-        board_details_fetched = 0
-        seen_paths: Set[str] = set()
-
-        for p in postings:
-            if not isinstance(p, dict):
+            if not postings:
                 continue
-            title = clean_whitespace(p.get("title") or "")
-            ext_path = str(p.get("externalPath") or "").strip()
-            if not title or not ext_path or ext_path in seen_paths:
-                continue
-            seen_paths.add(ext_path)
 
-            listing_loc = clean_whitespace(p.get("locationsText") or "")
-            canonical_url = f"{web_base}{ext_path}"
-            already_cached = get_job_id_from_url(canonical_url) in known_ids
+            board_jobs: List[Dict] = []
+            board_details_fetched = 0
+            seen_paths: Set[str] = set()
 
-            # Skip clearly non-UK single-location rows when board wasn't UK-faceted
-            if not uk_faceted and listing_loc and "location" not in listing_loc.lower() and not is_uk_location(listing_loc):
-                continue
+            for p in postings:
+                if not isinstance(p, dict):
+                    continue
+                title = clean_whitespace(p.get("title") or "")
+                ext_path = str(p.get("externalPath") or "").strip()
+                if not title or not ext_path or ext_path in seen_paths:
+                    continue
+                seen_paths.add(ext_path)
 
-            if already_cached:
-                total_cached_skipped += 1
-                loc_str = (
-                    f"{listing_loc}, UK"
-                    if listing_loc and uk_faceted and "uk" not in listing_loc.lower() and "united kingdom" not in listing_loc.lower()
-                    else (listing_loc or ("United Kingdom" if uk_faceted else ""))
+                listing_loc = clean_whitespace(p.get("locationsText") or "")
+                canonical_url = f"{web_base}{ext_path}"
+                already_cached = get_job_id_from_url(canonical_url) in known_ids
+
+                # Skip clearly non-UK single-location rows when board wasn't UK-faceted
+                if not uk_faceted and listing_loc and "location" not in listing_loc.lower() and not is_uk_location(listing_loc):
+                    continue
+
+                if already_cached:
+                    total_cached_skipped += 1
+                    loc_str = (
+                        f"{listing_loc}, UK"
+                        if listing_loc and uk_faceted and "uk" not in listing_loc.lower() and "united kingdom" not in listing_loc.lower()
+                        else (listing_loc or ("United Kingdom" if uk_faceted else ""))
+                    )
+                    board_jobs.append({
+                        "title": title,
+                        "company": company_name,
+                        "location": loc_str or "United Kingdom",
+                        "url": canonical_url,
+                        "salary": "",
+                        "description": "",
+                        "_already_in_db": True,
+                    })
+                    continue
+
+                if (
+                    wd in cluster_paused
+                    or board_details_fetched >= MAX_UNCACHED_DETAILS_PER_BOARD
+                    or total_details_fetched >= MAX_UNCACHED_DETAILS_PER_RUN
+                ):
+                    continue
+
+                detail = await get_detail(api_base, wd, ext_path)
+                if not detail or not isinstance(detail, dict):
+                    continue
+                info = detail.get("jobPostingInfo") or {}
+                if not isinstance(info, dict):
+                    continue
+
+                board_details_fetched += 1
+                total_details_fetched += 1
+
+                loc_str = _format_workday_location(info, listing_loc, uk_faceted)
+                if not loc_str or not is_uk_location(loc_str):
+                    continue
+
+                ext_url = clean_whitespace(info.get("externalUrl") or "") or canonical_url
+                raw_desc = str(info.get("jobDescription") or "")
+                clean_desc = sanitize_jd_html(raw_desc, is_full_page=False) if raw_desc else ""
+                if len(clean_desc) < 60:
+                    continue
+
+                salary = extract_gbp_salary(clean_desc)
+                closing_date = (
+                    parse_date_to_iso(str(info.get("endDate") or ""))
+                    or extract_closing_date(clean_desc)
                 )
                 board_jobs.append({
-                    "title": title,
+                    "title": clean_whitespace(info.get("title") or title),
                     "company": company_name,
-                    "location": loc_str or "United Kingdom",
-                    "url": canonical_url,
-                    "salary": "",
-                    "description": "",
-                    "_already_in_db": True,
+                    "location": loc_str,
+                    "url": ext_url,
+                    "salary": salary,
+                    "closing_date": closing_date,
+                    "description": clean_desc,
                 })
-                continue
 
-            if (
-                wd in cluster_paused
-                or board_details_fetched >= MAX_UNCACHED_DETAILS_PER_BOARD
-                or total_details_fetched >= MAX_UNCACHED_DETAILS_PER_RUN
-            ):
-                continue
-
-            detail = await get_detail(api_base, wd, ext_path)
-            if not detail or not isinstance(detail, dict):
-                continue
-            info = detail.get("jobPostingInfo") or {}
-            if not isinstance(info, dict):
-                continue
-
-            board_details_fetched += 1
-            total_details_fetched += 1
-
-            loc_str = _format_workday_location(info, listing_loc, uk_faceted)
-            if not loc_str or not is_uk_location(loc_str):
-                continue
-
-            ext_url = clean_whitespace(info.get("externalUrl") or "") or canonical_url
-            raw_desc = str(info.get("jobDescription") or "")
-            clean_desc = sanitize_jd_html(raw_desc, is_full_page=False) if raw_desc else ""
-            if len(clean_desc) < 60:
-                continue
-
-            salary = extract_gbp_salary(clean_desc)
-            closing_date = (
-                parse_date_to_iso(str(info.get("endDate") or ""))
-                or extract_closing_date(clean_desc)
-            )
-            board_jobs.append({
-                "title": clean_whitespace(info.get("title") or title),
-                "company": company_name,
-                "location": loc_str,
-                "url": ext_url,
-                "salary": salary,
-                "closing_date": closing_date,
-                "description": clean_desc,
-            })
-
-        if board_jobs:
-            boards_with_hits += 1
-            all_jobs.extend(board_jobs)
+            if board_jobs:
+                boards_with_hits += 1
+                all_jobs.extend(board_jobs)
+    finally:
+        req_session.close()
 
     paused_note = f" [paused clusters: {sorted(cluster_paused)}]" if cluster_paused else ""
+    err_note = f" [HTTP errors: {http_error_counts}]" if http_error_counts else ""
     print(
         f"[Phase 1c] Polite Workday scan complete: {len(all_jobs)} UK jobs "
         f"({total_details_fetched} new JDs fetched, {total_cached_skipped} cached skipped) "
-        f"across {boards_with_hits}/{len(ordered_boards)} sponsors{paused_note}."
+        f"across {boards_with_hits}/{len(ordered_boards)} sponsors{paused_note}{err_note}."
     )
     return all_jobs

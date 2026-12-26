@@ -84,7 +84,7 @@ def send_to_supabase(jobs: List[Dict]):
                 raw_batch = records[i:i + batch_size]
                 batch = raw_batch if signal_cols_supported else _strip_signal_cols(raw_batch)
                 try:
-                    supabase.table("jobs").upsert(batch).execute()
+                    supabase.table("jobs").upsert(batch, returning="minimal").execute()
                     upserted_total += len(batch)
                 except Exception as batch_err:
                     if signal_cols_supported and _is_missing_signal_col_err(batch_err):
@@ -92,7 +92,7 @@ def send_to_supabase(jobs: List[Dict]):
                         print("[Supabase] Signal columns (sponsorship_confirmed / closing_date) not migrated yet — falling back to base schema for upsert.")
                         fallback_batch = _strip_signal_cols(raw_batch)
                         try:
-                            supabase.table("jobs").upsert(fallback_batch).execute()
+                            supabase.table("jobs").upsert(fallback_batch, returning="minimal").execute()
                             upserted_total += len(fallback_batch)
                             continue
                         except Exception as fb_err:
@@ -102,7 +102,7 @@ def send_to_supabase(jobs: List[Dict]):
                     for sub_i in range(0, len(batch), 25):
                         sub = batch[sub_i:sub_i + 25]
                         try:
-                            supabase.table("jobs").upsert(sub).execute()
+                            supabase.table("jobs").upsert(sub, returning="minimal").execute()
                             upserted_total += len(sub)
                         except Exception as sub_err:
                             print(f"[Supabase] Sub-batch skipped due to error: {sub_err}")
@@ -113,15 +113,17 @@ def send_to_supabase(jobs: List[Dict]):
                 for i in range(0, len(touch_ids), batch_size):
                     chunk = touch_ids[i:i + batch_size]
                     try:
-                        supabase.table("jobs").update({"last_seen_at": now_iso}).in_("id", chunk).execute()
+                        supabase.table("jobs").update({"last_seen_at": now_iso}, returning="minimal").in_("id", chunk).execute()
                         touched_total += len(chunk)
                     except Exception as touch_err:
                         print(f"[Supabase] Touch batch {i//batch_size + 1} failed: {touch_err}")
                 print(f"[Supabase] Refreshed last_seen_at for {touched_total}/{len(touch_ids)} existing cached jobs (preserving full descriptions).")
             
-            two_days_ago_string = (datetime.utcnow() - timedelta(hours=48)).isoformat()
+            twenty_six_hours_ago_string = (datetime.utcnow() - timedelta(hours=26)).isoformat()
+            thirty_six_hours_ago_string = (datetime.utcnow() - timedelta(hours=36)).isoformat()
             three_days_ago_string = (datetime.utcnow() - timedelta(days=3)).isoformat()
-            fourteen_days_ago_string = (datetime.utcnow() - timedelta(days=14)).isoformat()
+            eighty_four_hours_ago_string = (datetime.utcnow() - timedelta(hours=84)).isoformat()
+            seven_days_ago_string = (datetime.utcnow() - timedelta(days=7)).isoformat()
             twenty_eight_days_ago_string = (datetime.utcnow() - timedelta(days=28)).isoformat()
             
             def batch_delete_ids(ids_to_delete: List[str], label: str):
@@ -132,70 +134,123 @@ def send_to_supabase(jobs: List[Dict]):
                 deleted_count = 0
                 for j in range(0, len(ids_to_delete), del_batch_size):
                     chunk = ids_to_delete[j:j + del_batch_size]
-                    supabase.table("jobs").delete().in_("id", chunk).execute()
+                    supabase.table("jobs").delete(returning="minimal").in_("id", chunk).execute()
                     deleted_count += len(chunk)
                 print(f"[Supabase] Cleaned up {deleted_count} {label} in batches of {del_batch_size}.")
 
-            # 1. Purge jobs unseen for > 14 days (applies to ALL jobs, including NHS)
+            # 1. Global safety-net purge: jobs unseen for > 7 days (applies to ALL jobs)
             try:
                 stale_ids = []
                 while True:
-                    resp = supabase.table("jobs").select("id").lt("last_seen_at", fourteen_days_ago_string).limit(1000).execute()
+                    resp = supabase.table("jobs").select("id").lt("last_seen_at", seven_days_ago_string).limit(1000).execute()
                     if not resp.data:
                         break
                     chunk_ids = [r["id"] for r in resp.data]
                     stale_ids.extend(chunk_ids)
-                    batch_delete_ids(chunk_ids, "stale jobs (last_seen_at > 14 days)")
+                    batch_delete_ids(chunk_ids, "stale jobs (last_seen_at > 7 days)")
                     if len(chunk_ids) < 1000:
                         break
                 if not stale_ids:
-                    print("[Supabase] Cleaned up stale jobs (0 rows with last_seen_at > 14 days).")
+                    print("[Supabase] Cleaned up stale jobs (0 rows with last_seen_at > 7 days).")
             except Exception as e:
-                print(f"[Supabase] Error purging stale jobs (last_seen_at > 14d): {e}")
+                print(f"[Supabase] Error purging stale jobs (last_seen_at > 7d): {e}")
 
-            # 2a. Purge Dead Always-Scanned ATS Jobs (unseen > 48h = 8 missed 6-hour runs for
-            #     Greenhouse, Lever, Ashby, SmartRecruiters, Rippling — excludes NHS & rotating Workable)
+            # 2a. Purge Dead Always-Scanned Direct ATS & Full-Sweep Portal Jobs (unseen > 26h = ~4 missed
+            #     6-hour runs, buffering GitHub Actions cron delays/drops while still ~2x tighter than 48h —
+            #     excludes rotating NHS England / Workable, cluster-paced Workday, and sliding-window Reed/Adzuna)
             try:
                 while True:
                     resp = (
                         supabase.table("jobs")
                         .select("id")
-                        .lt("last_seen_at", two_days_ago_string)
+                        .lt("last_seen_at", twenty_six_hours_ago_string)
                         .filter("url", "not.ilike", "%jobs.nhs.uk%")
                         .filter("url", "not.ilike", "%apply.workable.com%")
+                        .filter("url", "not.ilike", "%myworkdayjobs.com%")
+                        .filter("url", "not.ilike", "%reed.co.uk%")
+                        .filter("url", "not.ilike", "%adzuna.co.uk%")
                         .limit(1000)
                         .execute()
                     )
                     if not resp.data:
                         break
                     chunk_ids = [r["id"] for r in resp.data]
-                    batch_delete_ids(chunk_ids, "dead ATS jobs (>48h unseen)")
+                    batch_delete_ids(chunk_ids, "dead ATS jobs (>26h unseen)")
                     if len(chunk_ids) < 1000:
                         break
-                print("[Supabase] Cleaned up dead always-scanned ATS jobs (>48h unseen).")
+                print("[Supabase] Cleaned up dead always-scanned ATS jobs (>26h unseen).")
             except Exception as e:
-                print(f"[Supabase] Error purging dead ATS jobs (>48h): {e}")
+                print(f"[Supabase] Error purging dead ATS jobs (>26h): {e}")
 
-            # 2b. Purge Dead Workable Jobs (unseen > 3 days to accommodate rotating discovery)
+            # 2b. Purge Dead Workday Jobs (unseen > 36h = 6 missed runs, safe for per-cluster 429 cooldowns)
             try:
                 while True:
                     resp = (
                         supabase.table("jobs")
                         .select("id")
-                        .lt("last_seen_at", three_days_ago_string)
-                        .filter("url", "ilike", "%apply.workable.com%")
+                        .lt("last_seen_at", thirty_six_hours_ago_string)
+                        .filter("url", "ilike", "%myworkdayjobs.com%")
                         .limit(1000)
                         .execute()
                     )
                     if not resp.data:
                         break
                     chunk_ids = [r["id"] for r in resp.data]
-                    batch_delete_ids(chunk_ids, "dead Workable jobs (>3 days unseen)")
+                    batch_delete_ids(chunk_ids, "dead Workday jobs (>36h unseen)")
                     if len(chunk_ids) < 1000:
                         break
-                print("[Supabase] Cleaned up dead Workable jobs (>3 days unseen).")
+                print("[Supabase] Cleaned up dead Workday jobs (>36h unseen).")
             except Exception as e:
-                print(f"[Supabase] Error purging dead Workable jobs (>3d): {e}")
+                print(f"[Supabase] Error purging dead Workday jobs (>36h): {e}")
+
+            # 2c. Purge Dead NHS England Jobs (unseen > 84h = 2 full 36h rotating sweep cycles + 12h
+            #     GitHub Actions cron-jitter buffer, catching early-closed NHS roles 4x faster than 14d)
+            try:
+                while True:
+                    resp = (
+                        supabase.table("jobs")
+                        .select("id")
+                        .lt("last_seen_at", eighty_four_hours_ago_string)
+                        .filter("url", "ilike", "%jobs.nhs.uk%")
+                        .limit(1000)
+                        .execute()
+                    )
+                    if not resp.data:
+                        break
+                    chunk_ids = [r["id"] for r in resp.data]
+                    batch_delete_ids(chunk_ids, "dead NHS Jobs (>84h unseen)")
+                    if len(chunk_ids) < 1000:
+                        break
+                print("[Supabase] Cleaned up dead NHS Jobs (>84h unseen).")
+            except Exception as e:
+                print(f"[Supabase] Error purging dead NHS Jobs (>84h): {e}")
+
+            # 2d. Purge Dead Workable & Sliding-Window API (Reed/Adzuna) Jobs (unseen > 3 days;
+            #     Reed roles with an explicit closing_date also purge immediately in step 5)
+            for domain_pat, label_name in (
+                ("%apply.workable.com%", "Workable"),
+                ("%reed.co.uk%", "Reed"),
+                ("%adzuna.co.uk%", "Adzuna"),
+            ):
+                try:
+                    while True:
+                        resp = (
+                            supabase.table("jobs")
+                            .select("id")
+                            .lt("last_seen_at", three_days_ago_string)
+                            .filter("url", "ilike", domain_pat)
+                            .limit(1000)
+                            .execute()
+                        )
+                        if not resp.data:
+                            break
+                        chunk_ids = [r["id"] for r in resp.data]
+                        batch_delete_ids(chunk_ids, f"dead {label_name} jobs (>3 days unseen)")
+                        if len(chunk_ids) < 1000:
+                            break
+                    print(f"[Supabase] Cleaned up dead {label_name} jobs (>3 days unseen).")
+                except Exception as e:
+                    print(f"[Supabase] Error purging dead {label_name} jobs (>3d): {e}")
 
             # 3. Purge Ghost Jobs (created_at > 28 days ago)
             try:
