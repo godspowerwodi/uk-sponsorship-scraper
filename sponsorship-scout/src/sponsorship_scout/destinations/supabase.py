@@ -120,7 +120,7 @@ def send_to_supabase(jobs: List[Dict]):
                 print(f"[Supabase] Refreshed last_seen_at for {touched_total}/{len(touch_ids)} existing cached jobs (preserving full descriptions).")
             
             twenty_six_hours_ago_string = (datetime.utcnow() - timedelta(hours=26)).isoformat()
-            thirty_six_hours_ago_string = (datetime.utcnow() - timedelta(hours=36)).isoformat()
+            forty_eight_hours_ago_string = (datetime.utcnow() - timedelta(hours=48)).isoformat()
             three_days_ago_string = (datetime.utcnow() - timedelta(days=3)).isoformat()
             eighty_four_hours_ago_string = (datetime.utcnow() - timedelta(hours=84)).isoformat()
             seven_days_ago_string = (datetime.utcnow() - timedelta(days=7)).isoformat()
@@ -182,13 +182,13 @@ def send_to_supabase(jobs: List[Dict]):
             except Exception as e:
                 print(f"[Supabase] Error purging dead ATS jobs (>26h): {e}")
 
-            # 2b. Purge Dead Workday Jobs (unseen > 36h = 6 missed runs, safe for per-cluster 429 cooldowns)
+            # 2b. Purge Dead Workday Jobs (unseen > 48h = 8 missed runs, safe for per-cluster 429 cooldowns & backfill)
             try:
                 while True:
                     resp = (
                         supabase.table("jobs")
                         .select("id")
-                        .lt("last_seen_at", thirty_six_hours_ago_string)
+                        .lt("last_seen_at", forty_eight_hours_ago_string)
                         .filter("url", "ilike", "%myworkdayjobs.com%")
                         .limit(1000)
                         .execute()
@@ -196,12 +196,12 @@ def send_to_supabase(jobs: List[Dict]):
                     if not resp.data:
                         break
                     chunk_ids = [r["id"] for r in resp.data]
-                    batch_delete_ids(chunk_ids, "dead Workday jobs (>36h unseen)")
+                    batch_delete_ids(chunk_ids, "dead Workday jobs (>48h unseen)")
                     if len(chunk_ids) < 1000:
                         break
-                print("[Supabase] Cleaned up dead Workday jobs (>36h unseen).")
+                print("[Supabase] Cleaned up dead Workday jobs (>48h unseen).")
             except Exception as e:
-                print(f"[Supabase] Error purging dead Workday jobs (>36h): {e}")
+                print(f"[Supabase] Error purging dead Workday jobs (>48h): {e}")
 
             # 2c. Purge Dead NHS England Jobs (unseen > 84h = 2 full 36h rotating sweep cycles + 12h
             #     GitHub Actions cron-jitter buffer, catching early-closed NHS roles 4x faster than 14d)
