@@ -8,6 +8,32 @@ import re
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 from bs4 import BeautifulSoup
 from typing import Set, Tuple, List, Dict
+from .db_cache import load_private_sponsor_sources
+
+_PRIVATE_SOURCES_LOADED = False
+WORKDAY_BOARDS: List[Dict[str, str]] = []
+
+
+def hydrate_private_sponsor_sources(force: bool = False) -> None:
+    """Merge private curated sponsor slugs, Workday boards & legal-name aliases from Supabase (if configured)."""
+    global _PRIVATE_SOURCES_LOADED
+    if _PRIVATE_SOURCES_LOADED and not force:
+        return
+    extra_priority, extra_workable, extra_mappings, extra_workday = load_private_sponsor_sources()
+    if extra_priority:
+        PRIORITY_TENANTS.update(extra_priority)
+    if extra_workable:
+        WORKABLE_PRIORITY_TENANTS.update(extra_workable)
+    if extra_mappings:
+        CUSTOM_COMPANY_MAPPING.update(extra_mappings)
+    if extra_workday:
+        existing_wd = {(b.get("tenant"), b.get("wd"), b.get("site")) for b in WORKDAY_BOARDS}
+        for b in extra_workday:
+            key = (b.get("tenant"), b.get("wd"), b.get("site"))
+            if key not in existing_wd:
+                existing_wd.add(key)
+                WORKDAY_BOARDS.append(b)
+    _PRIVATE_SOURCES_LOADED = True
 
 PRIORITY_TENANTS = {
     # UK FinTech, Digital Banks, Quant & Payments
@@ -54,6 +80,7 @@ WORKABLE_PRIORITY_TENANTS = {
 
 
 def fetch_sponsors_and_generate_tenants(industry_keywords: Set[str]) -> Tuple[Dict[str, Set[str]], Set[str]]:
+    hydrate_private_sponsor_sources()
     print(f"Fetching the latest UK Register of Licensed Sponsors CSV and filtering by {len(industry_keywords)} industry keywords...")
     
     # Try direct URL first, fallback to scraping gov.uk if 404

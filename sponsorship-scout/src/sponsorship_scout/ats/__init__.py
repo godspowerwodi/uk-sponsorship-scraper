@@ -3,6 +3,7 @@ from .lever import fetch_lever
 from .ashby import fetch_ashby
 from .smartrecruiters import fetch_smartrecruiters, set_existing_smartrecruiters_ids
 from .workable import fetch_workable
+from .workday import fetch_workday_boards
 from .rippling import fetch_rippling, set_existing_rippling_ids
 from .tracjobs import fetch_tracjobs
 from .jobs_ac_uk import fetch_jobs_ac_uk

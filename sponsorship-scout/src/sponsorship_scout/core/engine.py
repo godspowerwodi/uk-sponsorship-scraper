@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import List, Dict, Set
 
 from .config import Config, Profile, DestinationType, DiscordDestination, GistDestination, SqliteDestination, SupabaseDestination
-from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored, PRIORITY_TENANTS, WORKABLE_PRIORITY_TENANTS
+from .uk_sponsors import fetch_sponsors_and_generate_tenants, is_sponsored, PRIORITY_TENANTS, WORKABLE_PRIORITY_TENANTS, WORKDAY_BOARDS
 from .location_filter import is_uk_location
 from .sponsorship_filter import (
     excludes_visa_sponsorship,
@@ -23,6 +23,7 @@ from ..ats import (
     TENANT_SCRAPERS,
     CENTRALIZED_SCRAPERS,
     fetch_workable,
+    fetch_workday_boards,
     set_existing_smartrecruiters_ids,
     set_existing_rippling_ids,
 )
@@ -37,7 +38,7 @@ _LEGAL_SUFFIX_RE = re.compile(
 def _source_priority(url: str) -> int:
     """Higher score wins when the same company+title appears across multiple platforms (Direct ATS > Portal)."""
     u = (url or "").lower()
-    if any(d in u for d in ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com", "workable.com", "rippling.com")):
+    if any(d in u for d in ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com", "workable.com", "rippling.com", "myworkdayjobs.com")):
         return 3
     if any(d in u for d in ("jobs.nhs.uk", "jobs.scot.nhs.uk", "trac.jobs", "jobs.ac.uk", "teaching-vacancies.service.gov.uk", "jobs.justice.gov.uk")):
         return 2
@@ -183,6 +184,19 @@ async def scan_companies(tenant_ids: Set[str], search_terms: List[str] = None) -
                 f"[Phase 1b] Polite Workable scan complete: {w_total} UK jobs "
                 f"({w_cached_skipped} cached JDs skipped) across {w_scanned}/{len(workable_queue)} sponsors{status_note}"
             )
+
+        # Phase 1c: Polite Workday CXS scan for verified FTSE 100 / Big 4 / UK Banks / Pharma sponsors
+        # (loaded privately from Supabase scraper_sources, cluster-interleaved with 429 circuit breakers).
+        if WORKDAY_BOARDS:
+            existing_wd_ids = get_existing_job_ids_with_desc("myworkdayjobs.com")
+            print(
+                f"[Phase 1c] Starting polite Workday scan across {len(WORKDAY_BOARDS)} curated UK sponsors "
+                f"({len(existing_wd_ids)} cached JDs)."
+            )
+            wd_jobs = await fetch_workday_boards(session, WORKDAY_BOARDS, existing_ids=existing_wd_ids)
+            for job in wd_jobs:
+                job['added_date'] = datetime.now().strftime('%Y-%m-%d')
+                all_jobs.append(job)
 
         centralized_tasks = []
         for scraper in CENTRALIZED_SCRAPERS:
