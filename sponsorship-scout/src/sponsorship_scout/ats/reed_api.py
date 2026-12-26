@@ -190,8 +190,8 @@ async def fetch_reed_api(session: aiohttp.ClientSession, search_terms: List[str]
         print("[Reed API] Found 0 direct-employer candidates.")
         return "Reed API", []
 
-    # Exclude previously ingested truncated Reed search previews (<650 chars ending in '...') so they self-heal
-    existing_ids = get_existing_job_ids_with_desc("reed.co.uk", exclude_truncated=True)
+    # Prefetch existing Reed job IDs (ID-only query = minimal Supabase egress; all new rows fetch full JD)
+    existing_ids = get_existing_job_ids_with_desc("reed.co.uk")
     cached_jobs: List[Dict] = []
     to_fetch: List[Dict] = []
 
