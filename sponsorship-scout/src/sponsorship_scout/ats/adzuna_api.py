@@ -8,23 +8,43 @@ from .salary_utils import clean_whitespace, extract_gbp_salary
 
 ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs/gb/search"
 
-# ~16 calls per 6h run = ~64 calls/day (well under Adzuna free tier 250 calls/day)
+# ~36 calls per 6h run = ~144 calls/day (safely under Adzuna free tier 250 calls/day)
 ADZUNA_QUERIES = [
     "visa sponsorship",
     "skilled worker visa",
     "software engineer",
     "data engineer",
+    "data scientist",
     "machine learning engineer",
     "devops engineer",
+    "cloud engineer",
+    "solutions architect",
     "cyber security",
+    "qa engineer",
+    "ux designer",
     "chartered accountant",
+    "financial analyst",
+    "risk analyst",
+    "compliance",
+    "actuary",
     "mechanical engineer",
     "civil engineer",
+    "structural engineer",
     "electrical engineer",
     "quantity surveyor",
+    "renewable energy",
     "pharmacist",
     "registered nurse",
+    "physiotherapist",
+    "radiographer",
+    "biomedical scientist",
+    "clinical trials",
+    "dentist",
+    "veterinary surgeon",
     "product manager",
+    "project manager",
+    "business analyst",
+    "supply chain",
     "solicitor",
 ]
 

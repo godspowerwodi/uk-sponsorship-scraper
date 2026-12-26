@@ -11,20 +11,28 @@ from typing import Set, Tuple, List, Dict
 from .db_cache import load_private_sponsor_sources
 
 _PRIVATE_SOURCES_LOADED = False
+WORKDAY_BOARDS: List[Dict[str, str]] = []
 
 
 def hydrate_private_sponsor_sources(force: bool = False) -> None:
-    """Merge private curated sponsor slugs & legal-name aliases from Supabase (if configured)."""
+    """Merge private curated sponsor slugs, Workday boards & legal-name aliases from Supabase (if configured)."""
     global _PRIVATE_SOURCES_LOADED
     if _PRIVATE_SOURCES_LOADED and not force:
         return
-    extra_priority, extra_workable, extra_mappings = load_private_sponsor_sources()
+    extra_priority, extra_workable, extra_mappings, extra_workday = load_private_sponsor_sources()
     if extra_priority:
         PRIORITY_TENANTS.update(extra_priority)
     if extra_workable:
         WORKABLE_PRIORITY_TENANTS.update(extra_workable)
     if extra_mappings:
         CUSTOM_COMPANY_MAPPING.update(extra_mappings)
+    if extra_workday:
+        existing_wd = {(b.get("tenant"), b.get("wd"), b.get("site")) for b in WORKDAY_BOARDS}
+        for b in extra_workday:
+            key = (b.get("tenant"), b.get("wd"), b.get("site"))
+            if key not in existing_wd:
+                existing_wd.add(key)
+                WORKDAY_BOARDS.append(b)
     _PRIVATE_SOURCES_LOADED = True
 
 PRIORITY_TENANTS = {
