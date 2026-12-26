@@ -119,9 +119,10 @@ def send_to_supabase(jobs: List[Dict]):
                         print(f"[Supabase] Touch batch {i//batch_size + 1} failed: {touch_err}")
                 print(f"[Supabase] Refreshed last_seen_at for {touched_total}/{len(touch_ids)} existing cached jobs (preserving full descriptions).")
             
-            eighteen_hours_ago_string = (datetime.utcnow() - timedelta(hours=18)).isoformat()
+            twenty_six_hours_ago_string = (datetime.utcnow() - timedelta(hours=26)).isoformat()
             thirty_six_hours_ago_string = (datetime.utcnow() - timedelta(hours=36)).isoformat()
             three_days_ago_string = (datetime.utcnow() - timedelta(days=3)).isoformat()
+            eighty_four_hours_ago_string = (datetime.utcnow() - timedelta(hours=84)).isoformat()
             seven_days_ago_string = (datetime.utcnow() - timedelta(days=7)).isoformat()
             twenty_eight_days_ago_string = (datetime.utcnow() - timedelta(days=28)).isoformat()
             
@@ -154,16 +155,15 @@ def send_to_supabase(jobs: List[Dict]):
             except Exception as e:
                 print(f"[Supabase] Error purging stale jobs (last_seen_at > 7d): {e}")
 
-            # 2a. Purge Dead Always-Scanned Direct ATS & Full-Sweep Portal Jobs (unseen > 18h = 3 missed
-            #     6-hour runs for Greenhouse, Lever, Ashby, SmartRecruiters, Rippling, jobs.ac.uk,
-            #     NHS Scotland, Teaching Vacancies, MoJ, DWP — excludes rotating NHS England / Workable,
-            #     cluster-paced Workday, and top-N sliding-window APIs Reed & Adzuna)
+            # 2a. Purge Dead Always-Scanned Direct ATS & Full-Sweep Portal Jobs (unseen > 26h = ~4 missed
+            #     6-hour runs, buffering GitHub Actions cron delays/drops while still ~2x tighter than 48h —
+            #     excludes rotating NHS England / Workable, cluster-paced Workday, and sliding-window Reed/Adzuna)
             try:
                 while True:
                     resp = (
                         supabase.table("jobs")
                         .select("id")
-                        .lt("last_seen_at", eighteen_hours_ago_string)
+                        .lt("last_seen_at", twenty_six_hours_ago_string)
                         .filter("url", "not.ilike", "%jobs.nhs.uk%")
                         .filter("url", "not.ilike", "%apply.workable.com%")
                         .filter("url", "not.ilike", "%myworkdayjobs.com%")
@@ -175,12 +175,12 @@ def send_to_supabase(jobs: List[Dict]):
                     if not resp.data:
                         break
                     chunk_ids = [r["id"] for r in resp.data]
-                    batch_delete_ids(chunk_ids, "dead ATS jobs (>18h unseen)")
+                    batch_delete_ids(chunk_ids, "dead ATS jobs (>26h unseen)")
                     if len(chunk_ids) < 1000:
                         break
-                print("[Supabase] Cleaned up dead always-scanned ATS jobs (>18h unseen).")
+                print("[Supabase] Cleaned up dead always-scanned ATS jobs (>26h unseen).")
             except Exception as e:
-                print(f"[Supabase] Error purging dead ATS jobs (>18h): {e}")
+                print(f"[Supabase] Error purging dead ATS jobs (>26h): {e}")
 
             # 2b. Purge Dead Workday Jobs (unseen > 36h = 6 missed runs, safe for per-cluster 429 cooldowns)
             try:
@@ -203,14 +203,14 @@ def send_to_supabase(jobs: List[Dict]):
             except Exception as e:
                 print(f"[Supabase] Error purging dead Workday jobs (>36h): {e}")
 
-            # 2c. Purge Dead NHS England Jobs (unseen > 72h = 2 full 36-hour rotating sweep cycles,
-            #     catching early-closed NHS roles that hit applicant caps before their closing date)
+            # 2c. Purge Dead NHS England Jobs (unseen > 84h = 2 full 36h rotating sweep cycles + 12h
+            #     GitHub Actions cron-jitter buffer, catching early-closed NHS roles 4x faster than 14d)
             try:
                 while True:
                     resp = (
                         supabase.table("jobs")
                         .select("id")
-                        .lt("last_seen_at", three_days_ago_string)
+                        .lt("last_seen_at", eighty_four_hours_ago_string)
                         .filter("url", "ilike", "%jobs.nhs.uk%")
                         .limit(1000)
                         .execute()
@@ -218,12 +218,12 @@ def send_to_supabase(jobs: List[Dict]):
                     if not resp.data:
                         break
                     chunk_ids = [r["id"] for r in resp.data]
-                    batch_delete_ids(chunk_ids, "dead NHS Jobs (>72h unseen)")
+                    batch_delete_ids(chunk_ids, "dead NHS Jobs (>84h unseen)")
                     if len(chunk_ids) < 1000:
                         break
-                print("[Supabase] Cleaned up dead NHS Jobs (>72h unseen).")
+                print("[Supabase] Cleaned up dead NHS Jobs (>84h unseen).")
             except Exception as e:
-                print(f"[Supabase] Error purging dead NHS Jobs (>72h): {e}")
+                print(f"[Supabase] Error purging dead NHS Jobs (>84h): {e}")
 
             # 2d. Purge Dead Workable & Sliding-Window API (Reed/Adzuna) Jobs (unseen > 3 days;
             #     Reed roles with an explicit closing_date also purge immediately in step 5)
