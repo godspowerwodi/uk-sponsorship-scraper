@@ -561,7 +561,9 @@ async def fetch_workday_boards(
                 if not loc_str or not is_uk_location(loc_str):
                     continue
 
-                ext_url = clean_whitespace(info.get("externalUrl") or "") or item["canonical_url"]
+                # Always store canonical_url so Stage 1C cache-refresh hashes match 100%
+                # even when Workday's externalUrl uses different site casing (e.g. LBG_Careers vs lbg_careers).
+                ext_url = item["canonical_url"]
                 raw_desc = str(info.get("jobDescription") or "")
                 clean_desc = sanitize_jd_html(raw_desc, is_full_page=False) if raw_desc else ""
                 if len(clean_desc) < 60:
