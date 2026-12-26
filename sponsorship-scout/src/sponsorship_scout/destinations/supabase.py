@@ -154,9 +154,10 @@ def send_to_supabase(jobs: List[Dict]):
             except Exception as e:
                 print(f"[Supabase] Error purging stale jobs (last_seen_at > 7d): {e}")
 
-            # 2a. Purge Dead Always-Scanned ATS & Portal Jobs (unseen > 18h = 3 missed 6-hour runs for
-            #     Greenhouse, Lever, Ashby, SmartRecruiters, Rippling, Reed, Adzuna, jobs.ac.uk, NHS Scotland,
-            #     Teaching, MoJ — excludes rotating NHS England, Workable, and cluster-paced Workday)
+            # 2a. Purge Dead Always-Scanned Direct ATS & Full-Sweep Portal Jobs (unseen > 18h = 3 missed
+            #     6-hour runs for Greenhouse, Lever, Ashby, SmartRecruiters, Rippling, jobs.ac.uk,
+            #     NHS Scotland, Teaching Vacancies, MoJ, DWP — excludes rotating NHS England / Workable,
+            #     cluster-paced Workday, and top-N sliding-window APIs Reed & Adzuna)
             try:
                 while True:
                     resp = (
@@ -166,6 +167,8 @@ def send_to_supabase(jobs: List[Dict]):
                         .filter("url", "not.ilike", "%jobs.nhs.uk%")
                         .filter("url", "not.ilike", "%apply.workable.com%")
                         .filter("url", "not.ilike", "%myworkdayjobs.com%")
+                        .filter("url", "not.ilike", "%reed.co.uk%")
+                        .filter("url", "not.ilike", "%adzuna.co.uk%")
                         .limit(1000)
                         .execute()
                     )
@@ -222,26 +225,32 @@ def send_to_supabase(jobs: List[Dict]):
             except Exception as e:
                 print(f"[Supabase] Error purging dead NHS Jobs (>72h): {e}")
 
-            # 2d. Purge Dead Workable Jobs (unseen > 3 days to accommodate rotating discovery)
-            try:
-                while True:
-                    resp = (
-                        supabase.table("jobs")
-                        .select("id")
-                        .lt("last_seen_at", three_days_ago_string)
-                        .filter("url", "ilike", "%apply.workable.com%")
-                        .limit(1000)
-                        .execute()
-                    )
-                    if not resp.data:
-                        break
-                    chunk_ids = [r["id"] for r in resp.data]
-                    batch_delete_ids(chunk_ids, "dead Workable jobs (>3 days unseen)")
-                    if len(chunk_ids) < 1000:
-                        break
-                print("[Supabase] Cleaned up dead Workable jobs (>3 days unseen).")
-            except Exception as e:
-                print(f"[Supabase] Error purging dead Workable jobs (>3d): {e}")
+            # 2d. Purge Dead Workable & Sliding-Window API (Reed/Adzuna) Jobs (unseen > 3 days;
+            #     Reed roles with an explicit closing_date also purge immediately in step 5)
+            for domain_pat, label_name in (
+                ("%apply.workable.com%", "Workable"),
+                ("%reed.co.uk%", "Reed"),
+                ("%adzuna.co.uk%", "Adzuna"),
+            ):
+                try:
+                    while True:
+                        resp = (
+                            supabase.table("jobs")
+                            .select("id")
+                            .lt("last_seen_at", three_days_ago_string)
+                            .filter("url", "ilike", domain_pat)
+                            .limit(1000)
+                            .execute()
+                        )
+                        if not resp.data:
+                            break
+                        chunk_ids = [r["id"] for r in resp.data]
+                        batch_delete_ids(chunk_ids, f"dead {label_name} jobs (>3 days unseen)")
+                        if len(chunk_ids) < 1000:
+                            break
+                    print(f"[Supabase] Cleaned up dead {label_name} jobs (>3 days unseen).")
+                except Exception as e:
+                    print(f"[Supabase] Error purging dead {label_name} jobs (>3d): {e}")
 
             # 3. Purge Ghost Jobs (created_at > 28 days ago)
             try:
