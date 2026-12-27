@@ -756,9 +756,33 @@ _SOFT_VETTING_PATTERNS = [
 ]
 
 _CARE_WORKER_TITLE_RE = re.compile(
-    r'\b(?:(?:senior\s+|night\s+|day\s+|bank\s+|domiciliary\s+|live[\s-]?in\s+){0,2}(?:care\s+worker|care\s+assistant|carer|home\s+carer|healthcare\s+assistant)|(?:senior\s+)?(?:residential|domiciliary|social\s+care)\s+support\s+worker)\b',
+    r'\b(?:'
+    r'(?:senior\s+|night\s+|day\s+|bank\s+|domiciliary\s+|live[\s-]?in\s+|waking\s+night\s+){0,2}'
+    r'(?:care\s*(?:&|and)\s*support\s+worker|care\s+support\s+worker|care\s+worker|care\s+assistant|care\s+practitioner|personal\s+care\s+(?:assistant|worker)|carer|home\s+carer|healthcare\s+assistant)|'
+    r'(?:senior\s+)?(?:residential|domiciliary|social\s+care|supported\s+living|waking\s+night|adult\s+care|dementia|autism|learning\s+disabilit(?:y|ies)|mental\s+health|healthcare|health\s+care)\s+support\s+worker|'
+    r'supported\s+living\s+worker'
+    r')\b',
     re.IGNORECASE,
 )
+
+_GENERIC_SUPPORT_WORKER_TITLE_RE = re.compile(r'\bsupport\s+worker\b', re.IGNORECASE)
+_NON_CARE_SUPPORT_WORKER_RE = re.compile(
+    r'\b(?:it|ict|tech(?:nical)?|customer|client|desktop|application|software|systems?|network|business|admin(?:istration|istrative)?|office|sales|hr|human\s+resources|finance|operations?|student|teaching|learning|classroom|school|library|events?|marketing|facilities|warehouse|logistics|retail)\s+support\s+worker\b',
+    re.IGNORECASE,
+)
+_CARE_CONTEXT_SIGNAL_RE = re.compile(
+    r'\b(?:care\s+home|nursing\s+home|residential\s+(?:care|home|service)|supported\s+living|domiciliary\s+care|home\s+care|personal\s+care|cqc\b|care\s+quality\s+commission|dementia|learning\s+disabilit(?:y|ies)|autism|vulnerable\s+adults?|elderly\s+residents?|medication\s+administration|care\s+plan|adult\s+social\s+care|barchester|hc-one|care\s+uk|sanctuary\s+care|voyage\s+care|mencap|cygnet|priory\s+group|dimensions\s+uk|anchor\s+hanover|bupa\s+care|four\s+seasons\s+health\s+care)\b',
+    re.IGNORECASE,
+)
+
+
+def _is_care_worker_uk_only(title: str, company: str, plain_desc: str) -> bool:
+    if _CARE_WORKER_TITLE_RE.search(title):
+        return True
+    if _GENERIC_SUPPORT_WORKER_TITLE_RE.search(title) and not _NON_CARE_SUPPORT_WORKER_RE.search(title):
+        if _CARE_CONTEXT_SIGNAL_RE.search(f"{company}\n{plain_desc[:1800]}"):
+            return True
+    return False
 
 _LOWER_PAY_EXEMPT_TITLE_RE = re.compile(
     r'\b(?:nurse|nursing|midwi|doctor|clinical|care\s+(?:worker|assistant)|carer|support\s+worker|healthcare|medical|phlebotom|pharmac(?:y|ist)|dental|dentist|physio|therapist|radiograph|paramedic|teacher|teaching|lecturer|tutor|teaching\s+assistant|sen\b|send\b|early\s+years|nursery)\b',
@@ -785,7 +809,7 @@ _ROLE_SPECIFIC_CONDITIONAL_RE = re.compile(
 )
 
 _BANK_ZERO_HOURS_RE = re.compile(
-    r'\b(?:bank\s+(?:carer|care\s+(?:worker|assistant)|nurse|staff|support\s+worker|healthcare\s+assistant|worker)|zero[\s-]?hours?\s+contract)\b|(?:[-–—(]\s*bank(?:\s+staff)?\s*\)?\s*$)',
+    r'\b(?:bank\s+(?:carer|care\s*(?:&|and)\s*support\s+worker|care\s+(?:support\s+)?(?:worker|assistant)|nurse|staff|support\s+worker|healthcare\s+assistant|worker)|zero[\s-]?hours?\s+contract)\b|(?:[-–—(]\s*bank(?:\s+staff)?\s*\)?\s*$)',
     re.IGNORECASE,
 )
 
@@ -949,7 +973,7 @@ def evaluate_sponsorship_verdict(job: dict) -> dict:
     hard_rtw = bool(_HARD_RTW_ONLY_RE.search(full_text))
     ambiguous_rtw = (not hard_rtw) and bool(_AMBIGUOUS_RTW_RE.search(full_text))
     conditional_disc = bool(_CONDITIONAL_SPONSORSHIP_DISCLAIMER_RE.search(full_text))
-    is_care_in_uk = bool(_CARE_WORKER_TITLE_RE.search(title))
+    is_care_in_uk = _is_care_worker_uk_only(title, company, plain_desc)
 
     hard_clearance_hits = [(code, label) for code, label, rx in _HARD_CLEARANCE_PATTERNS if rx.search(full_text)]
     soft_vetting_hits = [(code, label) for code, label, rx in _SOFT_VETTING_PATTERNS if rx.search(full_text)]
@@ -1009,18 +1033,17 @@ def evaluate_sponsorship_verdict(job: dict) -> dict:
 
     if verdict != "ruled_out":
         if is_care_in_uk:
-            verdict = "unlikely"
-            reasons.append("In-UK applicants only — SOC 6135/6136 care roles cannot be sponsored directly from abroad")
+            reasons.append("UK visa holders only: SOC 6135/6136 care roles cannot be sponsored from abroad (in-UK extensions/switches only)")
         if (not raw_confirmed) and _BANK_ZERO_HOURS_RE.search(f"{title}\n{salary}"):
             verdict = "unlikely"
-            reasons.append("Bank / zero-hours role — Skilled Worker visas require guaranteed contracted hours")
+            reasons.append("Bank / zero-hours role: Skilled Worker visas require guaranteed contracted hours")
         is_generic_nat_bp = is_national_scale and not _ROLE_SPECIFIC_CONDITIONAL_RE.search(full_text)
         if conditional_disc and not is_generic_nat_bp:
             verdict = "unlikely"
             reasons.append("Advert warns sponsorship is not guaranteed or not all roles qualify")
         if ambiguous_rtw and not raw_confirmed:
             verdict = "unlikely"
-            reasons.append("Advert asks for existing/current UK right to work — confirm sponsorship before applying")
+            reasons.append("Advert asks for existing/current UK right to work; confirm sponsorship before applying")
         if (not raw_confirmed) and soft_vetting_hits:
             verdict = "unlikely"
             for _, label in soft_vetting_hits:
