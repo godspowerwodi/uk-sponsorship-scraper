@@ -2,7 +2,7 @@ import html as _html
 import aiohttp
 from typing import List, Tuple, Dict
 from .html_utils import sanitize_jd_html
-from .salary_utils import extract_gbp_salary
+from .salary_utils import extract_gbp_salary, normalize_posted_at
 
 def _lever_salary(job_json: Dict, desc: str) -> str:
     sr = job_json.get('salaryRange')
@@ -60,6 +60,7 @@ async def fetch_lever(session: aiohttp.ClientSession, company: str) -> Tuple[str
                         'location': "; ".join(locs),
                         'url': j.get('hostedUrl') or '',
                         'salary': _lever_salary(j, desc),
+                        'posted_at': normalize_posted_at(j.get('createdAt')),
                         'description': desc
                     })
                 return company, jobs

@@ -3,7 +3,7 @@ from typing import List, Tuple, Dict
 import asyncio
 import random
 from .html_utils import sanitize_jd_html
-from .salary_utils import extract_gbp_salary, clean_whitespace
+from .salary_utils import extract_gbp_salary, clean_whitespace, normalize_posted_at
 
 def _ashby_salary(job_json: Dict) -> str:
     comp = job_json.get('compensation')
@@ -41,6 +41,7 @@ async def fetch_ashby(session: aiohttp.ClientSession, company: str) -> Tuple[str
                     'location': _ashby_location(j),
                     'url': j.get('jobUrl') or '',
                     'salary': _ashby_salary(j),
+                    'posted_at': normalize_posted_at(j.get('publishedAt') or j.get('publishedDate')),
                     'description': j.get('descriptionHtml') or j.get('descriptionPlain') or ''
                 } for j in data.get('jobs', [])]
 

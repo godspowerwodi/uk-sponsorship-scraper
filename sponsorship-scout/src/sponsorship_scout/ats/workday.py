@@ -13,7 +13,7 @@ except ImportError:
     cffi_requests = None
     _HAS_CURL_CFFI = False
 from .html_utils import sanitize_jd_html
-from .salary_utils import clean_whitespace, extract_gbp_salary
+from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted_at
 from ..core.db_cache import get_job_id_from_url
 from ..core.location_filter import is_uk_location
 from ..core.sponsorship_filter import extract_closing_date, parse_date_to_iso
@@ -673,6 +673,7 @@ async def fetch_workday_boards(
                         "ext_path": ext_path,
                         "listing_loc": listing_loc,
                         "canonical_url": canonical_url,
+                        "posted_on": clean_whitespace(p.get("postedOn") or ""),
                     })
 
         # --- STAGE 2: Round-robin uncached detail backfill across all 30 interleaved boards ---
@@ -745,6 +746,7 @@ async def fetch_workday_boards(
                     parse_date_to_iso(str(info.get("endDate") or ""))
                     or extract_closing_date(clean_desc)
                 )
+                posted_at = normalize_posted_at(info.get("startDate") or item.get("posted_on"))
                 st["jobs"].append({
                     "title": clean_whitespace(info.get("title") or item["title"]),
                     "company": b["company"],
@@ -752,6 +754,7 @@ async def fetch_workday_boards(
                     "url": ext_url,
                     "salary": salary,
                     "closing_date": closing_date,
+                    "posted_at": posted_at,
                     "description": clean_desc,
                 })
 

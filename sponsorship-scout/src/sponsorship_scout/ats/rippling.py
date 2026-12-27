@@ -2,7 +2,7 @@ import asyncio
 import aiohttp
 from typing import List, Tuple, Dict, Optional, Set
 from .html_utils import sanitize_jd_html
-from .salary_utils import extract_gbp_salary, clean_whitespace
+from .salary_utils import extract_gbp_salary, clean_whitespace, normalize_posted_at
 from ..core.db_cache import get_job_id_from_url
 from ..core.location_filter import is_uk_location
 
@@ -75,6 +75,7 @@ async def fetch_rippling(
                     "location": loc_label or "United Kingdom",
                     "url": url,
                     "salary": "",
+                    "posted_at": normalize_posted_at(j.get("createdAt") or j.get("publishedAt")),
                     "description": "",
                     "_uuid": "" if already_cached else uuid,
                 }
@@ -100,6 +101,10 @@ async def fetch_rippling(
                         ) as r:
                             if r.status == 200:
                                 detail = await r.json()
+                                if not job.get("posted_at"):
+                                    job["posted_at"] = normalize_posted_at(
+                                        detail.get("createdAt") or detail.get("publishedAt")
+                                    )
                                 comp_name = clean_whitespace(detail.get("companyName") or "")
                                 if comp_name:
                                     job["company"] = comp_name

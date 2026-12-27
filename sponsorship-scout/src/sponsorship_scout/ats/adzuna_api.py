@@ -4,7 +4,7 @@ import random
 from typing import Dict, List, Tuple
 import aiohttp
 from .reed_api import is_recruitment_agency
-from .salary_utils import clean_whitespace, extract_gbp_salary
+from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted_at
 
 ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs/gb/search"
 
@@ -138,6 +138,7 @@ async def fetch_adzuna_api(session: aiohttp.ClientSession, search_terms: List[st
                         "location": location,
                         "salary": salary,
                         "url": raw_url,
+                        "posted_at": normalize_posted_at(item.get("created")),
                         "description": desc,
                     }
         except Exception:

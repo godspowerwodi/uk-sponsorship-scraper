@@ -4,6 +4,7 @@ from typing import List, Tuple, Dict
 import urllib.parse
 from bs4 import BeautifulSoup
 from .html_utils import sanitize_jd_html
+from .salary_utils import normalize_posted_at
 from ..core.sponsorship_filter import parse_date_to_iso, extract_closing_date
 
 def _parse_tracjobs_html(text: str) -> List[Dict]:
@@ -16,6 +17,7 @@ def _parse_tracjobs_html(text: str) -> List[Dict]:
         loc_block = block.find('div', attrs={'data-test': 'search-result-location'})
         salary_elem = block.find('li', attrs={'data-test': 'search-result-salary'})
         closing_elem = block.find('li', attrs={'data-test': 'search-result-closingDate'})
+        posted_elem = block.find('li', attrs={'data-test': 'search-result-publicationDate'})
         
         if title_elem and loc_block:
             title = title_elem.get_text(strip=True)
@@ -44,12 +46,19 @@ def _parse_tracjobs_html(text: str) -> List[Dict]:
                 if not closing_date:
                     closing_date = extract_closing_date(closing_elem.get_text(" ", strip=True))
             
+            posted_at = ''
+            if posted_elem:
+                p_strong = posted_elem.find('strong')
+                raw_p = p_strong.get_text(" ", strip=True) if p_strong else posted_elem.get_text(" ", strip=True)
+                posted_at = normalize_posted_at(raw_p)
+
             jobs.append({
                 'title': title,
                 'company': company or "NHS",
                 'location': location or 'UK',
                 'salary': salary,
                 'closing_date': closing_date,
+                'posted_at': posted_at,
                 'url': f"https://www.jobs.nhs.uk{link}" if link.startswith('/') else link
             })
             

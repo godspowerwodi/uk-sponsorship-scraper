@@ -1,6 +1,7 @@
+from datetime import datetime, timedelta, timezone
 import html as _html
 import re
-from typing import Optional
+from typing import Any, Optional
 
 _SCRIPT_STYLE_RE = re.compile(r'<(script|style)[^>]*>.*?</\1>', re.IGNORECASE | re.DOTALL)
 _TAG_RE = re.compile(r'<[^>]+>')
@@ -95,3 +96,102 @@ def extract_gbp_salary(text: Optional[str]) -> str:
             return f"£{val:,}"
 
     return ''
+
+
+_RELATIVE_POSTED_RE = re.compile(
+    r"\bposted\s+(today|yesterday|(\d{1,2})\s+days?\s+ago)\b",
+    re.IGNORECASE,
+)
+_DDMMYYYY_RE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
+_ISO_DATE_PREFIX_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::(\d{2}))?)?")
+
+
+def normalize_posted_at(val: Any) -> str:
+    """
+    Normalise an employer's native posting timestamp (ISO-8601, epoch ms/s, DD/MM/YYYY,
+    UK human date, or Workday 'Posted Today / Yesterday / N Days Ago') into a UTC
+    ISO-8601 string ('YYYY-MM-DDTHH:MM:SSZ'). Returns '' if missing, vague ('30+ Days Ago'),
+    in the future (> +24h), or older than 2 years.
+    """
+    if val is None or val == "":
+        return ""
+
+    now = datetime.now(timezone.utc)
+    dt: Optional[datetime] = None
+
+    # 1. Numeric epoch (Lever createdAt is ms; handle both s and ms)
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        try:
+            num = float(val)
+            if num > 1e11:  # milliseconds
+                num /= 1000.0
+            if 1.5e9 <= num <= 2.5e9:
+                dt = datetime.fromtimestamp(num, tz=timezone.utc)
+        except Exception:
+            return ""
+    else:
+        raw = clean_whitespace(str(val))
+        if not raw:
+            return ""
+
+        if raw.isdigit() and len(raw) in (10, 13):
+            return normalize_posted_at(int(raw))
+
+        # Workday relative strings ("Posted Today", "Posted Yesterday", "Posted 4 Days Ago")
+        # Intentionally skips vague "Posted 30+ Days Ago".
+        if "30+" in raw:
+            return ""
+        rel_m = _RELATIVE_POSTED_RE.search(raw)
+        if rel_m:
+            tok = rel_m.group(1).lower()
+            if tok == "today":
+                days = 0
+            elif tok == "yesterday":
+                days = 1
+            else:
+                days = int(rel_m.group(2))
+            if 0 <= days <= 60:
+                dt = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days)
+        else:
+            dmy = _DDMMYYYY_RE.match(raw)
+            if dmy:
+                try:
+                    dt = datetime(int(dmy.group(3)), int(dmy.group(2)), int(dmy.group(1)), tzinfo=timezone.utc)
+                except ValueError:
+                    return ""
+            else:
+                try:
+                    iso_try = raw.replace("Z", "+00:00")
+                    parsed = datetime.fromisoformat(iso_try)
+                    dt = parsed.astimezone(timezone.utc) if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+                except Exception:
+                    m_iso = _ISO_DATE_PREFIX_RE.match(raw)
+                    if m_iso:
+                        try:
+                            dt = datetime(
+                                int(m_iso.group(1)),
+                                int(m_iso.group(2)),
+                                int(m_iso.group(3)),
+                                int(m_iso.group(4) or 0),
+                                int(m_iso.group(5) or 0),
+                                int(m_iso.group(6) or 0),
+                                tzinfo=timezone.utc,
+                            )
+                        except ValueError:
+                            return ""
+                    else:
+                        try:
+                            from ..core.sponsorship_filter import parse_date_to_iso
+                            iso_d = parse_date_to_iso(raw)
+                            if iso_d:
+                                dt = datetime.strptime(iso_d, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                        except Exception:
+                            return ""
+
+    if dt is None:
+        return ""
+    if dt > now + timedelta(days=1):
+        return ""
+    if dt < now - timedelta(days=730):
+        return ""
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")

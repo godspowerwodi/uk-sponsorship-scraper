@@ -3,7 +3,7 @@ import html as _html
 import aiohttp
 from typing import List, Tuple, Dict, Optional, Set
 from .html_utils import sanitize_jd_html
-from .salary_utils import extract_gbp_salary, clean_whitespace
+from .salary_utils import extract_gbp_salary, clean_whitespace, normalize_posted_at
 from ..core.db_cache import get_job_id_from_url
 
 _EXISTING_SR_IDS: Set[str] = set()
@@ -55,6 +55,7 @@ async def fetch_smartrecruiters(
                         'location': loc_name,
                         'url': job_url,
                         'salary': '',
+                        'posted_at': normalize_posted_at(j.get('releasedDate')),
                         'description': '',
                         '_ref': '' if already_cached else (j.get('ref') or ''),
                     }

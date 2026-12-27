@@ -3,7 +3,7 @@ import random
 import aiohttp
 from typing import List, Tuple, Dict, Optional, Set
 from .html_utils import sanitize_jd_html
-from .salary_utils import extract_gbp_salary, clean_whitespace
+from .salary_utils import extract_gbp_salary, clean_whitespace, normalize_posted_at
 from ..core.db_cache import get_job_id_from_url
 from ..core.sponsorship_filter import excludes_visa_sponsorship, excludes_visa_sponsorship_in_form
 
@@ -106,6 +106,7 @@ async def fetch_workable(
                     "location": loc_name,
                     "url": url,
                     "salary": "",
+                    "posted_at": normalize_posted_at(j.get("published") or j.get("published_on")),
                     "description": "",
                     "_sc": "" if already_cached else sc,
                 }
@@ -149,6 +150,10 @@ async def fetch_workable(
                         if r.status == 200:
                             consecutive_detail_429 = 0
                             detail = await r.json()
+                            if not job.get("posted_at"):
+                                job["posted_at"] = normalize_posted_at(
+                                    detail.get("published_on") or detail.get("published")
+                                )
                             parts = []
                             for field, label in (("description", ""), ("requirements", "Requirements"), ("benefits", "Benefits")):
                                 val = detail.get(field)
