@@ -7,7 +7,7 @@ from typing import Dict, List, Tuple
 import aiohttp
 from bs4 import BeautifulSoup
 from .html_utils import sanitize_jd_html
-from .salary_utils import clean_whitespace, extract_gbp_salary
+from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted_at
 
 _EXCLUDE_TITLE_RE = re.compile(
     r'\b(studentship|phd\s+opportunity|doctoral\s+training|bursary|unpaid|volunteer)\b',
@@ -202,6 +202,7 @@ async def fetch_jobs_ac_uk(session: aiohttp.ClientSession, search_terms: List[st
                             from ..core.sponsorship_filter import parse_date_to_iso, extract_closing_date
                             valid_through = parse_date_to_iso(ld.get('validThrough') or '')
                             job['closing_date'] = valid_through or extract_closing_date(job.get('description') or '')
+                            job['posted_at'] = normalize_posted_at(ld.get('datePosted'))
                             uk_verified_jobs.append(job)
                             return
                     except Exception:

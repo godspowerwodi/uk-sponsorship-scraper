@@ -5,7 +5,7 @@ import re
 from typing import Dict, List, Tuple
 import aiohttp
 from .html_utils import sanitize_jd_html
-from .salary_utils import clean_whitespace, extract_gbp_salary
+from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted_at
 
 REED_SEARCH_URL = "https://www.reed.co.uk/api/1.0/search"
 REED_DETAIL_URL = "https://www.reed.co.uk/api/1.0/jobs"
@@ -172,6 +172,7 @@ async def fetch_reed_api(session: aiohttp.ClientSession, search_terms: List[str]
                     location = f"{loc}, UK" if loc and "uk" not in loc.lower() else (loc or "United Kingdom")
                     salary = _format_reed_salary(item.get("minimumSalary"), item.get("maximumSalary"), item.get("currency"))
                     closing = _parse_reed_date_ddmmyyyy(item.get("expirationDate") or "")
+                    posted_at = normalize_posted_at(item.get("date"))
                     by_id[jid] = {
                         "title": title,
                         "company": employer,
@@ -180,6 +181,7 @@ async def fetch_reed_api(session: aiohttp.ClientSession, search_terms: List[str]
                         "url": url,
                         "description": "",
                         "closing_date": closing,
+                        "posted_at": posted_at,
                         "_reed_id": jid,
                     }
         except Exception:

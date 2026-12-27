@@ -6,7 +6,7 @@ from typing import Dict, List, Tuple
 import aiohttp
 from bs4 import BeautifulSoup
 from .html_utils import sanitize_jd_html
-from .salary_utils import clean_whitespace, extract_gbp_salary
+from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted_at
 
 BASE_URL = "https://apply.jobs.scot.nhs.uk"
 LISTING_ENDPOINT = f"{BASE_URL}/Home/_JobCard"
@@ -126,6 +126,7 @@ def _extract_job_from_detail_html(html: str, url: str) -> Dict:
         "url": url,
         "description": clean_desc,
         "closing_date": closing_date,
+        "posted_at": normalize_posted_at(ld_obj.get("datePosted")),
     }
 
 

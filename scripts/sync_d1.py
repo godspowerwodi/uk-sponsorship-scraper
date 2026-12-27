@@ -55,6 +55,7 @@ D1_SCHEMA_STATEMENTS = [
       salary TEXT NOT NULL DEFAULT '',
       visa_routes TEXT NOT NULL DEFAULT 'Skilled Worker',
       created_at TEXT NOT NULL DEFAULT '',
+      posted_at TEXT NOT NULL DEFAULT '',
       last_seen_at TEXT NOT NULL DEFAULT '',
       ts_ms INTEGER NOT NULL DEFAULT 0,
       salary_check TEXT NOT NULL DEFAULT 'Unlisted',
@@ -325,6 +326,14 @@ class D1Client:
     def ensure_schema(self) -> None:
         for stmt in D1_SCHEMA_STATEMENTS:
             self.query(stmt)
+        # Auto-migrate existing D1 databases to include employer posted_at
+        try:
+            cols = {str(r.get("name") or "") for r in self.query("PRAGMA table_info(jobs)")}
+            if cols and "posted_at" not in cols:
+                self.query("ALTER TABLE jobs ADD COLUMN posted_at TEXT NOT NULL DEFAULT ''")
+            self.query("CREATE INDEX IF NOT EXISTS idx_jobs_posted ON jobs (posted_at DESC, created_at DESC, id DESC)")
+        except Exception as exc:
+            print(f"    (Schema migration note for posted_at: {exc})")
 
 
 def fetch_all_supabase_metadata(supabase_url: str, supabase_key: str) -> List[Dict[str, Any]]:
@@ -336,21 +345,24 @@ def fetch_all_supabase_metadata(supabase_url: str, supabase_key: str) -> List[Di
         "Accept": "application/json",
         "Range-Unit": "items",
     }
-    cols_ext = "id,title,company,location,url,salary,visa_routes,created_at,last_seen_at,sponsorship_confirmed,closing_date"
-    cols_base = "id,title,company,location,url,salary,visa_routes,created_at,last_seen_at"
-    use_ext = True
+    cols_tiers = [
+        "id,title,company,location,url,salary,visa_routes,created_at,posted_at,last_seen_at,sponsorship_confirmed,closing_date",
+        "id,title,company,location,url,salary,visa_routes,created_at,last_seen_at,sponsorship_confirmed,closing_date",
+        "id,title,company,location,url,salary,visa_routes,created_at,last_seen_at",
+    ]
+    tier_idx = 0
     all_rows: List[Dict[str, Any]] = []
     page_size = 1000
     offset = 0
     session = requests.Session()
 
     while True:
-        cols = cols_ext if use_ext else cols_base
+        cols = cols_tiers[tier_idx]
         url = f"{base}/rest/v1/jobs?select={cols}&order=created_at.desc,id.desc"
         req_headers = dict(headers, Range=f"{offset}-{offset + page_size - 1}")
         resp = session.get(url, headers=req_headers, timeout=60)
-        if resp.status_code == 400 and use_ext:
-            use_ext = False
+        if resp.status_code == 400 and tier_idx + 1 < len(cols_tiers):
+            tier_idx += 1
             continue
         if resp.status_code not in (200, 206):
             raise RuntimeError(f"Supabase metadata fetch failed at offset {offset}: HTTP {resp.status_code} {resp.text[:250]}")
@@ -500,8 +512,9 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
         salary = clean_space(row.get("salary"))
         visa_routes = clean_space(row.get("visa_routes")) or "Skilled Worker"
         created_at = str(row.get("created_at") or "")
+        posted_at = str(row.get("posted_at") or "")
         last_seen_at = str(row.get("last_seen_at") or "")
-        ts_ms = parse_ts_ms(last_seen_at or created_at)
+        ts_ms = parse_ts_ms(posted_at or last_seen_at or created_at)
         sal_check, sal_max = parse_salary_info(salary)
 
         t_low = title.lower()
@@ -546,6 +559,7 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
                 str(is_hybrid),
                 str(sponsorship_confirmed),
                 closing_date,
+                posted_at,
             ]
         )
         sync_hash = hashlib.sha1(hash_input.encode("utf-8", errors="ignore")).hexdigest()[:16]
@@ -559,6 +573,7 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
             "salary": salary,
             "visa_routes": visa_routes,
             "created_at": created_at,
+            "posted_at": posted_at,
             "last_seen_at": last_seen_at,
             "ts_ms": ts_ms,
             "salary_check": sal_check,
@@ -581,13 +596,13 @@ def build_upsert_batch_sql(rows: List[Dict[str, Any]]) -> str:
     for r in rows:
         stmts.append(
             "INSERT OR REPLACE INTO jobs ("
-            "id,title,company,location,url,salary,visa_routes,created_at,last_seen_at,"
+            "id,title,company,location,url,salary,visa_routes,created_at,posted_at,last_seen_at,"
             "ts_ms,salary_check,salary_max,role_level,is_remote,is_hybrid,is_nhs,"
             "is_uk_broad,sponsorship_confirmed,closing_date,desc_plain,sync_hash"
             ") VALUES ("
             f"{sql_str(r['id'])},{sql_str(r['title'])},{sql_str(r['company'])},{sql_str(r['location'])},"
             f"{sql_str(r['url'])},{sql_str(r['salary'])},{sql_str(r['visa_routes'])},"
-            f"{sql_str(r['created_at'])},{sql_str(r['last_seen_at'])},"
+            f"{sql_str(r['created_at'])},{sql_str(r['posted_at'])},{sql_str(r['last_seen_at'])},"
             f"{int(r['ts_ms'])},{sql_str(r['salary_check'])},{int(r['salary_max'])},"
             f"{sql_str(r['role_level'])},{int(r['is_remote'])},{int(r['is_hybrid'])},{int(r['is_nhs'])},"
             f"{int(r['is_uk_broad'])},{int(r['sponsorship_confirmed'])},{sql_str(r['closing_date'])},"

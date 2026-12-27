@@ -43,6 +43,7 @@ def send_to_supabase(jobs: List[Dict]):
             touch_ids_set.add(job_id)
             continue
         closing_val = _clean_text(job.get('closing_date'), 20)
+        posted_val = _clean_text(job.get('posted_at'), 32)
         records_by_id[job_id] = {
             "id": job_id,
             "title": _clean_text(job.get('title'), 500),
@@ -54,17 +55,22 @@ def send_to_supabase(jobs: List[Dict]):
             "visa_routes": _clean_text(job.get('visa_routes') or "Unknown", 300),
             "sponsorship_confirmed": bool(job.get('sponsorship_confirmed', False)),
             "closing_date": closing_val or None,
+            "posted_at": posted_val or None,
             "last_seen_at": now_iso
         }
     # If a job appeared both as full record and cached touch, full record wins
     touch_ids = [jid for jid in touch_ids_set if jid not in records_by_id]
     records = list(records_by_id.values())
 
-    def _strip_signal_cols(rows: List[Dict]) -> List[Dict]:
+    def _strip_cols(rows: List[Dict], cols: tuple) -> List[Dict]:
         return [
-            {k: v for k, v in r.items() if k not in ("sponsorship_confirmed", "closing_date")}
+            {k: v for k, v in r.items() if k not in cols}
             for r in rows
         ]
+
+    def _is_missing_posted_at_err(err: Exception) -> bool:
+        msg = str(err).lower()
+        return "posted_at" in msg and ("pgrst204" in msg or "could not find" in msg or "column" in msg)
 
     def _is_missing_signal_col_err(err: Exception) -> bool:
         msg = str(err).lower()
@@ -79,18 +85,34 @@ def send_to_supabase(jobs: List[Dict]):
         try:
             batch_size = 200
             upserted_total = 0
+            posted_at_supported = True
             signal_cols_supported = True
             for i in range(0, len(records), batch_size):
                 raw_batch = records[i:i + batch_size]
-                batch = raw_batch if signal_cols_supported else _strip_signal_cols(raw_batch)
+                batch = raw_batch
+                if not posted_at_supported:
+                    batch = _strip_cols(batch, ("posted_at",))
+                if not signal_cols_supported:
+                    batch = _strip_cols(batch, ("sponsorship_confirmed", "closing_date", "posted_at"))
                 try:
                     supabase.table("jobs").upsert(batch, returning="minimal").execute()
                     upserted_total += len(batch)
                 except Exception as batch_err:
+                    if posted_at_supported and _is_missing_posted_at_err(batch_err):
+                        posted_at_supported = False
+                        print("[Supabase] posted_at column not migrated yet — falling back without posted_at (sponsorship_confirmed & closing_date preserved).")
+                        fallback_batch = _strip_cols(raw_batch, ("posted_at",))
+                        try:
+                            supabase.table("jobs").upsert(fallback_batch, returning="minimal").execute()
+                            upserted_total += len(fallback_batch)
+                            continue
+                        except Exception as fb_err:
+                            batch_err = fb_err
+                            batch = fallback_batch
                     if signal_cols_supported and _is_missing_signal_col_err(batch_err):
                         signal_cols_supported = False
                         print("[Supabase] Signal columns (sponsorship_confirmed / closing_date) not migrated yet — falling back to base schema for upsert.")
-                        fallback_batch = _strip_signal_cols(raw_batch)
+                        fallback_batch = _strip_cols(raw_batch, ("sponsorship_confirmed", "closing_date", "posted_at"))
                         try:
                             supabase.table("jobs").upsert(fallback_batch, returning="minimal").execute()
                             upserted_total += len(fallback_batch)
