@@ -661,8 +661,15 @@ def is_ineligible_skilled_worker_title(title: str, sponsorship_confirmed: bool =
             return False
         return True
 
-    # Kitchen Team Leader / Housekeeping Supervisor (SOC 9272 / 6231 — ineligible under 2026 rules)
-    if re.search(r'\b(?:kitchen\s+team\s+leader|housekeeping\s+supervisor)\b', clean, re.IGNORECASE):
+    # Ineligible elementary shift supervisors / team leaders (SOC 6240 / 9233 / 9272 / 9273 — ineligible under 2026 RQF 6 rules)
+    if re.search(
+        r'\b(?:'
+        r'(?:cleaning|housekeeping|domestic(?:\s+services)?|laundry|kitchen|catering|bar|waiting|food\s*(?:&|and)\s*beverage|front\s+of\s+house)\s+(?:supervisors?|team\s+leaders?)|'
+        r'head\s+cleaner'
+        r')\b',
+        clean,
+        re.IGNORECASE,
+    ):
         return True
 
     if _INELIGIBLE_PHYSICAL_SECURITY_RE.search(clean):
