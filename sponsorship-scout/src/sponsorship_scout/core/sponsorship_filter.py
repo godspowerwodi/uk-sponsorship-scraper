@@ -1054,8 +1054,6 @@ def evaluate_sponsorship_verdict(job: dict) -> dict:
             reasons.append(f"Estimated pay {pay_label} is below the £41,700 Skilled Worker and £33,400 New Entrant floors")
 
     if verdict != "ruled_out":
-        if is_care_in_uk:
-            reasons.append("UK visa holders only: SOC 6135/6136 care roles cannot be sponsored from abroad (in-UK extensions/switches only)")
         if (not raw_confirmed) and _BANK_ZERO_HOURS_RE.search(f"{title}\n{salary}"):
             verdict = "unlikely"
             reasons.append("Bank / zero-hours role: Skilled Worker visas require guaranteed contracted hours")
@@ -1071,6 +1069,8 @@ def evaluate_sponsorship_verdict(job: dict) -> dict:
             for _, label in soft_vetting_hits:
                 if label not in reasons:
                     reasons.append(label)
+        if is_care_in_uk:
+            reasons.append("UK visa holders only: SOC 6135/6136 care roles cannot be sponsored from abroad (in-UK extensions/switches only)")
 
     if verdict == "likely":
         if raw_confirmed and not explicit_no and not conditional_disc:
