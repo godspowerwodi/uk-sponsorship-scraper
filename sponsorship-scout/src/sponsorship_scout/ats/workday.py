@@ -1,10 +1,17 @@
 import asyncio
+import os
 import random
 import re
 import time
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 import aiohttp
 import requests
+try:
+    from curl_cffi import requests as cffi_requests
+    _HAS_CURL_CFFI = True
+except ImportError:
+    cffi_requests = None
+    _HAS_CURL_CFFI = False
 from .html_utils import sanitize_jd_html
 from .salary_utils import clean_whitespace, extract_gbp_salary
 from ..core.db_cache import get_job_id_from_url
@@ -25,14 +32,22 @@ MAX_STAGE1_WALL_SECONDS = 420           # 7-minute safety cap for Stage 1 discov
 MAX_WORKDAY_WALL_SECONDS = 660          # 11-minute total cap for Phase 1c on GitHub Actions
 
 # Single global IP-paced coordinator settings.
-# Cloudflare's Workday WAF enforces a shared per-IP rate-limit bucket across all
-# *.myworkdayjobs.com clusters (wd1/wd3/wd5/wd12/wd103) on datacenter IPs (e.g. GitHub Actions).
-# Keeping 1 request in flight at a time — interleaved across clusters & tenants — prevents
-# simultaneous bursts and ensures 429 cooldowns truly pause ALL traffic from this IP.
-BASE_LISTING_DELAY_RANGE = (1.1, 1.7)
-BASE_DETAIL_DELAY_RANGE = (1.0, 1.5)
-RETRY_429_BACKOFFS = (25.0, 55.0)       # Quiet global IP pause matching Cloudflare sliding windows
+# Cloudflare's Workday WAF enforces a shared per-IP rate-limit bucket AND TLS/header bot checks
+# across *.myworkdayjobs.com clusters (wd1/wd3/wd5/wd12/wd103) on datacenter IPs (GitHub Actions).
+# We combine:
+#   1. curl_cffi Chrome TLS/HTTP2 impersonation (no JA3/User-Agent mismatch, never python-requests UA)
+#   2. Per-tenant session warmup GET to obtain real PLAY_SESSION / CALYPSO_CSRF_TOKEN cookies
+#   3. Deterministic 2-slice rotation (15 boards/run, every board scanned every 12h — 4x inside 48h TTL)
+#   4. 1 request in flight at a time, interleaved across clusters, with true global 429 cooldowns.
+BASE_LISTING_DELAY_RANGE = (1.5, 2.3)
+BASE_DETAIL_DELAY_RANGE = (1.3, 2.0)
+RETRY_429_BACKOFFS = (30.0, 65.0)       # Quiet global IP pause matching Cloudflare sliding windows
 GLOBAL_429_CONSECUTIVE_FAIL_LIMIT = 3   # Pause Workday cleanly after 3 exhausted 429 sequences
+WORKDAY_SLICE_COUNT = 2                 # Rotate 15 boards per 6h run (override with WORKDAY_FULL_SCAN=1)
+_FALLBACK_BROWSER_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
 
 
 # Reject US/Canadian/non-UK city homonyms when scanning office-level `locations` facets
@@ -135,19 +150,65 @@ def _format_workday_location(info: Dict, listing_loc: str, uk_faceted: bool) -> 
     return raw_loc or country_desc or ""
 
 
-def _build_tenant_session() -> requests.Session:
+def _build_tenant_session(origin: str, referer: str) -> Any:
     """
-    Create a dedicated HTTP/1.1 requests.Session per Workday tenant with clean minimal JSON headers.
-    Avoids spoofing a Chrome User-Agent over Python's OpenSSL TLS stack, which triggers immediate
-    Cloudflare JA3/UA mismatch 429s from GitHub Actions datacenter IPs.
+    Create a dedicated browser-impersonating session per Workday tenant.
+    Uses curl_cffi(impersonate='chrome') so BoringSSL TLS JA3/JA4, HTTP/2 frames, and User-Agent
+    all match a genuine Chrome browser (avoiding both bare python-requests WAF blocks and Python
+    OpenSSL/Chrome UA fingerprint mismatches on GitHub Actions datacenter IPs).
     """
+    if _HAS_CURL_CFFI and cffi_requests is not None:
+        s = cffi_requests.Session(impersonate="chrome")
+        s.headers.update({
+            "Accept-Language": "en-GB,en;q=0.9",
+            "Origin": origin,
+            "Referer": referer,
+        })
+        return s
+
     s = requests.Session()
     s.headers.update({
-        "Content-Type": "application/json",
-        "Accept": "application/json",
+        "User-Agent": _FALLBACK_BROWSER_UA,
         "Accept-Language": "en-GB,en;q=0.9",
+        "Origin": origin,
+        "Referer": referer,
     })
     return s
+
+
+def _extract_csrf_token(sess: Any) -> str:
+    try:
+        cookies = getattr(sess, "cookies", None)
+        if cookies is None:
+            return ""
+        tok = cookies.get("CALYPSO_CSRF_TOKEN")
+        if tok:
+            return str(tok).strip()
+        for c in cookies:
+            name = getattr(c, "name", None) or (c if isinstance(c, str) else "")
+            if str(name).upper() == "CALYPSO_CSRF_TOKEN":
+                val = getattr(c, "value", None) or cookies.get(name)
+                if val:
+                    return str(val).strip()
+    except Exception:
+        pass
+    return ""
+
+
+def _format_429_diagnostics(resp: Any) -> str:
+    hdrs = getattr(resp, "headers", None) or {}
+    parts = []
+    server = hdrs.get("Server") or hdrs.get("server")
+    cf_ray = hdrs.get("CF-Ray") or hdrs.get("cf-ray")
+    retry_after = hdrs.get("Retry-After") or hdrs.get("retry-after")
+    if server:
+        parts.append(f"server={server}")
+    if cf_ray:
+        parts.append(f"cf-ray={cf_ray}")
+    if retry_after:
+        parts.append(f"retry-after={retry_after}")
+    parts.append(f"transport={'curl_cffi' if _HAS_CURL_CFFI else 'requests'}")
+    return ", ".join(parts)
 
 
 def _interleave_by_cluster(boards: List[Dict]) -> List[Dict]:
@@ -185,7 +246,7 @@ def _interleave_by_cluster(boards: List[Dict]) -> List[Dict]:
     return ordered
 
 
-def _parse_retry_after(resp: requests.Response, default_wait: float) -> float:
+def _parse_retry_after(resp: Any, default_wait: float) -> float:
     raw = (resp.headers.get("Retry-After") or "").strip()
     if raw:
         try:
@@ -223,18 +284,33 @@ async def fetch_workday_boards(
         return []
 
     known_ids = set(existing_ids or ())
-    ordered_boards = _interleave_by_cluster(boards)
-    if not ordered_boards:
+    ordered_all = _interleave_by_cluster(boards)
+    if not ordered_all:
         return []
 
+    full_scan = os.environ.get("WORKDAY_FULL_SCAN", "").strip().lower() in ("1", "true", "yes")
+    if not full_scan and len(ordered_all) > 15 and WORKDAY_SLICE_COUNT > 1:
+        slice_idx = int(time.time() // 21600) % WORKDAY_SLICE_COUNT
+        ordered_boards = [b for idx, b in enumerate(ordered_all) if idx % WORKDAY_SLICE_COUNT == slice_idx]
+        slice_note = f"slice {slice_idx + 1}/{WORKDAY_SLICE_COUNT}"
+    else:
+        ordered_boards = ordered_all
+        slice_note = "full"
+
     distinct_clusters = sorted({b["wd"] for b in ordered_boards})
+    transport_label = "curl_cffi:chrome" if _HAS_CURL_CFFI else "requests:fallback"
+    print(
+        f"[Workday] Running {slice_note} ({len(ordered_boards)}/{len(ordered_all)} boards across "
+        f"{len(distinct_clusters)} clusters, transport={transport_label})."
+    )
     run_start = time.monotonic()
     delay_mult = 1.0
     last_req_ts = 0.0
     consecutive_429_failures = 0
     global_paused = False
     http_error_counts: Dict[int, int] = {}
-    tenant_sessions: Dict[str, requests.Session] = {}
+    tenant_sessions: Dict[str, Any] = {}
+    warmed_tenants: Set[str] = set()
 
     stats = {
         "details_fetched": 0,
@@ -243,13 +319,15 @@ async def fetch_workday_boards(
         "total_uk_discovered": 0,
     }
 
-    def get_tenant_session(b: Dict) -> requests.Session:
+    def get_tenant_session(b: Dict) -> Tuple[str, Any]:
         key = f"{b['tenant']}|{b['wd']}|{b['site']}"
         sess = tenant_sessions.get(key)
         if sess is None:
-            sess = _build_tenant_session()
+            origin = f"https://{b['tenant']}.{b['wd']}.myworkdayjobs.com"
+            referer = f"{origin}/{b['site']}"
+            sess = _build_tenant_session(origin, referer)
             tenant_sessions[key] = sess
-        return sess
+        return key, sess
 
     async def pace(base_range: Tuple[float, float]) -> None:
         nonlocal last_req_ts
@@ -259,6 +337,77 @@ async def fetch_workday_boards(
         if wait_s > 0:
             await asyncio.sleep(wait_s)
         last_req_ts = time.monotonic()
+
+    async def ensure_tenant_warmed(b: Dict, web_base: str) -> bool:
+        """
+        Perform one lightweight browser GET to the tenant's career page so Workday/Cloudflare
+        issues real session cookies (PLAY_SESSION, wday_vps_cookie, CALYPSO_CSRF_TOKEN) before
+        any /wday/cxs/ JSON API call. Returns False if global 429 circuit breaker tripped.
+        """
+        nonlocal delay_mult, consecutive_429_failures, global_paused, last_req_ts
+        key, sess = get_tenant_session(b)
+        if key in warmed_tenants:
+            return not global_paused
+        if global_paused:
+            return False
+
+        def _do_warmup():
+            return sess.get(
+                web_base,
+                headers={
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Sec-Fetch-Dest": "document",
+                    "Sec-Fetch-Mode": "navigate",
+                    "Sec-Fetch-Site": "none",
+                },
+                timeout=16,
+            )
+
+        for attempt in range(len(RETRY_429_BACKOFFS) + 1):
+            if global_paused:
+                return False
+            await pace(BASE_LISTING_DELAY_RANGE)
+            try:
+                resp = await asyncio.to_thread(_do_warmup)
+            except Exception:
+                warmed_tenants.add(key)
+                return True
+
+            if resp.status_code == 200:
+                consecutive_429_failures = 0
+                csrf = _extract_csrf_token(sess)
+                if csrf:
+                    sess.headers["X-CALYPSO-CSRF-TOKEN"] = csrf
+                warmed_tenants.add(key)
+                return True
+
+            if resp.status_code == 429:
+                http_error_counts[429] = http_error_counts.get(429, 0) + 1
+                delay_mult = min(3.0, delay_mult * 1.4)
+                diag = _format_429_diagnostics(resp)
+                if attempt < len(RETRY_429_BACKOFFS):
+                    wait_s = _parse_retry_after(resp, RETRY_429_BACKOFFS[attempt])
+                    print(
+                        f"[Workday:{b['wd']}] Rate-limited (429) on {b['tenant']} warmup "
+                        f"(retry {attempt + 1}/{len(RETRY_429_BACKOFFS)}, {diag}); pausing {wait_s:.1f}s..."
+                    )
+                    await asyncio.sleep(wait_s)
+                    last_req_ts = time.monotonic()
+                    continue
+                consecutive_429_failures += 1
+                if consecutive_429_failures >= GLOBAL_429_CONSECUTIVE_FAIL_LIMIT:
+                    global_paused = True
+                    print(
+                        f"[Workday] Circuit breaker tripped after {consecutive_429_failures} exhausted 429 "
+                        f"cooldown sequences ({diag}); pausing Workday politely for this run."
+                    )
+                return False
+
+            # Non-429 warmup status (e.g. redirect/404): mark warmed and let CXS call decide
+            warmed_tenants.add(key)
+            return True
+
+        return False
 
     async def request_json(
         b: Dict,
@@ -273,12 +422,20 @@ async def fetch_workday_boards(
             return None, True
 
         base_range = BASE_DETAIL_DELAY_RANGE if is_detail else BASE_LISTING_DELAY_RANGE
-        sess = get_tenant_session(b)
+        _, sess = get_tenant_session(b)
+        req_headers = {
+            "Accept": "application/json",
+            "Sec-Fetch-Dest": "empty",
+            "Sec-Fetch-Mode": "cors",
+            "Sec-Fetch-Site": "same-origin",
+        }
+        if method == "POST":
+            req_headers["Content-Type"] = "application/json"
 
         def _do_req():
             if method == "POST":
-                return sess.post(url, json=payload, timeout=16)
-            return sess.get(url, timeout=16)
+                return sess.post(url, json=payload, headers=req_headers, timeout=16)
+            return sess.get(url, headers=req_headers, timeout=16)
 
         for attempt in range(len(RETRY_429_BACKOFFS) + 1):
             if global_paused:
@@ -292,6 +449,9 @@ async def fetch_workday_boards(
             if resp.status_code == 200:
                 consecutive_429_failures = 0
                 delay_mult = max(1.0, delay_mult * 0.96)
+                csrf = _extract_csrf_token(sess)
+                if csrf:
+                    sess.headers["X-CALYPSO-CSRF-TOKEN"] = csrf
                 try:
                     return resp.json(), False
                 except Exception:
@@ -301,11 +461,12 @@ async def fetch_workday_boards(
 
             if resp.status_code == 429:
                 delay_mult = min(3.0, delay_mult * 1.4)
+                diag = _format_429_diagnostics(resp)
                 if attempt < len(RETRY_429_BACKOFFS):
                     wait_s = _parse_retry_after(resp, RETRY_429_BACKOFFS[attempt])
                     print(
                         f"[Workday:{b['wd']}] Rate-limited (429) on {b['tenant']} "
-                        f"(retry {attempt + 1}/{len(RETRY_429_BACKOFFS)}); pausing all Workday traffic {wait_s:.1f}s..."
+                        f"(retry {attempt + 1}/{len(RETRY_429_BACKOFFS)}, {diag}); pausing all Workday traffic {wait_s:.1f}s..."
                     )
                     await asyncio.sleep(wait_s)
                     last_req_ts = time.monotonic()
@@ -316,7 +477,7 @@ async def fetch_workday_boards(
                     global_paused = True
                     print(
                         f"[Workday] Circuit breaker tripped after {consecutive_429_failures} exhausted 429 "
-                        f"cooldown sequences; pausing Workday politely for this run."
+                        f"cooldown sequences ({diag}); pausing Workday politely for this run."
                     )
                 return None, True
 
@@ -349,10 +510,20 @@ async def fetch_workday_boards(
 
     all_jobs: List[Dict] = []
     try:
-        # --- STAGE 1A (Pass 1): Probe facets across all 30 interleaved boards (1 req/board) ---
+        # --- STAGE 1A (Pass 0): Warm up session cookies across interleaved boards (1 GET/board) ---
         for st in board_states:
             if global_paused or (time.monotonic() - run_start) >= MAX_STAGE1_WALL_SECONDS:
                 break
+            warmed_ok = await ensure_tenant_warmed(st["board"], st["web_base"])
+            if not warmed_ok:
+                st["done_listing"] = True
+
+        # --- STAGE 1A (Pass 1): Probe facets across all interleaved boards (1 req/board) ---
+        for st in board_states:
+            if global_paused or (time.monotonic() - run_start) >= MAX_STAGE1_WALL_SECONDS:
+                break
+            if st["done_listing"]:
+                continue
             b = st["board"]
             first_data, _ = await request_json(
                 b,
