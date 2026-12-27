@@ -43,7 +43,12 @@ if str(REPO_SRC) not in sys.path:
     sys.path.insert(0, str(REPO_SRC))
 
 from sponsorship_scout.ats.html_utils import strip_scraped_chrome_plain  # noqa: E402
-from sponsorship_scout.core.sponsorship_filter import is_ineligible_skilled_worker_title  # noqa: E402
+from sponsorship_scout.core.sponsorship_filter import (  # noqa: E402
+    evaluate_sponsorship_verdict,
+    is_ineligible_skilled_worker_title,
+)
+
+VERDICT_SCHEMA_TAG = "v1"
 
 D1_SCHEMA_STATEMENTS = [
     """CREATE TABLE IF NOT EXISTS jobs (
@@ -66,6 +71,9 @@ D1_SCHEMA_STATEMENTS = [
       is_nhs INTEGER NOT NULL DEFAULT 0,
       is_uk_broad INTEGER NOT NULL DEFAULT 1,
       sponsorship_confirmed INTEGER NOT NULL DEFAULT 0,
+      verdict TEXT NOT NULL DEFAULT 'likely',
+      verdict_reasons TEXT NOT NULL DEFAULT '',
+      in_uk_only INTEGER NOT NULL DEFAULT 0,
       closing_date TEXT NOT NULL DEFAULT '',
       desc_plain TEXT NOT NULL DEFAULT '',
       sync_hash TEXT NOT NULL DEFAULT ''
@@ -88,6 +96,7 @@ D1_SCHEMA_STATEMENTS = [
     "CREATE INDEX IF NOT EXISTS idx_jobs_salary ON jobs (salary_max DESC, ts_ms DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_company ON jobs (company COLLATE NOCASE, ts_ms DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_confirmed ON jobs (sponsorship_confirmed, ts_ms DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_jobs_verdict ON jobs (verdict, ts_ms DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_level ON jobs (role_level, ts_ms DESC)",
     "CREATE INDEX IF NOT EXISTS idx_jobs_closing ON jobs (closing_date)",
     """CREATE VIRTUAL TABLE IF NOT EXISTS jobs_fts USING fts5(
@@ -326,14 +335,21 @@ class D1Client:
     def ensure_schema(self) -> None:
         for stmt in D1_SCHEMA_STATEMENTS:
             self.query(stmt)
-        # Auto-migrate existing D1 databases to include employer posted_at
+        # Auto-migrate existing D1 databases to include employer posted_at & 4-tier verdict columns
         try:
             cols = {str(r.get("name") or "") for r in self.query("PRAGMA table_info(jobs)")}
             if cols and "posted_at" not in cols:
                 self.query("ALTER TABLE jobs ADD COLUMN posted_at TEXT NOT NULL DEFAULT ''")
+            if cols and "verdict" not in cols:
+                self.query("ALTER TABLE jobs ADD COLUMN verdict TEXT NOT NULL DEFAULT 'likely'")
+            if cols and "verdict_reasons" not in cols:
+                self.query("ALTER TABLE jobs ADD COLUMN verdict_reasons TEXT NOT NULL DEFAULT ''")
+            if cols and "in_uk_only" not in cols:
+                self.query("ALTER TABLE jobs ADD COLUMN in_uk_only INTEGER NOT NULL DEFAULT 0")
             self.query("CREATE INDEX IF NOT EXISTS idx_jobs_posted ON jobs (posted_at DESC, created_at DESC, id DESC)")
+            self.query("CREATE INDEX IF NOT EXISTS idx_jobs_verdict ON jobs (verdict, ts_ms DESC)")
         except Exception as exc:
-            print(f"    (Schema migration note for posted_at: {exc})")
+            print(f"    (Schema migration note: {exc})")
 
 
 def fetch_all_supabase_metadata(supabase_url: str, supabase_key: str) -> List[Dict[str, Any]]:
@@ -560,6 +576,7 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
                 str(sponsorship_confirmed),
                 closing_date,
                 posted_at,
+                VERDICT_SCHEMA_TAG,
             ]
         )
         sync_hash = hashlib.sha1(hash_input.encode("utf-8", errors="ignore")).hexdigest()[:16]
@@ -584,6 +601,9 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
             "is_nhs": is_nhs,
             "is_uk_broad": is_uk_broad,
             "sponsorship_confirmed": sponsorship_confirmed,
+            "verdict": "confirmed" if sponsorship_confirmed else "likely",
+            "verdict_reasons": "",
+            "in_uk_only": 0,
             "closing_date": closing_date,
             "desc_plain": desc_plain,
             "sync_hash": sync_hash,
@@ -598,14 +618,15 @@ def build_upsert_batch_sql(rows: List[Dict[str, Any]]) -> str:
             "INSERT OR REPLACE INTO jobs ("
             "id,title,company,location,url,salary,visa_routes,created_at,posted_at,last_seen_at,"
             "ts_ms,salary_check,salary_max,role_level,is_remote,is_hybrid,is_nhs,"
-            "is_uk_broad,sponsorship_confirmed,closing_date,desc_plain,sync_hash"
+            "is_uk_broad,sponsorship_confirmed,verdict,verdict_reasons,in_uk_only,closing_date,desc_plain,sync_hash"
             ") VALUES ("
             f"{sql_str(r['id'])},{sql_str(r['title'])},{sql_str(r['company'])},{sql_str(r['location'])},"
             f"{sql_str(r['url'])},{sql_str(r['salary'])},{sql_str(r['visa_routes'])},"
             f"{sql_str(r['created_at'])},{sql_str(r['posted_at'])},{sql_str(r['last_seen_at'])},"
             f"{int(r['ts_ms'])},{sql_str(r['salary_check'])},{int(r['salary_max'])},"
             f"{sql_str(r['role_level'])},{int(r['is_remote'])},{int(r['is_hybrid'])},{int(r['is_nhs'])},"
-            f"{int(r['is_uk_broad'])},{int(r['sponsorship_confirmed'])},{sql_str(r['closing_date'])},"
+            f"{int(r['is_uk_broad'])},{int(r['sponsorship_confirmed'])},{sql_str(r['verdict'])},"
+            f"{sql_str(r['verdict_reasons'])},{int(r['in_uk_only'])},{sql_str(r['closing_date'])},"
             f"{sql_str(r['desc_plain'])},{sql_str(r['sync_hash'])});"
         )
     return "\n".join(stmts)
@@ -653,22 +674,32 @@ def main() -> int:
         print("2/5 Ensuring D1 schema & FTS5 triggers...")
         d1.ensure_schema()
 
-    print("3/5 Reading existing D1 sync_hash & desc_len map...")
+    print("3/5 Reading existing D1 sync_hash, desc_len & verdict map...")
     existing_map: Dict[str, str] = {}
     existing_desc_len: Dict[str, int] = {}
+    existing_verdict: Dict[str, str] = {}
     empty_desc_ids: set[str] = set()
     try:
-        rows = d1.query(
-            "SELECT id, sync_hash, LENGTH(desc_plain) AS desc_len, "
-            "CASE WHEN LENGTH(desc_plain) < 650 AND desc_plain LIKE '%...' THEN 1 ELSE 0 END AS is_trunc "
-            "FROM jobs"
-        )
+        try:
+            rows = d1.query(
+                "SELECT id, sync_hash, LENGTH(desc_plain) AS desc_len, verdict, "
+                "CASE WHEN LENGTH(desc_plain) < 650 AND desc_plain LIKE '%...' THEN 1 ELSE 0 END AS is_trunc "
+                "FROM jobs"
+            )
+        except Exception:
+            rows = d1.query(
+                "SELECT id, sync_hash, LENGTH(desc_plain) AS desc_len, "
+                "CASE WHEN LENGTH(desc_plain) < 650 AND desc_plain LIKE '%...' THEN 1 ELSE 0 END AS is_trunc "
+                "FROM jobs"
+            )
         for r in rows:
             if r.get("id"):
                 jid = str(r["id"])
                 dlen = int(r.get("desc_len") or 0)
                 existing_map[jid] = str(r.get("sync_hash") or "")
                 existing_desc_len[jid] = dlen
+                if r.get("verdict"):
+                    existing_verdict[jid] = str(r["verdict"])
                 if dlen < 80 or int(r.get("is_trunc") or 0) == 1:
                     empty_desc_ids.add(jid)
     except Exception as exc:
@@ -733,6 +764,15 @@ def main() -> int:
         if backfill_candidates:
             print(f"    Empty-JD backfill: {backfilled}/{len(backfill_candidates)} now have descriptions and will update D1 (0 writes for still-empty rows).")
 
+    # Compute 4-tier sponsorship verdict for all rows being upserted (using their full desc_plain)
+    for rec in to_upsert:
+        v_info = evaluate_sponsorship_verdict(rec)
+        rec["verdict"] = v_info["verdict"]
+        rec["verdict_reasons"] = json.dumps(v_info["verdict_reasons"], ensure_ascii=False, separators=(",", ":"))
+        rec["in_uk_only"] = 1 if v_info["in_uk_only"] else 0
+        rec["sponsorship_confirmed"] = 1 if v_info["verdict"] == "confirmed" else 0
+        existing_verdict[rec["id"]] = v_info["verdict"]
+
     if len(to_upsert) > args.max_upserts:
         print(f"    Capping upserts to --max-upserts={args.max_upserts}")
         to_upsert = to_upsert[: args.max_upserts]
@@ -789,11 +829,20 @@ def main() -> int:
             "strictCompanies": len(companies),
         }
 
-    all_recs = list(records.values())
+    # Propagate persisted D1 verdict to unchanged rows so uk_summary excludes ruled_out accurately
+    for jid, rec in records.items():
+        if jid in existing_verdict:
+            rec["verdict"] = existing_verdict[jid]
+            if existing_verdict[jid] != "confirmed":
+                rec["sponsorship_confirmed"] = 0
+
+    all_recs = [r for r in records.values() if r.get("verdict") != "ruled_out"]
     broad_recs = [r for r in all_recs if r.get("is_uk_broad")]
+    ruled_out_cnt = len(records) - len(all_recs)
     summary_payload = {
         "day": today_utc,
         "total_live_jobs": len(all_recs),
+        "ruled_out_hidden": ruled_out_cnt,
         "broad_uk_default": _build_default_facets(broad_recs),
         "all_uk_default": _build_default_facets(all_recs),
     }

@@ -129,6 +129,17 @@ _NO_SPONSORSHIP_PATTERNS = [
         r'(?:uk\s+|skilled\s+worker\s+|work\s+|a\s+){0,3}(?:visa\s+)?sponsorship\b',
         re.IGNORECASE,
     ),
+    # 8. Structured key-value / ATS table labels: "Visa sponsorship available: No", "Sponsorship: No",
+    #    "Visa sponsorship: Not available", "Skilled Worker sponsorship - Unavailable", "Visa sponsorship available? No"
+    re.compile(
+        r'\b(?:(?:uk|skilled\s+worker|health\s+and\s+care|tier\s*2|work)\s+)?'
+        r'(?:visa\s+sponsorship|sponsorship|certificate\s+of\s+sponsorship)\s*'
+        r'(?:(?:available|offered|provided|supported|eligible|included)\s*[:?–—-]|[:–—-])\s*'
+        r'(?:no(?!\s+(?:problem|issue|barrier|cost|fee|fees|charge|charges|obligation|need\s+to\s+worry))\b|'
+        r'none\b|n/a\b|false\b|unavailable\b|'
+        r'not\s+(?:available|offered|provided|supported|eligible|applicable|included)\b)',
+        re.IGNORECASE,
+    ),
 ]
 
 # Generic NHS Trust-wide boilerplate: "Band 2, Band 3 and Band 4 roles are not eligible for sponsorship."
@@ -350,11 +361,19 @@ _POSITIVE_SPONSORSHIP_PATTERNS = [
 ]
 
 
+_SUFFIX_NEGATION_RE = re.compile(
+    r'^\s*[:?–—-]\s*(?:no\b|none\b|n/a\b|false\b|unavailable\b|'
+    r'not\s+(?:available|offered|provided|supported|eligible|applicable|included)\b)',
+    re.IGNORECASE,
+)
+
+
 def _has_affirmative_positive_match(normalized: str) -> bool:
     """
     Matches positive sponsorship patterns ONLY when the immediately preceding
     text in the same clause (stopping at punctuation boundaries) contains no
-    negation word (guards against employer typos like "not able offer visa sponsorship").
+    negation word (guards against employer typos like "not able offer visa sponsorship")
+    and the immediately following suffix is not a negative key-value answer (e.g. ": No").
     """
     for pat in _POSITIVE_SPONSORSHIP_PATTERNS:
         for m in pat.finditer(normalized):
@@ -362,7 +381,8 @@ def _has_affirmative_positive_match(normalized: str) -> bool:
             prefix = normalized[window_start:m.start()]
             # Restrict prefix to the current clause (after last sentence/clause punctuation)
             clause_prefix = re.split(r'[.!?;:,\n]', prefix)[-1]
-            if not _CLAUSE_NEGATION_RE.search(clause_prefix):
+            suffix = normalized[m.end():m.end() + 32]
+            if not _CLAUSE_NEGATION_RE.search(clause_prefix) and not _SUFFIX_NEGATION_RE.search(suffix):
                 return True
     return False
 
@@ -678,6 +698,427 @@ def is_ineligible_skilled_worker_title(title: str, sponsorship_confirmed: bool =
         return True
 
     return False
+
+
+# --- 4-Tier Sponsorship Verdict Engine (1:1 parity with sponsorshipscout-web/functions/_shared/sponsorship-verdict.js) ---
+
+_HARD_RTW_ONLY_RE = re.compile(
+    r'\b(?:'
+    r'(?:must|need\s+to|should|required\s+to)\s+(?:already\s+)?(?:have|hold|possess)\s+(?:the\s+|an?\s+)?(?:existing\s+|current\s+|valid\s+)?(?:unrestricted|permanent|indefinite)\s+right[\s-]+to[\s-]+work|'
+    r'(?:must|applicants?\s+must|candidates?\s+must)\s+already\s+(?:have|hold|possess)\s+(?:the\s+|an?\s+)?(?:full\s+|unrestricted\s+|valid\s+)?right[\s-]+to[\s-]+work\s+in\s+the\s+(?:uk|united\s+kingdom)|'
+    r'only\s+(?:accept|consider)(?:ing)?\s+(?:applications?\s+from\s+)?(?:candidates?|applicants?)\s+(?:who\s+already\s+have|with\s+(?:an?\s+)?(?:existing|unrestricted|permanent))\s+right[\s-]+to[\s-]+work|'
+    r'no\s+relocation\s+or\s+(?:visa\s+)?sponsorship'
+    r')\b',
+    re.IGNORECASE,
+)
+
+_AMBIGUOUS_RTW_RE = re.compile(
+    r'\b(?:'
+    r'(?:existing|current)\s+right[\s-]+to[\s-]+work\s+in\s+the\s+(?:uk|united\s+kingdom)|'
+    r'(?:must|need\s+to|required\s+to)\s+(?:already\s+)?(?:have|hold|possess)\s+(?:the\s+|an?\s+)?(?:existing|current)\s+right[\s-]+to[\s-]+work|'
+    r'(?:candidates?|applicants?)\s+must\s+(?:currently\s+)?(?:be\s+based\s+in\s+the\s+uk\s+and\s+)?(?:have|hold)\s+(?:the\s+|an?\s+)?(?:existing|current)\s+right[\s-]+to[\s-]+work'
+    r')\b',
+    re.IGNORECASE,
+)
+
+_HARD_CLEARANCE_PATTERNS = [
+    (
+        "dv_clearance",
+        "Requires UK Developed Vetting (DV) security clearance",
+        re.compile(
+            r'\b(?:developed\s+vetting|e?dv\s+clear(?:ed|ance)|hold\s+(?:or\s+be\s+eligible\s+for\s+)?(?:uk\s+)?e?dv\b|eligib(?:le|ility)\s+(?:for|to\s+(?:obtain|undergo|achieve|hold))\s+(?:uk\s+)?(?:mod\s+)?e?dv\b)\b',
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "sc_clearance",
+        "Requires UK Security Check (SC) clearance (typically 5 years' UK residency)",
+        re.compile(
+            r'\b(?:security\s+check\s*\(?sc\)?\s*(?:clear(?:ed|ance)|vetting)?|sc\s+clear(?:ed|ance)|(?:hold|obtain|undergo|achieve|eligible\s+for)\s+(?:uk\s+|mod\s+|national\s+|government\s+)?(?:sc|security\s+check)\s*(?:clear(?:ed|ance)|vetting)?|counter\s+terrorist\s+check|ctc\s+clear(?:ed|ance)|nppv\s*(?:level\s*)?[23])\b',
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "uk_national_only",
+        "Restricted to UK / British nationals (UK Eyes Only)",
+        re.compile(
+            r'\b(?:uk\s+eyes\s+only|sole\s+(?:uk|british)\s+national(?:s|ity)?|british\s+citizenship\s+(?:is\s+)?required|must\s+be\s+a\s+(?:sole\s+)?(?:uk|british)\s+(?:citizen|national))\b',
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "uk_residency_5yr",
+        "Requires 5+ years' continuous UK residency",
+        re.compile(
+            r'\b(?:(?:minimum\s+of\s+|at\s+least\s+|last\s+|past\s+|continuous\s+)?(?:5|five|7|seven|10|ten)\s+years?[\'’]?\s+(?:continuous\s+)?(?:uk|united\s+kingdom)\s+residen(?:ce|cy)|(?:lived|resided|resident)\s+in\s+the\s+(?:uk|united\s+kingdom)\s+for\s+(?:a\s+minimum\s+of\s+|at\s+least\s+|the\s+(?:last|past)\s+)?(?:5|five|7|seven|10|ten)\s+years?)\b',
+            re.IGNORECASE,
+        ),
+    ),
+]
+
+_SOFT_VETTING_PATTERNS = [
+    (
+        "uk_residency_3yr",
+        "Asks for 3 years' UK residency — verify visa eligibility",
+        re.compile(
+            r'\b(?:(?:minimum\s+of\s+|at\s+least\s+|last\s+|past\s+|continuous\s+)?(?:3|three)\s+years?[\'’]?\s+(?:continuous\s+)?(?:uk|united\s+kingdom)\s+residen(?:ce|cy)|(?:lived|resided|resident)\s+in\s+the\s+(?:uk|united\s+kingdom)\s+for\s+(?:a\s+minimum\s+of\s+|at\s+least\s+|the\s+(?:last|past)\s+)?(?:3|three)\s+years?)\b',
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "security_vetting",
+        "Mentions UK security clearance / vetting (e.g. BPSS, NSV, Airside) — confirm residency rules",
+        re.compile(
+            r'\b(?:bpss\s*(?:clear(?:ed|ance)|vetting|check)?|baseline\s+personnel\s+security\s+standard|national\s+security\s+vetting|\bnsv\b\s+vetting|(?:uk|mod|government)\s+security\s+clearance|security\s+vetting\s+(?:is\s+)?(?:required|essential|necessary|checks?)|subject\s+to\s+(?:uk\s+)?security\s+vetting|airside\s+(?:pass|security|clearance))\b',
+            re.IGNORECASE,
+        ),
+    ),
+]
+
+_NON_CARE_PROFESSIONAL_TITLE_RE = re.compile(
+    r'\b(?:midwi(?:fe|ves|fery)|continuity\s+of\s+carer|registered\s+nurse|staff\s+nurse|nurse|nursing|doctor|physician|consultant|surgeon|registrar|gp\b|pharmacist|physiotherapist|occupational\s+therapist|speech\s+(?:and|&)\s+language\s+therapist|radiographer|paramedic|social\s+worker|psychologist|psychiatrist|dentist|clinical\s+lead|care\s+home\s+manager|registered\s+manager|service\s+manager|operations\s+manager)\b',
+    re.IGNORECASE,
+)
+
+_CARE_WORKER_TITLE_RE = re.compile(
+    r'\b(?:'
+    r'(?:senior\s+|night\s+|day\s+|bank\s+|domiciliary\s+|live[\s-]?in\s+|waking\s+night\s+){0,2}'
+    r'(?:care\s*(?:&|and)\s*support\s+worker|care\s+support\s+worker|care\s+worker|care\s+assistant|care\s+practitioner|personal\s+care\s+(?:assistant|worker)|carer|home\s+carer|healthcare\s+assistant)|'
+    r'(?:senior\s+)?(?:residential|domiciliary|social\s+care|supported\s+living|waking\s+night|adult\s+care|dementia|autism|learning\s+disabilit(?:y|ies)|mental\s+health|healthcare|health\s+care)\s+support\s+worker|'
+    r'supported\s+living\s+worker'
+    r')\b',
+    re.IGNORECASE,
+)
+
+_GENERIC_SUPPORT_WORKER_TITLE_RE = re.compile(r'\bsupport\s+worker\b', re.IGNORECASE)
+_NON_CARE_SUPPORT_WORKER_RE = re.compile(
+    r'\b(?:it|ict|tech(?:nical)?|customer|client|desktop|application|software|systems?|network|business|admin(?:istration|istrative)?|office|sales|hr|human\s+resources|finance|operations?|student|teaching|learning|classroom|school|library|events?|marketing|facilities|warehouse|logistics|retail)\s+support\s+worker\b',
+    re.IGNORECASE,
+)
+_CARE_CONTEXT_SIGNAL_RE = re.compile(
+    r'\b(?:care\s+home|nursing\s+home|residential\s+(?:care|home|service)|supported\s+living|domiciliary\s+care|home\s+care|personal\s+care|cqc\b|care\s+quality\s+commission|dementia|learning\s+disabilit(?:y|ies)|autism|vulnerable\s+adults?|elderly\s+residents?|medication\s+administration|care\s+plan|adult\s+social\s+care|barchester|hc-one|care\s+uk|sanctuary\s+care|voyage\s+care|mencap|cygnet|priory\s+group|dimensions\s+uk|anchor\s+hanover|bupa\s+care|four\s+seasons\s+health\s+care)\b',
+    re.IGNORECASE,
+)
+
+
+def _is_care_worker_uk_only(title: str, company: str, plain_desc: str) -> bool:
+    if _NON_CARE_PROFESSIONAL_TITLE_RE.search(title):
+        return False
+    if _CARE_WORKER_TITLE_RE.search(title):
+        return True
+    if _GENERIC_SUPPORT_WORKER_TITLE_RE.search(title) and not _NON_CARE_SUPPORT_WORKER_RE.search(title):
+        if _CARE_CONTEXT_SIGNAL_RE.search(f"{company}\n{plain_desc[:1800]}"):
+            return True
+    return False
+
+_LOWER_PAY_EXEMPT_TITLE_RE = re.compile(
+    r'\b(?:nurse|nursing|midwi|doctor|clinical|care\s+(?:worker|assistant)|carer|support\s+worker|healthcare|medical|phlebotom|pharmac(?:y|ist)|dental|dentist|physio|therapist|radiograph|paramedic|teacher|teaching|lecturer|tutor|teaching\s+assistant|sen\b|send\b|early\s+years|nursery)\b',
+    re.IGNORECASE,
+)
+
+_LOWER_PAY_EXEMPT_COMPANY_RE = re.compile(
+    r'\b(?:nhs|healthcare|health\s+care|care\s+(?:home|group|limited|ltd)|trust|hospital|clinic|surgery|medical\s+centre|school|academy|college|university)\b',
+    re.IGNORECASE,
+)
+
+_NATIONAL_SCALE_ROLE_RE = re.compile(
+    r'\b(?:nurse|midwife|doctor|consultant|registrar|paramedic|physiotherapist|occupational\s+therapist|radiographer|pharmacist|healthcare\s+scientist|biomedical\s+scientist|teacher|headteacher|teaching\s+assistant)\b',
+    re.IGNORECASE,
+)
+
+_ROLE_SPECIFIC_CONDITIONAL_RE = re.compile(
+    r'\b(?:'
+    r'(?:this\s+)?(?:role|post|position|job|vacancy)\s+(?:may|might)\s+not\s+(?:be\s+eligible|qualify|meet\s+the\s+(?:criteria|requirements?))\s+for\s+(?:a\s+|uk\s+|skilled\s+worker\s+|health\s+and\s+care\s+)?(?:visa\s+|certificate\s+of\s+)?sponsorship|'
+    r'(?:salary\s+(?:for\s+(?:this|the)\s+(?:role|post|position|job)\s+)?)(?:may|might)\s+not\s+meet\s+(?:the\s+)?(?:minimum\s+)?(?:salary\s+)?(?:threshold|criteria|requirements?)\s+(?:required\s+)?for\s+(?:visa\s+)?sponsorship|'
+    r'(?:visa\s+)?(?:sponsorship|certificate\s+of\s+sponsorship)\s+(?:is\s+)?not\s+guaranteed'
+    r')\b',
+    re.IGNORECASE,
+)
+
+_BANK_ZERO_HOURS_RE = re.compile(
+    r'\b(?:bank\s+(?:carer|care\s*(?:&|and)\s*support\s+worker|care\s+(?:support\s+)?(?:worker|assistant)|nurse|staff|support\s+worker|healthcare\s+assistant|worker)|zero[\s-]?hours?\s+contract)\b|(?:[-–—(]\s*bank(?:\s+staff)?(?:\s*[-–—)(]|\s*$))',
+    re.IGNORECASE,
+)
+
+_WEEKLY_HOURS_PATTERNS = [
+    re.compile(r'\b(\d{1,2}(?:\.\d)?)\s*(?:[-–—]|to)\s*(\d{1,2}(?:\.\d)?)\s*(?:hours?|hrs?)\s*(?:per\s+week|a\s+week|/\s*w(?:ee)?k|p/?w\b|weekly)', re.IGNORECASE),
+    re.compile(r'\b(\d{1,2}(?:\.\d)?)\s*(?:hours?|hrs?)\s*(?:per\s+week|a\s+week|/\s*w(?:ee)?k|p/?w\b|weekly)', re.IGNORECASE),
+    re.compile(r'\b(?:contracted|working|weekly)\s+hours?\s*[:\-–]?\s*(\d{1,2}(?:\.\d)?)(?:\s*(?:[-–—]|to)\s*(\d{1,2}(?:\.\d)?))?', re.IGNORECASE),
+    re.compile(r'\b(\d{1,2}(?:\.\d)?)\s*hrs?\b(?:\s*(?:part[\s-]?time|full[\s-]?time|pw|per\s+week))', re.IGNORECASE),
+]
+
+
+def _extract_contracted_weekly_hours(text: str):
+    if not text:
+        return None
+    best = None
+    for rx in _WEEKLY_HOURS_PATTERNS:
+        m = rx.search(text)
+        if not m:
+            continue
+        nums = []
+        for g in m.groups():
+            if not g:
+                continue
+            try:
+                v = float(g)
+                if 4.0 <= v <= 48.0:
+                    nums.append(v)
+            except ValueError:
+                pass
+        if nums:
+            upper = max(nums)
+            if best is None or upper > best:
+                best = upper
+    return best
+
+
+def _extract_hourly_rate(text: str, require_currency: bool = False):
+    if not text:
+        return None
+    cur = r'(?:£|GBP\s*)' if require_currency else r'(?:£|GBP\s*)?'
+    rm = re.search(
+        cur + r'(\d{1,3}(?:\.\d{1,2})?)\s*(?:[-–—]|to)\s*(?:£|GBP\s*)?(\d{1,3}(?:\.\d{1,2})?)\s*(?:per\s+hour|an\s+hour|/?\s*h(?:ou)?r\b|p/h\b|ph\b)',
+        text,
+        re.IGNORECASE,
+    )
+    if rm:
+        a, b = float(rm.group(1)), float(rm.group(2))
+        if a >= 8.0 and b <= 200.0:
+            return (min(a, b), max(a, b))
+    sm = re.search(
+        cur + r'(\d{1,3}(?:\.\d{1,2})?)\s*(?:per\s+hour|an\s+hour|/\s*h(?:ou)?r\b|p/h\b)',
+        text,
+        re.IGNORECASE,
+    )
+    if sm:
+        v = float(sm.group(1))
+        if 8.0 <= v <= 200.0:
+            return (v, v)
+    return None
+
+
+def estimate_effective_annual_pay(salary: str = "", salary_max: int = 0, title: str = "", description: str = "") -> dict:
+    sal_str = str(salary or "")
+    title_str = str(title or "")
+    desc_str = str(description or "")
+    combined = f"{title_str}\n{sal_str}\n{desc_str}"
+
+    hourly = _extract_hourly_rate(sal_str, False) or _extract_hourly_rate(desc_str, True)
+    weekly_hours = _extract_contracted_weekly_hours(f"{sal_str} {title_str}") or _extract_contracted_weekly_hours(desc_str)
+    is_part_time = bool(
+        (weekly_hours is not None and weekly_hours < 35.0)
+        or re.search(r'\bpart[\s-]?time\b', f"{title_str} {sal_str}", re.IGNORECASE)
+    )
+
+    if hourly:
+        hours_used = weekly_hours or 37.5
+        annual_est = round(hourly[1] * hours_used * 52)
+        return {
+            "annual_estimate": annual_est,
+            "source": "hourly",
+            "hourly_rate": hourly[1],
+            "weekly_hours": weekly_hours,
+            "hours_used": hours_used,
+            "is_part_time": is_part_time,
+        }
+
+    annual = int(salary_max or 0)
+    if not annual and sal_str:
+        vals = []
+        for m in re.finditer(r'(?:£|GBP\s*)?(\d{2,3}(?:\.\d)?)\s*[kK]\b', sal_str):
+            n = round(float(m.group(1)) * 1000)
+            if 12000 <= n <= 500000:
+                vals.append(n)
+        for m in re.finditer(r'(?:£|GBP\s*)?(\d{2,3},?\d{3})(?:\.\d{2})?\b', sal_str):
+            n = int(m.group(1).replace(",", ""))
+            if 12000 <= n <= 500000:
+                vals.append(n)
+        if vals:
+            annual = max(vals)
+
+    if annual > 0:
+        is_fte = bool(re.search(r'\b(?:fte|full[\s-]?time\s+equivalent|pro[\s-]?rata)\b', f"{sal_str} {combined[:600]}", re.IGNORECASE))
+        if is_fte and weekly_hours is not None and 4.0 <= weekly_hours < 35.0:
+            actual_pr = round(annual * (weekly_hours / 37.5))
+            return {
+                "annual_estimate": actual_pr,
+                "source": "pro_rata",
+                "hourly_rate": None,
+                "weekly_hours": weekly_hours,
+                "hours_used": weekly_hours,
+                "is_part_time": True,
+            }
+        return {
+            "annual_estimate": annual,
+            "source": "annual",
+            "hourly_rate": None,
+            "weekly_hours": weekly_hours,
+            "hours_used": weekly_hours or 37.5,
+            "is_part_time": is_part_time,
+        }
+
+    return {
+        "annual_estimate": 0,
+        "source": "unlisted",
+        "hourly_rate": None,
+        "weekly_hours": weekly_hours,
+        "hours_used": weekly_hours or 37.5,
+        "is_part_time": is_part_time,
+    }
+
+
+def evaluate_sponsorship_verdict(job: dict) -> dict:
+    """
+    4-tier sponsorship verdict engine matching sponsorshipscout-web/functions/_shared/sponsorship-verdict.js.
+    Returns:
+      {
+        "verdict": "confirmed" | "likely" | "unlikely" | "ruled_out",
+        "verdict_reasons": [...],
+        "in_uk_only": bool,
+        "effective_salary_annual": int,
+        "sponsorship_confirmed": bool,
+      }
+    """
+    title = str(job.get("title") or "").strip()
+    company = str(job.get("company") or "").strip()
+    salary = str(job.get("salary") or "").strip()
+    url = str(job.get("url") or "").strip()
+    raw_desc = str(job.get("desc_plain") or job.get("description") or "")
+    plain_desc = " ".join((_FORM_HTML_TAG_RE.sub(" ", raw_desc) if "<" in raw_desc else raw_desc).split())
+    full_text = f"{title}\n{plain_desc}".strip()
+
+    pay = estimate_effective_annual_pay(
+        salary=salary,
+        salary_max=int(job.get("salary_max") or 0),
+        title=title,
+        description=plain_desc,
+    )
+
+    raw_confirmed = bool(job.get("sponsorship_confirmed")) or confirms_visa_sponsorship(plain_desc, title=title)
+    explicit_no = excludes_visa_sponsorship(plain_desc, title=title)
+    hard_rtw = bool(_HARD_RTW_ONLY_RE.search(full_text))
+    ambiguous_rtw = (not hard_rtw) and bool(_AMBIGUOUS_RTW_RE.search(full_text))
+    conditional_disc = bool(_CONDITIONAL_SPONSORSHIP_DISCLAIMER_RE.search(full_text))
+    is_care_in_uk = _is_care_worker_uk_only(title, company, plain_desc)
+
+    hard_clearance_hits = [(code, label) for code, label, rx in _HARD_CLEARANCE_PATTERNS if rx.search(full_text)]
+    soft_vetting_hits = [(code, label) for code, label, rx in _SOFT_VETTING_PATTERNS if rx.search(full_text)]
+
+    elementary_ineligible = is_ineligible_skilled_worker_title(title, sponsorship_confirmed=(raw_confirmed and not explicit_no))
+    url_low = url.lower()
+    is_public_exempt = any(
+        d in url_low
+        for d in ("jobs.nhs.uk", "jobs.scot.nhs.uk", "teaching-vacancies.service.gov.uk", "jobs.ac.uk")
+    )
+    exempt_floor = is_public_exempt or bool(_LOWER_PAY_EXEMPT_TITLE_RE.search(title)) or bool(_LOWER_PAY_EXEMPT_COMPANY_RE.search(company))
+    is_national_scale = bool(_NATIONAL_SCALE_ROLE_RE.search(title)) and (is_public_exempt or bool(re.search(r'\bnhs\b', company, re.IGNORECASE)))
+
+    reasons = []
+    verdict = "likely"
+
+    if explicit_no:
+        verdict = "ruled_out"
+        reasons.append("Advert explicitly states visa sponsorship is not offered or role is ineligible")
+    if hard_rtw and not raw_confirmed:
+        verdict = "ruled_out"
+        reasons.append("Advert requires existing/unrestricted UK right to work")
+    if elementary_ineligible:
+        verdict = "ruled_out"
+        reasons.append("Occupation is generally ineligible for UK Skilled Worker sponsorship (below RQF Level 6)")
+    if hard_clearance_hits and not raw_confirmed:
+        verdict = "ruled_out"
+        for _, label in hard_clearance_hits[:2]:
+            reasons.append(label)
+
+    has_3yr = any(c == "uk_residency_3yr" for c, _ in soft_vetting_hits)
+    has_soft_vet = any(c == "security_vetting" for c, _ in soft_vetting_hits)
+    if (not raw_confirmed) and has_3yr and (ambiguous_rtw or has_soft_vet):
+        verdict = "ruled_out"
+        reasons.append("Requires 3 years' UK residency alongside existing right-to-work / security vetting")
+
+    annual_est = int(pay.get("annual_estimate") or 0)
+    if pay["source"] == "hourly" and pay["hourly_rate"] is not None:
+        hrs_part = f" × {pay['weekly_hours']:g}h/wk" if pay["weekly_hours"] else ""
+        pay_label = f"£{pay['hourly_rate']:.2f}/hr{hrs_part} (~£{annual_est:,}/yr)"
+    elif pay["source"] == "pro_rata" and pay["weekly_hours"]:
+        pay_label = f"~£{annual_est:,}/yr pro-rata ({pay['weekly_hours']:g}h/wk)"
+    elif annual_est > 0:
+        pay_label = f"£{annual_est:,}/yr"
+    else:
+        pay_label = ""
+
+    if annual_est > 0 and not raw_confirmed:
+        is_verified_below_floor = (
+            pay["source"] in ("annual", "pro_rata")
+            or (
+                pay["source"] == "hourly"
+                and (pay["weekly_hours"] is not None or (pay["hourly_rate"] is not None and pay["hourly_rate"] < 12.82))
+            )
+        )
+        if annual_est < 25000:
+            if is_national_scale:
+                if pay["source"] in ("hourly", "pro_rata"):
+                    if verdict != "ruled_out":
+                        verdict = "unlikely"
+                    reasons.append(
+                        f"Estimated pay {pay_label} appears below the £25,000 UKVI statutory minimum (national pay scales allow pro-rating only above £25,000)"
+                    )
+            elif is_verified_below_floor:
+                verdict = "ruled_out"
+                reasons.append(
+                    f"Estimated pay {pay_label} is below the £25,000 UKVI statutory minimum (standard Skilled Worker threshold is £41,700; £33,400 New Entrant)"
+                )
+            else:
+                if verdict != "ruled_out":
+                    verdict = "unlikely"
+                reasons.append(
+                    f"Estimated pay {pay_label} may fall below the £25,000 UKVI statutory minimum — confirm contracted weekly hours with employer"
+                )
+        elif annual_est < 33400 and not exempt_floor:
+            if verdict != "ruled_out":
+                verdict = "unlikely"
+            reasons.append(f"Estimated pay {pay_label} is below the £41,700 Skilled Worker and £33,400 New Entrant floors")
+
+    if verdict != "ruled_out":
+        if (not raw_confirmed) and _BANK_ZERO_HOURS_RE.search(f"{title}\n{salary}"):
+            verdict = "unlikely"
+            reasons.append("Bank / zero-hours role: Skilled Worker visas require guaranteed contracted hours")
+        is_generic_nat_bp = is_national_scale and not _ROLE_SPECIFIC_CONDITIONAL_RE.search(full_text)
+        if conditional_disc and not is_generic_nat_bp:
+            verdict = "unlikely"
+            reasons.append("Advert warns sponsorship is not guaranteed or not all roles qualify")
+        if ambiguous_rtw and not raw_confirmed:
+            verdict = "unlikely"
+            reasons.append("Advert asks for existing/current UK right to work; confirm sponsorship before applying")
+        if (not raw_confirmed) and soft_vetting_hits:
+            verdict = "unlikely"
+            for _, label in soft_vetting_hits:
+                if label not in reasons:
+                    reasons.append(label)
+        if is_care_in_uk:
+            reasons.append("UK visa holders only: SOC 6135/6136 care roles cannot be sponsored from abroad (in-UK extensions/switches only)")
+
+    if verdict == "likely":
+        if raw_confirmed and not explicit_no and not conditional_disc:
+            verdict = "confirmed"
+            if "teaching-vacancies.service.gov.uk" in url_low:
+                reasons.append("Skilled Worker sponsorship confirmed on official GOV.UK Teaching Vacancies")
+            else:
+                reasons.append("Visa sponsorship is explicitly stated in this job description")
+            reasons.append("Employer verified on the official UK Home Office Register of Licensed Sponsors")
+        else:
+            reasons.append("Employer holds an active UK Home Office sponsor licence")
+            reasons.append("No right-to-work, residency, or clearance blockers detected — confirm role eligibility")
+
+    return {
+        "verdict": verdict,
+        "verdict_reasons": reasons[:3],
+        "in_uk_only": is_care_in_uk,
+        "effective_salary_annual": annual_est,
+        "sponsorship_confirmed": verdict == "confirmed",
+    }
+
 
 
 
