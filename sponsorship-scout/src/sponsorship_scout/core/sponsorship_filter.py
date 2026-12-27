@@ -755,6 +755,11 @@ _SOFT_VETTING_PATTERNS = [
     ),
 ]
 
+_NON_CARE_PROFESSIONAL_TITLE_RE = re.compile(
+    r'\b(?:midwi(?:fe|ves|fery)|continuity\s+of\s+carer|registered\s+nurse|staff\s+nurse|nurse|nursing|doctor|physician|consultant|surgeon|registrar|gp\b|pharmacist|physiotherapist|occupational\s+therapist|speech\s+(?:and|&)\s+language\s+therapist|radiographer|paramedic|social\s+worker|psychologist|psychiatrist|dentist|clinical\s+lead|care\s+home\s+manager|registered\s+manager|service\s+manager|operations\s+manager)\b',
+    re.IGNORECASE,
+)
+
 _CARE_WORKER_TITLE_RE = re.compile(
     r'\b(?:'
     r'(?:senior\s+|night\s+|day\s+|bank\s+|domiciliary\s+|live[\s-]?in\s+|waking\s+night\s+){0,2}'
@@ -777,6 +782,8 @@ _CARE_CONTEXT_SIGNAL_RE = re.compile(
 
 
 def _is_care_worker_uk_only(title: str, company: str, plain_desc: str) -> bool:
+    if _NON_CARE_PROFESSIONAL_TITLE_RE.search(title):
+        return False
     if _CARE_WORKER_TITLE_RE.search(title):
         return True
     if _GENERIC_SUPPORT_WORKER_TITLE_RE.search(title) and not _NON_CARE_SUPPORT_WORKER_RE.search(title):
@@ -809,7 +816,7 @@ _ROLE_SPECIFIC_CONDITIONAL_RE = re.compile(
 )
 
 _BANK_ZERO_HOURS_RE = re.compile(
-    r'\b(?:bank\s+(?:carer|care\s*(?:&|and)\s*support\s+worker|care\s+(?:support\s+)?(?:worker|assistant)|nurse|staff|support\s+worker|healthcare\s+assistant|worker)|zero[\s-]?hours?\s+contract)\b|(?:[-–—(]\s*bank(?:\s+staff)?\s*\)?\s*$)',
+    r'\b(?:bank\s+(?:carer|care\s*(?:&|and)\s*support\s+worker|care\s+(?:support\s+)?(?:worker|assistant)|nurse|staff|support\s+worker|healthcare\s+assistant|worker)|zero[\s-]?hours?\s+contract)\b|(?:[-–—(]\s*bank(?:\s+staff)?(?:\s*[-–—)(]|\s*$))',
     re.IGNORECASE,
 )
 
