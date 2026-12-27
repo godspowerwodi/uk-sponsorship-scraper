@@ -1022,10 +1022,32 @@ def evaluate_sponsorship_verdict(job: dict) -> dict:
         pay_label = ""
 
     if annual_est > 0 and not raw_confirmed:
-        can_hard_fail_pay = (not is_national_scale) or pay["source"] in ("hourly", "pro_rata")
-        if annual_est < 25000 and can_hard_fail_pay:
-            verdict = "ruled_out"
-            reasons.append(f"Estimated pay {pay_label} is below all UK Skilled Worker salary thresholds (£25,000+)")
+        is_verified_below_floor = (
+            pay["source"] in ("annual", "pro_rata")
+            or (
+                pay["source"] == "hourly"
+                and (pay["weekly_hours"] is not None or (pay["hourly_rate"] is not None and pay["hourly_rate"] < 12.82))
+            )
+        )
+        if annual_est < 25000:
+            if is_national_scale:
+                if pay["source"] in ("hourly", "pro_rata"):
+                    if verdict != "ruled_out":
+                        verdict = "unlikely"
+                    reasons.append(
+                        f"Estimated pay {pay_label} appears below the £25,000 UKVI statutory minimum (national pay scales allow pro-rating only above £25,000)"
+                    )
+            elif is_verified_below_floor:
+                verdict = "ruled_out"
+                reasons.append(
+                    f"Estimated pay {pay_label} is below the £25,000 UKVI statutory minimum (standard Skilled Worker threshold is £41,700; £33,400 New Entrant)"
+                )
+            else:
+                if verdict != "ruled_out":
+                    verdict = "unlikely"
+                reasons.append(
+                    f"Estimated pay {pay_label} may fall below the £25,000 UKVI statutory minimum — confirm contracted weekly hours with employer"
+                )
         elif annual_est < 33400 and not exempt_floor:
             if verdict != "ruled_out":
                 verdict = "unlikely"
