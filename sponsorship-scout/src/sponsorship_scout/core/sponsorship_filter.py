@@ -129,6 +129,17 @@ _NO_SPONSORSHIP_PATTERNS = [
         r'(?:uk\s+|skilled\s+worker\s+|work\s+|a\s+){0,3}(?:visa\s+)?sponsorship\b',
         re.IGNORECASE,
     ),
+    # 8. Structured key-value / ATS table labels: "Visa sponsorship available: No", "Sponsorship: No",
+    #    "Visa sponsorship: Not available", "Skilled Worker sponsorship - Unavailable", "Visa sponsorship available? No"
+    re.compile(
+        r'\b(?:(?:uk|skilled\s+worker|health\s+and\s+care|tier\s*2|work)\s+)?'
+        r'(?:visa\s+sponsorship|sponsorship|certificate\s+of\s+sponsorship)\s*'
+        r'(?:(?:available|offered|provided|supported|eligible|included)\s*[:?–—-]|[:–—-])\s*'
+        r'(?:no(?!\s+(?:problem|issue|barrier|cost|fee|fees|charge|charges|obligation|need\s+to\s+worry))\b|'
+        r'none\b|n/a\b|false\b|unavailable\b|'
+        r'not\s+(?:available|offered|provided|supported|eligible|applicable|included)\b)',
+        re.IGNORECASE,
+    ),
 ]
 
 # Generic NHS Trust-wide boilerplate: "Band 2, Band 3 and Band 4 roles are not eligible for sponsorship."
@@ -350,11 +361,19 @@ _POSITIVE_SPONSORSHIP_PATTERNS = [
 ]
 
 
+_SUFFIX_NEGATION_RE = re.compile(
+    r'^\s*[:?–—-]\s*(?:no\b|none\b|n/a\b|false\b|unavailable\b|'
+    r'not\s+(?:available|offered|provided|supported|eligible|applicable|included)\b)',
+    re.IGNORECASE,
+)
+
+
 def _has_affirmative_positive_match(normalized: str) -> bool:
     """
     Matches positive sponsorship patterns ONLY when the immediately preceding
     text in the same clause (stopping at punctuation boundaries) contains no
-    negation word (guards against employer typos like "not able offer visa sponsorship").
+    negation word (guards against employer typos like "not able offer visa sponsorship")
+    and the immediately following suffix is not a negative key-value answer (e.g. ": No").
     """
     for pat in _POSITIVE_SPONSORSHIP_PATTERNS:
         for m in pat.finditer(normalized):
@@ -362,7 +381,8 @@ def _has_affirmative_positive_match(normalized: str) -> bool:
             prefix = normalized[window_start:m.start()]
             # Restrict prefix to the current clause (after last sentence/clause punctuation)
             clause_prefix = re.split(r'[.!?;:,\n]', prefix)[-1]
-            if not _CLAUSE_NEGATION_RE.search(clause_prefix):
+            suffix = normalized[m.end():m.end() + 32]
+            if not _CLAUSE_NEGATION_RE.search(clause_prefix) and not _SUFFIX_NEGATION_RE.search(suffix):
                 return True
     return False
 
