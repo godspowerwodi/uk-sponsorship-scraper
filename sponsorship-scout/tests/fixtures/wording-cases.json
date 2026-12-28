@@ -920,6 +920,206 @@
   {
    "want": "yes",
    "text": "We are happy to sponsor your visa. Unfortunately, this role is not eligible for remote working."
+  },
+  {
+   "want": "no",
+   "text": "Do you offer visa sponsorship? No, we require all applicants to already hold UK work permission."
+  },
+  {
+   "want": "no",
+   "text": "Do you offer visa sponsorship? No, we only hire candidates with existing UK work authorisation."
+  },
+  {
+   "want": "no",
+   "text": "<p>Do you offer visa sponsorship?</p><p>No, the company requires candidates to hold valid UK work permission.</p>"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship: No, we require existing UK work permission."
+  },
+  {
+   "want": "none",
+   "text": "<p>Do you have the right to work in the UK without visa sponsorship?</p><p>Yes</p><p>No</p>"
+  },
+  {
+   "want": "none",
+   "text": "<p>Are you eligible to work in the UK without sponsorship?</p><p>No</p>"
+  },
+  {
+   "want": "none",
+   "text": "<p>Do you currently hold a UK visa?</p><p>No</p>"
+  },
+  {
+   "want": "none",
+   "text": "Do you offer visa sponsorship? Yes, for senior roles, though applicants for this fixed-term post must hold existing UK work permission."
+  },
+  {
+   "want": "none",
+   "text": "Do you offer visa sponsorship? Yes, depending on the role."
+  },
+  {
+   "want": "none",
+   "text": "Do you offer visa sponsorship? Yes, for permanent roles only."
+  },
+  {
+   "want": "none",
+   "text": "Do you offer visa sponsorship? Yes, subject to role eligibility."
+  },
+  {
+   "want": "no",
+   "text": "<p>Do you offer visa sponsorship?</p><p>Yes.</p><p>However, not for this role.</p>"
+  },
+  {
+   "want": "no",
+   "text": "Do you offer visa sponsorship? We do. However, not for this role."
+  },
+  {
+   "want": "no",
+   "text": "<p>Is visa sponsorship available?</p><p>Yes, across senior bands. Unfortunately, this post is not eligible.</p>"
+  },
+  {
+   "want": "no",
+   "text": "Do you require visa sponsorship? No, unfortunately we cannot sponsor this role."
+  },
+  {
+   "want": "yes",
+   "text": "Do you need visa sponsorship? Yes, we offer full Skilled Worker visa sponsorship!"
+  },
+  {
+   "want": "yes",
+   "text": "Do you offer visa sponsorship? No, we don't for all roles, but we offer full Skilled Worker visa sponsorship for this role."
+  },
+  {
+   "want": "yes",
+   "text": "We offer full Skilled Worker visa sponsorship; please note this role is not open to agencies."
+  },
+  {
+   "want": "yes",
+   "text": "This role is not open to recruitment agencies, and we offer full visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "This role is not available on a part-time basis, and we offer full Skilled Worker visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "This position is not available remotely, but we offer full Skilled Worker visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship, and while we sometimes cover relocation, unfortunately it is not available."
+  },
+  {
+   "want": "yes",
+   "text": "We are happy to sponsor your visa. Unfortunately, this role is not suitable to be worked remotely."
+  },
+  {
+   "want": "yes",
+   "text": "We are happy to sponsor your visa. However, this role does not meet the criteria for hybrid working."
+  },
+  {
+   "want": "yes",
+   "text": "We do not pay introductory fees to agencies and offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "We do not pay placement fees to recruitment agencies and provide visa sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "We do not accept CVs from external agencies and encourage candidates requiring visa sponsorship to apply."
+  },
+  {
+   "want": "none",
+   "text": "We do not accept late applications and encourage candidates requiring visa sponsorship to apply early."
+  },
+  {
+   "want": "yes",
+   "text": "We do not accept unsolicited CVs — candidates requiring visa sponsorship are welcome to apply directly!"
+  },
+  {
+   "want": "yes",
+   "text": "We cannot cover relocation — visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship not only for engineers, but across all technical roles."
+  },
+  {
+   "want": "yes",
+   "text": "We provide Skilled Worker visa sponsorship not just in London, but across all UK offices."
+  },
+  {
+   "want": "yes",
+   "text": "Existing work visas are not essential — we offer full Skilled Worker visa sponsorship!"
+  },
+  {
+   "want": "yes",
+   "text": "Applicants without work visas are welcome and we offer full Skilled Worker visa sponsorship!"
+  },
+  {
+   "want": "none",
+   "text": "Asking about visa sponsorship will not hurt your chances."
+  },
+  {
+   "want": "no",
+   "text": "Applicants must have the right to work in the UK without visa sponsorship across all roles."
+  },
+  {
+   "want": "no",
+   "text": "Right to work in the UK without sponsorship is required for all roles."
+  },
+  {
+   "want": "no",
+   "text": "Please note that for all roles, we do not hold a UK sponsor licence."
+  },
+  {
+   "want": "no",
+   "text": "Across all roles, we are unable to sponsor visas as we are not a licensed sponsor."
+  },
+  {
+   "want": "no",
+   "text": "No visa sponsorship is available across all roles in this graduate intake."
+  },
+  {
+   "want": "no",
+   "text": "We have paused visa sponsorship across all roles."
+  },
+  {
+   "want": "none",
+   "text": "Although as a licensed sponsor, we offer visa sponsorship for senior roles, applicants for this post must hold existing UK work permission."
+  },
+  {
+   "want": "none",
+   "text": "Although for permanent roles, we can sponsor visas, applicants for this fixed-term role must hold existing UK work permission."
+  },
+  {
+   "want": "none",
+   "text": "While at senior grades, visa sponsorship is available, applicants for this role must hold existing UK work permission."
+  },
+  {
+   "want": "yes",
+   "text": "While we cannot cover relocation — we offer full Skilled Worker visa sponsorship!"
+  },
+  {
+   "want": "none",
+   "text": "We may offer visa sponsorship depending on experience."
+  },
+  {
+   "want": "none",
+   "text": "The Trust might provide visa sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "We could potentially offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "Unfortunately, as a charity, we cannot offer sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We cannot — due to Home Office salary thresholds — offer visa sponsorship."
   }
  ]
 }
