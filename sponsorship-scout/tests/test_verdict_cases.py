@@ -56,8 +56,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_630_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 630)
+    def test_all_643_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 643)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -115,6 +115,12 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "Visa sponsorship available - No arbitrary unknown wording here",
             "Visa sponsorship available – No Salary £30,000",
             "Visa sponsorship available — No UK work permits",
+            "Visa sponsorship available - No-longer available",
+            "Visa sponsorship available - No-UK only",
+            "Visa sponsorship available - No-Right to work required",
+            "Visa sponsorship available - No-one will be sponsored",
+            "Visa sponsorship available - no-go",
+            "Visa sponsorship available - no-way",
         ):
             self.assertNotEqual(read_sponsorship_wording("Software Engineer", unrec)["signal"], "yes")
 
