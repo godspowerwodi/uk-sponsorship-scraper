@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_280_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 280)
+    def test_all_297_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 297)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -126,7 +126,21 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             res = read_sponsorship_wording(extra)
             self.assertNotEqual(res["signal"], "yes", f"Extra negated offer '{extra}' MUST NEVER return 'yes'")
             checked += 1
-        self.assertGreaterEqual(checked, 1000)
+        # Shape 5: Same-sentence and next-sentence role-anchored elliptical refusals
+        for join in (", but ", "; however, ", ". However, ", ". Unfortunately, "):
+            for tail in (
+                "we cannot do so for this role.",
+                "we are unable to do so for this position.",
+                "we are not able to offer this for this role.",
+                "we cannot provide it for this fixed-term contract.",
+                "this does not apply to this position.",
+                "it does not extend to this role.",
+            ):
+                sentence = f"We offer visa sponsorship for senior roles{join}{tail}"
+                res = read_sponsorship_wording(sentence)
+                self.assertEqual(res["signal"], "no", f"Elliptical role refusal '{sentence}' MUST return 'no'")
+                checked += 1
+        self.assertGreaterEqual(checked, 1030)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}

@@ -1120,6 +1120,74 @@
   {
    "want": "no",
    "text": "We cannot — due to Home Office salary thresholds — offer visa sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "You will provide visa sponsorship advice to clients."
+  },
+  {
+   "want": "none",
+   "text": "The HR team provides visa sponsorship guidance to hiring managers."
+  },
+  {
+   "want": "none",
+   "text": "You will be responsible for issuing certificates of sponsorship to international staff."
+  },
+  {
+   "want": "none",
+   "text": "Duties include visa sponsorship compliance reporting."
+  },
+  {
+   "want": "none",
+   "text": "Responsibilities include visa sponsorship administration for international staff."
+  },
+  {
+   "want": "yes",
+   "text": "Relocation help and visa sponsorship included."
+  },
+  {
+   "want": "yes",
+   "text": "You will be eligible for visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We offer visa sponsorship at our London office. However, we cannot do so for this role."
+  },
+  {
+   "want": "no",
+   "text": "We offer visa sponsorship for some teams. Unfortunately, we are unable to do so for this role."
+  },
+  {
+   "want": "no",
+   "text": "We offer visa sponsorship for senior roles. However, we are not able to offer this for this role."
+  },
+  {
+   "want": "no",
+   "text": "We offer visa sponsorship for senior roles, but this does not apply to this position."
+  },
+  {
+   "want": "no",
+   "text": "We offer visa sponsorship for senior roles. However, this does not apply to this position."
+  },
+  {
+   "want": "no",
+   "text": "We offer visa sponsorship for senior roles, but we are not able to offer this for this role."
+  },
+  {
+   "want": "no",
+   "text": "Applicants who require visa sponsorship should not apply."
+  },
+  {
+   "want": "no",
+   "text": "Only candidates who do not require sponsorship will be considered."
+  },
+  {
+   "want": "no",
+   "text": "This role will not be sponsored."
+  },
+  {
+   "want": "yes",
+   "text": "Is sponsorship available for this role?\nYes"
   }
  ]
 }
