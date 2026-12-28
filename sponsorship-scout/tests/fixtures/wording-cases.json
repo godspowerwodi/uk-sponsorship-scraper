@@ -236,6 +236,94 @@
   {
    "want": "no",
    "text": "If you need visa sponsorship, we will not be able to progress your application."
+  },
+  {
+   "want": "no",
+   "text": "We will not be able to sponsor you."
+  },
+  {
+   "want": "no",
+   "text": "We won't be able to sponsor visas."
+  },
+  {
+   "want": "no",
+   "text": "Unfortunately we will not be able to sponsor your visa."
+  },
+  {
+   "want": "no",
+   "text": "We would not be able to sponsor candidates."
+  },
+  {
+   "want": "no",
+   "text": "We can not sponsor visas."
+  },
+  {
+   "want": "no",
+   "text": "We have no capacity to sponsor visas."
+  },
+  {
+   "want": "no",
+   "text": "We have no ability to offer sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We do not usually offer visa sponsorship for this role."
+  },
+  {
+   "want": "no",
+   "text": "We do not normally sponsor visas."
+  },
+  {
+   "want": "no",
+   "text": "Neither relocation nor visa sponsorship is available."
+  },
+  {
+   "want": "no",
+   "text": "This post is ineligible for visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We cannot offer you visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We do not offer any form of visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "You must not require visa sponsorship now or in the future."
+  },
+  {
+   "want": "no",
+   "text": "Please do not apply if you require visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "This role does not meet the criteria for sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Visa sponsorship is not a problem."
+  },
+  {
+   "want": "none",
+   "text": "Sponsorship is not an issue."
+  },
+  {
+   "want": "none",
+   "text": "Visa sponsorship will not cost you anything."
+  },
+  {
+   "want": "yes",
+   "text": "Candidates who require sponsorship will not be disadvantaged and visa sponsorship is available."
+  },
+  {
+   "want": "no",
+   "text": "We cannot offer relocation or any form of visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Candidates do not need to already hold a visa; we can sponsor you."
   }
  ]
 }
