@@ -1248,6 +1248,94 @@
   {
    "want": "no",
    "text": "We offer visa sponsorship. This does not apply to this role."
+  },
+  {
+   "want": "yes",
+   "text": "Google offers visa sponsorship for this role."
+  },
+  {
+   "want": "yes",
+   "text": "Barchester Healthcare offers visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Acme Ltd is offering visa sponsorship for this position."
+  },
+  {
+   "want": "yes",
+   "text": "NHS Trust offers visa sponsorship"
+  },
+  {
+   "want": "yes",
+   "text": "Our client offers visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Our client can offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Our HR team can offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "They offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "You will join a team that offers visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Happy to offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Can offer visa sponsorship"
+  },
+  {
+   "want": "yes",
+   "text": "Offering visa sponsorship for the right candidate."
+  },
+  {
+   "want": "yes",
+   "text": "Benefits: relocation and visa sponsorship"
+  },
+  {
+   "want": "yes",
+   "text": "What we offer: relocation and visa sponsorship"
+  },
+  {
+   "want": "yes",
+   "text": "You will be offered visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Deloitte will provide visa sponsorship for this role."
+  },
+  {
+   "want": "none",
+   "text": "You will ensure certificates of sponsorship are issued on time."
+  },
+  {
+   "want": "none",
+   "text": "Ensure that certificates of sponsorship are issued correctly."
+  },
+  {
+   "want": "none",
+   "text": "Assess whether applicants are eligible for sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "We need someone who can sponsor visas."
+  },
+  {
+   "want": "none",
+   "text": "The HR team will ensure visa sponsorship is provided to eligible staff."
+  },
+  {
+   "want": "none",
+   "text": "Managing cases where visa sponsorship is provided."
   }
  ]
 }

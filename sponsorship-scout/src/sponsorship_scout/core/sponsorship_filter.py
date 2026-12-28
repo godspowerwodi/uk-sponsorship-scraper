@@ -709,7 +709,7 @@ def _is_explicit_sponsorship_refusal(sentence: str, inherit_immigration_context:
 
 
 _POSITIVE_OFFER_RE = re.compile(
-    r"\b(?:(?:offer\w*|provid\w*|issu\w*|grant\w*|includ\w*|arrange\w*|facilitat\w*)\s+(?:full\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|a\s+|an\s+){0,4}(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|skilled\s+worker\s+visas?|work\s+visas?)|(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship)\s+(?:can\s+be\s+|will\s+be\s+|is\s+|are\s+)?(?:offered|provided|available|included|supported|arranged|issued)|support\w*\s+(?:your\s+|a\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|work\s+){0,3}(?:visa|sponsorship)\b|sponsor(?:s|ing)?\s+(?:visas?|your\b|the\s+right\b|skilled\b|health\s+(?:and|&)\s+care|tier\s*2|you\b|candidates?|applicants?|international|overseas)|(?:able|happy|pleased|willing|ready)\s+to\s+sponsor\b|(?:can|will)\s+sponsor\b|eligible\s+for\s+(?:a\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|visa\s+){0,3}sponsorship|welcome\s+(?:applications?\s+from\s+)?(?:applicants?|candidates?)\s+(?:who\s+)?(?:require|requiring|need|needing)\s+(?:uk\s+|skilled\s+worker\s+|visa\s+)?sponsorship|(?:applicants?|candidates?)\s+(?:who\s+)?(?:require|requiring|need|needing)\s+(?:uk\s+|skilled\s+worker\s+|visa\s+)?sponsorship\s+are\s+welcome)\b",
+    r"\b(?:(?:offer\w*|provid\w*|issu\w*|grant\w*|includ\w*|arrange\w*|facilitat\w*)\s+(?:full\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|a\s+|an\s+){0,4}(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|skilled\s+worker\s+visas?|work\s+visas?)|(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship)\s+(?:can\s+be\s+|will\s+be\s+|is\s+|are\s+)?(?:offered|provided|available|included|supported|arranged|issued)|relocation(?:\s+(?:help|support|assistance|package))?\s+(?:and|&)\s+(?:full\s+|uk\s+|skilled\s+worker\s+)?(?:visa\s+)?sponsorship|(?:full\s+|uk\s+|skilled\s+worker\s+)?(?:visa\s+)?sponsorship\s+(?:and|&)\s+relocation|support\w*\s+(?:your\s+|a\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|work\s+){0,3}(?:visa|sponsorship)\b|sponsor(?:s|ing)?\s+(?:visas?|your\b|the\s+right\b|skilled\b|health\s+(?:and|&)\s+care|tier\s*2|you\b|candidates?|applicants?|international|overseas)|(?:able|happy|pleased|willing|ready)\s+to\s+sponsor\b|(?:can|will)\s+sponsor\b|eligible\s+for\s+(?:a\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|visa\s+){0,3}sponsorship|welcome\s+(?:applications?\s+from\s+)?(?:applicants?|candidates?)\s+(?:who\s+)?(?:require|requiring|need|needing)\s+(?:uk\s+|skilled\s+worker\s+|visa\s+)?sponsorship|(?:applicants?|candidates?)\s+(?:who\s+)?(?:require|requiring|need|needing)\s+(?:uk\s+|skilled\s+worker\s+|visa\s+)?sponsorship\s+are\s+welcome)\b",
     re.IGNORECASE,
 )
 
@@ -741,28 +741,64 @@ _POST_OFFER_SERVICE_NOUN_RE = re.compile(
     r"^\s*(?:(?:and|&)\s+right\s+to\s+work\s+)?(?:advice|guidance|compliance|administration|management|reporting|audit(?:ing|s)?|monitoring|training|co-?ordination|operations?|queries|enquiries|processing|polic(?:y|ies)|documentation|records?|tracking|matters?|cases?|services?|casework)\b",
     re.IGNORECASE,
 )
-_SELF_CONTAINED_OFFER_START_RE = re.compile(
-    r"^(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|eligible\s+for\b|(?:applicants?|candidates?)\b|(?:able|happy|pleased|willing|ready)\s+to\s+sponsor\b)",
+_LOCAL_CLAUSE_RESET_RE = re.compile(
+    r"(?:,\s*(?:and|so)\s+(?:we(?:'re|'ll|\s)|our\s+(?:company|trust|client|hr\s+team|team)\b|the\s+(?:company|trust|employer)\b)|[—–]\s+(?:we(?:'re|'ll|\s)|our\s+(?:company|trust|client|hr\s+team|team)\b)|\b(?:a|an|the)\s+(?:team|company|trust|employer|organisation|organization|firm|business)\s+(?:that|which)\s+)",
+    re.IGNORECASE,
+)
+_EMBEDDED_COMPLIANCE_GOVERNOR_RE = re.compile(
+    r"\b(?:ensur(?:e|es|ed|ing)|check(?:s|ed|ing)?|assess(?:es|ed|ing)?|verif(?:y|ies|ied|ying)|audit(?:s|ed|ing)?|monitor(?:s|ed|ing)?|manag(?:e|es|ed|ing)|oversee(?:s|ing)?|oversaw|review(?:s|ed|ing)?|track(?:s|ed|ing)?|record(?:s|ed|ing)?|determin(?:e|es|ed|ing)|evaluat(?:e|es|ed|ing)|process(?:es|ed|ing)?|administer(?:s|ed|ing)?|co-?ordinat(?:e|es|ed|ing)|handl(?:e|es|ed|ing)|maintain(?:s|ed|ing)?)\b(?:\s+(?:that|whether|if|where|how|all|new|the|a|an|for|of|with|cases?|records?|applications?|roles?|employees?|applicants?|candidates?|staff|who|whom|are|is|be)){0,6}\s*$",
+    re.IGNORECASE,
+)
+_DUTY_CONTEXT_IN_LOCAL_PREFIX_RE = re.compile(
+    r"\b(?:(?:key\s+|main\s+|core\s+|primary\s+|day[-\s]to[-\s]day\s+)?(?:duties|responsibilities|accountabilities|tasks)\s+(?:will\s+)?includ\w*\b|your\s+(?:role|position|job)\s+(?:will\s+)?includ\w*\b|(?:experience|knowledge|understanding|background|track\s+record|skills?)\s+(?:of|in|with)\b|(?:looking\s+for|seeking|hiring|recruiting|need(?:ing)?|require|requiring)\s+[^,;]{0,45}\b(?:to|who(?:\s+(?:can|will|is\s+able\s+to))?)\s+$|(?:responsible|accountable)\s+for\s+(?:(?:also|directly|actively)\s+)?$|the\s+(?:successful\s+(?:candidate|applicant)|post\s*holder|role\s*holder|job\s*holder|incumbent)\s+(?:will|would|shall)\b)",
+    re.IGNORECASE,
+)
+_ACTIVE_YOU_DUTY_PREFIX_RE = re.compile(r"\byou\s+(?:will|would|shall|must|'ll)\b", re.IGNORECASE)
+_PASSIVE_YOU_RECIPIENT_PREFIX_RE = re.compile(r"\byou\s+(?:will|would|may|can|'ll)\s+(?:also\s+)?be\s+$", re.IGNORECASE)
+_PASSIVE_RECIPIENT_MATCH_RE = re.compile(r"^(?:offered|provided|eligible\s+for)\b", re.IGNORECASE)
+_THE_HR_TEAM_SUBJECT_RE = re.compile(
+    r"\bthe\s+(?:hr|human\s+resources|people|immigration|global\s+mobility|compliance)\s+team\b",
+    re.IGNORECASE,
+)
+_BARE_SUBJECTLESS_ADMIN_VERB_RE = re.compile(
+    r"^(?:provid(?:e|ing)|issu(?:e|ing)|grant(?:ing)?|includ(?:e|ing)|arrang(?:e|ing)|facilitat(?:e|ing)|support(?:ing)?|sponsor(?:ing)?)\b",
     re.IGNORECASE,
 )
 _EMPLOYER_OR_BENEFIT_SUBJECT_RE = re.compile(
-    r"\b(?:we(?:'re|'ll|'ve)?|the\s+(?:company|trust|employer|organisation|organization|firm|university|school|college|hospital|council|charity|group|business|practice|studio|nhs\s+trust)|our\s+(?:company|trust|organisation|organization|firm|university|school|college|hospital|business|group|team)|(?:benefits?|perks?|package|rewards?)\b|(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity)(?=\s+(?:(?:also|will|can)\s+)?$))\b",
-    re.IGNORECASE,
-)
-_DUTY_TRANSFER_AFTER_EMP_RE = re.compile(
-    r"\b(?:you\s+(?:will|would|shall|must|'ll|to)\b|(?:looking\s+for|seeking|hiring|recruiting|need(?:ing)?|require|requiring)\s+[^,;]{0,45}\bto\s+$|(?:responsible|accountable)\s+for\s+(?:(?:also|directly|actively)\s+)?$|(?:duties|responsibilities|accountabilities|tasks)\s+(?:will\s+)?includ\w*\b|experience\s+(?:of|in|with)\b|knowledge\s+of\b|the\s+(?:hr|human\s+resources|people|immigration|global\s+mobility|compliance)\s+team\b)",
+    r"\b(?:we(?:'re|'ll|'ve)?|they(?:'re|'ll)?|our\s+(?:company|trust|client|hr\s+team|organisation|organization|firm|university|school|college|hospital|business|group|team)|the\s+(?:company|trust|employer|organisation|organization|firm|university|school|college|hospital|council|charity|group|business|practice|studio|nhs\s+trust)|(?:benefits?|perks?|package|rewards?)\b)\b",
     re.IGNORECASE,
 )
 
 
-def _has_employer_offer_subject(prefix: str, prev_piece_had_employer_subject: bool) -> bool:
-    last_emp_idx = -1
-    for em in _EMPLOYER_OR_BENEFIT_SUBJECT_RE.finditer(prefix):
-        last_emp_idx = em.start()
-    if last_emp_idx != -1:
-        return not _DUTY_TRANSFER_AFTER_EMP_RE.search(prefix[last_emp_idx:])
-    if not prefix.strip() and prev_piece_had_employer_subject:
+def _is_job_duty_or_compliance_offer(prefix: str, match_text: str, prev_piece_had_employer_subject: bool) -> bool:
+    local_prefix = prefix
+    for rm in _LOCAL_CLAUSE_RESET_RE.finditer(prefix):
+        local_prefix = prefix[rm.start():]
+    if _EMBEDDED_COMPLIANCE_GOVERNOR_RE.search(local_prefix):
         return True
+    if _DUTY_CONTEXT_IN_LOCAL_PREFIX_RE.search(local_prefix):
+        return True
+    if _ACTIVE_YOU_DUTY_PREFIX_RE.search(local_prefix):
+        is_passive_recipient = bool(
+            _PASSIVE_YOU_RECIPIENT_PREFIX_RE.search(local_prefix)
+            and _PASSIVE_RECIPIENT_MATCH_RE.search(match_text)
+        )
+        if not is_passive_recipient:
+            return True
+    if _THE_HR_TEAM_SUBJECT_RE.search(local_prefix) and not re.match(r"^offer\w*\b", match_text, re.IGNORECASE):
+        return True
+    if (
+        not local_prefix.strip()
+        and not prev_piece_had_employer_subject
+        and _BARE_SUBJECTLESS_ADMIN_VERB_RE.search(match_text)
+    ):
+        return True
+    return False
+
+
+def _piece_has_employer_subject(piece: str) -> bool:
+    if _EMPLOYER_OR_BENEFIT_SUBJECT_RE.search(piece):
+        return not _DUTY_CONTEXT_IN_LOCAL_PREFIX_RE.search(piece)
     return False
 _POSITIVE_OFFER_SUBJECT_START_RE = re.compile(
     r"^(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|(?:applicants?|candidates?)\s+(?:who\s+)?(?:require|requiring|need|needing))",
@@ -830,10 +866,7 @@ def _has_unnegated_positive_offer(sentence: str) -> bool:
                 continue
 
             prefix = piece[: m.start()]
-            if (
-                not _SELF_CONTAINED_OFFER_START_RE.search(m.group(0))
-                and not _has_employer_offer_subject(prefix, prev_piece_had_employer_subject)
-            ):
+            if _is_job_duty_or_compliance_offer(prefix, m.group(0), prev_piece_had_employer_subject):
                 continue
             if _NON_ASSERTIVE_OFFER_GOVERNOR_RE.search(prefix[max(0, len(prefix) - 85):]):
                 continue
@@ -872,7 +905,7 @@ def _has_unnegated_positive_offer(sentence: str) -> bool:
                 and _FRESH_SUBJECT_CONDITIONAL_TAIL_RE.search(tail)
             ):
                 return True
-        prev_piece_had_employer_subject = _has_employer_offer_subject(piece, False)
+        prev_piece_had_employer_subject = _piece_has_employer_subject(piece)
     return False
 
 _SOFT_OR_CONDITIONAL_SENTENCE_RE = re.compile(

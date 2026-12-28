@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_312_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 312)
+    def test_all_334_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 334)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -159,7 +159,51 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                         res = read_sponsorship_wording(sentence)
                         self.assertNotEqual(res["signal"], "yes", f"Job-duty sentence '{sentence}' MUST NEVER return 'yes'")
                         checked += 1
-        self.assertGreaterEqual(checked, 1240)
+        # Shape 7: Positive employer subject fuzz (named companies, client, HR team, pronouns -> MUST return "yes")
+        for subj in (
+            "Google",
+            "Barchester Healthcare",
+            "Acme Ltd",
+            "NHS Trust",
+            "Deloitte",
+            "Our client",
+            "Our HR team",
+            "They",
+            "We",
+            "The Trust",
+            "You will join a team that",
+        ):
+            for verb in ("offers", "can offer", "will provide", "provides"):
+                if subj in ("We", "They") and verb in ("offers", "provides"):
+                    continue
+                for obj in ("visa sponsorship for this role.", "Skilled Worker visa sponsorship."):
+                    sentence = f"{subj} {verb} {obj}"
+                    res = read_sponsorship_wording(sentence)
+                    self.assertEqual(res["signal"], "yes", f"Employer offer '{sentence}' MUST return 'yes'")
+                    checked += 1
+
+        # Shape 8: Passive & embedded compliance duty fuzz (8 × 4 = 32 combos -> NEVER "yes")
+        for lead in (
+            "You will ensure ",
+            "Ensure that ",
+            "Assess whether ",
+            "Check if ",
+            "The HR team will ensure ",
+            "Managing cases where ",
+            "Reviewing applications where ",
+            "Auditing records where ",
+        ):
+            for clause in (
+                "certificates of sponsorship are issued on time.",
+                "visa sponsorship is provided to eligible staff.",
+                "visa sponsorship is offered accurately.",
+                "applicants are eligible for sponsorship.",
+            ):
+                sentence = f"{lead}{clause}"
+                res = read_sponsorship_wording(sentence)
+                self.assertNotEqual(res["signal"], "yes", f"Passive compliance duty '{sentence}' MUST NEVER return 'yes'")
+                checked += 1
+        self.assertGreaterEqual(checked, 1350)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}
