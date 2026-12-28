@@ -225,7 +225,7 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
         self.assertEqual(summary_partial["verdict_version"], "")
         self.assertEqual(summary_partial["stale_verdict_rows"], 3)
 
-        # 4) Complete remaining 3 narrow refreshes -> uk_summary.verdict_version stamps 'v5:2027tsl' & GOV.UK Teaching Vacancies stays confirmed!
+        # 4) Complete remaining 3 narrow refreshes -> uk_summary.verdict_version stamps 'v6:2027tsl' & GOV.UK Teaching Vacancies stays confirmed!
         res_done = sync_d1.run_sync(
             d1,
             raw_rows,
