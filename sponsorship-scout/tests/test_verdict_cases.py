@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_420_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 420)
+    def test_all_436_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 436)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -375,7 +375,72 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 res = read_sponsorship_wording(sentence)
                 self.assertEqual(res["signal"], "yes", f"Existential/route offer '{sentence}' MUST return 'yes'")
                 checked += 1
-        self.assertGreaterEqual(checked, 1950)
+        # Shape 17 (B1): Soft-wrap refusal fuzz — insert \n, "\n  ", and <br> at EVERY word gap of EVERY single-line refusal fixture -> NEVER "yes"
+        refusal_fixtures = [
+            c["text"]
+            for c in self.wording_cases
+            if c["want"] == "no" and "?" not in c["text"] and "\n" not in c["text"] and "<" not in c["text"]
+        ]
+        for ref_text in refusal_fixtures:
+            words = ref_text.split()
+            for gap in range(1, len(words)):
+                left = " ".join(words[:gap])
+                right = " ".join(words[gap:])
+                for brk in ("\n", "\n  ", "<br>"):
+                    wrapped = f"{left}{brk}{right}"
+                    res = read_sponsorship_wording(wrapped)
+                    self.assertNotEqual(res["signal"], "yes", f"Soft-wrapped refusal '{wrapped}' MUST NEVER return 'yes'")
+                    checked += 1
+
+        # Shape 18 (B2): Section-heading state across bare noun-phrase/participle bullets
+        for h in ("Duties:\n- ", "Responsibilities:\n• ", "<h3>Responsibilities</h3><ul><li>", "Key duties:\n- "):
+            for b in (
+                "Certificates of sponsorship issued",
+                "Relocation and visa sponsorship",
+                "Visa sponsorship provided to new hires",
+                "Visa sponsorship available",
+            ):
+                txt = f"{h}{b}</li><li>Payroll</li></ul>" if h.startswith("<") else f"{h}{b}\n- Payroll"
+                res = read_sponsorship_wording(txt)
+                self.assertNotEqual(res["signal"], "yes", f"Duty-section bullet '{txt}' MUST NEVER return 'yes'")
+                checked += 1
+        for bh in ("Benefits:\n- ", "What we offer:\n• ", "<h3>Benefits</h3><ul><li>"):
+            for b in ("Relocation and visa sponsorship", "Visa sponsorship available", "Visa sponsorship provided"):
+                txt = f"{bh}{b}</li><li>Pension</li></ul>" if bh.startswith("<") else f"{bh}{b}\n- Pension"
+                res = read_sponsorship_wording(txt)
+                self.assertEqual(res["signal"], "yes", f"Benefit-section bullet '{txt}' MUST return 'yes'")
+                checked += 1
+
+        # Shape 19 (B3): 22 diverse unseen lead-ins + ", visa sponsorship available." -> ALL MUST return "yes"
+        for lead in (
+            "Bournemouth",
+            "37.5 hours per week",
+            "Private medical insurance",
+            "Cycle to work scheme",
+            "Immediate start",
+            "Permanent contract",
+            "Sick pay",
+            "Enhanced maternity pay",
+            "Electric vehicle scheme",
+            "Free gym membership",
+            "28 days annual leave",
+            "Relocation allowance",
+            "Stock options",
+            "Flexible hours",
+            "Leeds",
+            "Cardiff",
+            "Newcastle",
+            "Edinburgh",
+            "Hybrid 2 days in office",
+            "Competitive package",
+            "Career progression",
+            "Friendly team",
+        ):
+            sentence = f"{lead}, visa sponsorship available."
+            res = read_sponsorship_wording(sentence)
+            self.assertEqual(res["signal"], "yes", f"Lead-in offer '{sentence}' MUST return 'yes'")
+            checked += 1
+        self.assertGreaterEqual(checked, 4500)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}

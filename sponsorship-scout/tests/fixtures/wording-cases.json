@@ -1680,6 +1680,70 @@
   {
    "want": "yes",
    "text": "<ul><li>You will build APIs</li><li>Visa sponsorship available</li><li>Pension</li></ul>"
+  },
+  {
+   "want": "no",
+   "text": "Unfortunately there is no\nvisa sponsorship available for this role."
+  },
+  {
+   "want": "no",
+   "text": "<p>This role is not\neligible for visa sponsorship.</p>"
+  },
+  {
+   "want": "no",
+   "text": "<p>There is no<br>visa sponsorship available.</p>"
+  },
+  {
+   "want": "no",
+   "text": "We cannot offer\nSkilled Worker visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available:\nNo"
+  },
+  {
+   "want": "none",
+   "text": "Duties:\n- Certificates of sponsorship issued\n- Payroll"
+  },
+  {
+   "want": "none",
+   "text": "<h3>Responsibilities</h3><ul><li>Relocation and visa sponsorship</li><li>Onboarding</li></ul>"
+  },
+  {
+   "want": "yes",
+   "text": "<h3>Responsibilities</h3><ul><li>Build APIs</li></ul><h3>Benefits</h3><ul><li>Relocation and visa sponsorship</li></ul>"
+  },
+  {
+   "want": "yes",
+   "text": "Benefits include: visa sponsorship, pension."
+  },
+  {
+   "want": "yes",
+   "text": "Bournemouth, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "37.5 hours per week, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "Private medical insurance, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "Cycle to work scheme, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "Immediate start, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "Permanent contract, visa sponsorship available."
+  },
+  {
+   "want": "none",
+   "text": "Knowledge required, visa sponsorship issued."
   }
  ]
 }

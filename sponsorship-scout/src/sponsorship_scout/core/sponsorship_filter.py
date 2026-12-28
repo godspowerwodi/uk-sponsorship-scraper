@@ -709,7 +709,7 @@ def _is_explicit_sponsorship_refusal(sentence: str, inherit_immigration_context:
 
 
 _POSITIVE_OFFER_RE = re.compile(
-    r"\b(?:(?:offer\w*|provid\w*|issu\w*|grant\w*|includ\w*|arrange\w*|facilitat\w*|receiv\w*|get(?:s|ting)?)\s+(?:full\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|a\s+|an\s+|relocation\s+(?:and|&)\s+|competitive\s+salary\s+(?:and|&)\s+|salary\s+(?:and|&)\s+){0,5}(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|skilled\s+worker\s+visas?|work\s+visas?)|(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship)\s+(?:can\s+be\s+|will\s+be\s+|is\s+|are\s+)?(?:offered|provided|available|included|supported|arranged|issued)|relocation(?:\s+(?:help|support|assistance|package))?\s+(?:and|&)\s+(?:full\s+|uk\s+|skilled\s+worker\s+)?(?:visa\s+)?sponsorship|(?:full\s+|uk\s+|skilled\s+worker\s+)?(?:visa\s+)?sponsorship\s+(?:and|&)\s+relocation|(?:benefits?|perks?|what\s+we\s+offer)\s*:\s*(?:full\s+|uk\s+|skilled\s+worker\s+)?visa\s+sponsorship|support\w*\s+(?:your\s+|a\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|work\s+){0,3}(?:visa|sponsorship)\b|sponsor(?:s|ing)?\s+(?:visas?|your\b|the\s+right\b|skilled\b|health\s+(?:and|&)\s+care|tier\s*2|you\b|candidates?|applicants?|international|overseas)|(?:able|happy|pleased|willing|ready)\s+to\s+sponsor\b|(?:can|will)\s+sponsor\b|eligible\s+for\s+(?:a\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|visa\s+){0,3}sponsorship|welcome\s+(?:applications?\s+from\s+)?(?:applicants?|candidates?)\s+(?:who\s+)?(?:require|requiring|need|needing)\s+(?:uk\s+|skilled\s+worker\s+|visa\s+)?sponsorship|(?:applicants?|candidates?)\s+(?:who\s+)?(?:require|requiring|need|needing)\s+(?:uk\s+|skilled\s+worker\s+|visa\s+)?sponsorship\s+are\s+welcome)\b",
+    r"\b(?:(?:offer\w*|provid\w*|issu\w*|grant\w*|includ\w*|arrange\w*|facilitat\w*|receiv\w*|get(?:s|ting)?)\s+(?:full\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|a\s+|an\s+|relocation\s+(?:and|&)\s+|competitive\s+salary\s+(?:and|&)\s+|salary\s+(?:and|&)\s+){0,5}(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|skilled\s+worker\s+visas?|work\s+visas?)|(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship)\s+(?:can\s+be\s+|will\s+be\s+|is\s+|are\s+)?(?:offered|provided|available|included|supported|arranged|issued)|relocation(?:\s+(?:help|support|assistance|package))?\s+(?:and|&)\s+(?:full\s+|uk\s+|skilled\s+worker\s+)?(?:visa\s+)?sponsorship|(?:full\s+|uk\s+|skilled\s+worker\s+)?(?:visa\s+)?sponsorship\s+(?:and|&)\s+relocation|(?:benefits?|perks?|what\s+we\s+offer)(?:\s+includ(?:e|ing))?\s*:\s*(?:full\s+|uk\s+|skilled\s+worker\s+)?visa\s+sponsorship|support\w*\s+(?:your\s+|a\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|work\s+){0,3}(?:visa|sponsorship)\b|sponsor(?:s|ing)?\s+(?:visas?|your\b|the\s+right\b|skilled\b|health\s+(?:and|&)\s+care|tier\s*2|you\b|candidates?|applicants?|international|overseas)|(?:able|happy|pleased|willing|ready)\s+to\s+sponsor\b|(?:can|will)\s+sponsor\b|eligible\s+for\s+(?:a\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|visa\s+){0,3}sponsorship|welcome\s+(?:applications?\s+from\s+)?(?:applicants?|candidates?)\s+(?:who\s+)?(?:require|requiring|need|needing)\s+(?:uk\s+|skilled\s+worker\s+|visa\s+)?sponsorship|(?:applicants?|candidates?)\s+(?:who\s+)?(?:require|requiring|need|needing)\s+(?:uk\s+|skilled\s+worker\s+|visa\s+)?sponsorship\s+are\s+welcome)\b",
     re.IGNORECASE,
 )
 
@@ -801,8 +801,8 @@ _BARE_SEG_WELCOME_RE = re.compile(
     r"^\s*(?:(?:international|overseas|global)\s+)?(?:applicants?|candidates?|graduates?)\s+(?:are\s+)?welcome\s*$",
     re.IGNORECASE,
 )
-_BARE_SEG_CANDIDATE_REQ_RE = re.compile(
-    r"^\s*(?:(?:proven|strong|relevant|prior|previous|solid|extensive|minimum|uk)\s+)?(?:experience|knowledge|degree|qualifications?|background|skills?|proficiency|fluency|registration|pin|gmc|nmc|hcpc|qts)\b[^,;:]{0,55}\b(?:required|essential|desirable|preferred)\s*$",
+_BARE_AVAIL_DUTY_VERB_START_RE = re.compile(
+    r"^\s*(?:manage|managing|oversee|overseeing|coordinate|coordinating|co-ordinate|co-ordinating|lead\s+on|leading\s+on|administer|administering|audit|auditing|review|reviewing|track|tracking|supervise|supervising|handle|handling|process|processing|maintain|maintaining|advise|advising|deliver|delivering|monitor|monitoring|report\s+on|reporting\s+on|reconcile|reconciling|inspect|inspecting|evaluate|evaluating|document|documenting|ensure|ensuring|check|checking|verify|verifying)\b",
     re.IGNORECASE,
 )
 _BARE_ELIGIBLE_SUBJECT_LEAD_RE = re.compile(
@@ -818,11 +818,11 @@ _INDEPENDENT_AND_MODIFIER_END_RE = re.compile(
     re.IGNORECASE,
 )
 _SELF_CONTAINED_OFFER_START_RE = re.compile(
-    r"^(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|relocation(?:\s+(?:help|support|assistance|package))?\s+(?:and|&)\s+|(?:benefits?|perks?|what\s+we\s+offer)\s*:|eligible\s+for\b|(?:applicants?|candidates?)\b|(?:able|happy|pleased|willing|ready)\s+to\s+sponsor\b|receiv\w*\s+|get(?:s|ting)?\s+)",
+    r"^(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|relocation(?:\s+(?:help|support|assistance|package))?\s+(?:and|&)\s+|(?:benefits?|perks?|what\s+we\s+offer)(?:\s+includ(?:e|ing))?\s*:|eligible\s+for\b|(?:applicants?|candidates?)\b|(?:able|happy|pleased|willing|ready)\s+to\s+sponsor\b|receiv\w*\s+|get(?:s|ting)?\s+)",
     re.IGNORECASE,
 )
 _FINITE_SPONSOR_CLAUSE_IN_MATCH_RE = re.compile(
-    r"\b(?:is|are|will\s+be|can\s+be)\b|^(?:benefits?|perks?|what\s+we\s+offer)\s*:",
+    r"\b(?:is|are|will\s+be|can\s+be)\b|^(?:benefits?|perks?|what\s+we\s+offer)(?:\s+includ(?:e|ing))?\s*:",
     re.IGNORECASE,
 )
 _ADJ_SPONSOR_PREDICATE_MATCH_RE = re.compile(r"^(?:able|happy|pleased|willing|ready)\s+to\s+sponsor\b", re.IGNORECASE)
@@ -905,15 +905,36 @@ def _is_allowed_bare_list_segment(seg: str) -> bool:
         return True
     if _BARE_SEG_WELCOME_RE.search(s):
         return True
-    if _BARE_SEG_CANDIDATE_REQ_RE.search(s):
-        return True
     return False
 
 
-def _is_allowed_bare_phrase_prefix(full_prefix_before_match: str, match_text: str) -> bool:
+def _is_allowed_predicative_avail_segment(seg: str) -> bool:
+    s = str(seg or "").strip()
+    if not s:
+        return True
+    if len(s) > 90:
+        return False
+    if _ACTIVE_YOU_DUTY_PREFIX_RE.search(s):
+        return False
+    if _ZERO_THAT_DIRECTIVE_RE.search(s):
+        return False
+    if _ROLE_NOUN_SUBJECT_RE.search(s) and not _EMPLOYER_OR_BENEFIT_SUBJECT_RE.search(s):
+        return False
+    if _DUTY_HEADING_OR_FRAME_RE.search(s) and not re.search(r"\b(?:required|essential|desirable|preferred)\s*$", s, re.IGNORECASE):
+        return False
+    if _BARE_AVAIL_DUTY_VERB_START_RE.search(s):
+        return False
+    return True
+
+
+def _is_allowed_bare_phrase_prefix(full_prefix_before_match: str, match_text: str, suffix: str = "") -> bool:
     span = full_prefix_before_match
     for dm in _STRONG_NON_LIST_DELIM_RE.finditer(full_prefix_before_match):
         span = full_prefix_before_match[dm.end():]
+    is_predicative_available = bool(
+        re.search(r"\bavailable\b", match_text, re.IGNORECASE)
+        and not re.search(r"^\s*(?:to|for)\s+(?:staff|employees|hires|new\s+(?:hires|starters|joiners))\b", suffix or "", re.IGNORECASE)
+    )
     parts = re.split(r"(?:,(?!\d{3}\b)|:)", span)
     tail = span
     if len(parts) > 1:
@@ -922,7 +943,10 @@ def _is_allowed_bare_phrase_prefix(full_prefix_before_match: str, match_text: st
         if not any(s.strip() for s in head_segments):
             return False
         for seg in head_segments:
-            if not _is_allowed_bare_list_segment(seg):
+            if is_predicative_available:
+                if not _is_allowed_predicative_avail_segment(seg):
+                    return False
+            elif not _is_allowed_bare_list_segment(seg):
                 return False
     if _PURE_SPONSOR_MODIFIERS_ONLY_RE.search(tail):
         return True
@@ -937,7 +961,13 @@ def _is_allowed_bare_phrase_prefix(full_prefix_before_match: str, match_text: st
     return False
 
 
-def _is_job_duty_or_compliance_offer(prefix: str, match_text: str, prev_piece_had_employer_subject: bool) -> bool:
+def _is_job_duty_or_compliance_offer(
+    prefix: str,
+    match_text: str,
+    prev_piece_had_employer_subject: bool,
+    in_duty_section: bool = False,
+    suffix: str = "",
+) -> bool:
     local_prefix = prefix
     for rm in _LOCAL_CLAUSE_RESET_RE.finditer(prefix):
         m_txt = rm.group(0)
@@ -984,7 +1014,9 @@ def _is_job_duty_or_compliance_offer(prefix: str, match_text: str, prev_piece_ha
             return True
         if _FINITE_SPONSOR_CLAUSE_IN_MATCH_RE.search(match_text):
             return not _is_allowed_finite_clause_prefix(cat1_prefix)
-        return not _is_allowed_bare_phrase_prefix(prefix, match_text)
+        if in_duty_section:
+            return True
+        return not _is_allowed_bare_phrase_prefix(prefix, match_text, suffix)
 
     if _PASSIVE_OFFERED_OR_PROVIDED_RE.search(match_text) and _PASSIVE_AUX_END_RE.search(local_prefix):
         return True
@@ -1078,7 +1110,7 @@ def _find_next_concessive_delimiter(text: str, start_idx: int) -> int:
     return -1
 
 
-def _has_unnegated_positive_offer(sentence: str) -> bool:
+def _has_unnegated_positive_offer(sentence: str, in_duty_section: bool = False) -> bool:
     text = _strip_parenthetical_inserts(sentence)
     lead_m = _LEADING_CONCESSIVE_RE.search(text)
     if lead_m:
@@ -1108,7 +1140,7 @@ def _has_unnegated_positive_offer(sentence: str) -> bool:
                 continue
 
             prefix = piece[: m.start()]
-            if _is_job_duty_or_compliance_offer(prefix, m.group(0), prev_piece_had_employer_subject):
+            if _is_job_duty_or_compliance_offer(prefix, m.group(0), prev_piece_had_employer_subject, in_duty_section, suffix):
                 continue
             if _NON_ASSERTIVE_OFFER_GOVERNOR_RE.search(prefix[max(0, len(prefix) - 85):]):
                 continue
@@ -1198,17 +1230,74 @@ def html_to_line_preserved_text(raw: Any) -> str:
 
 
 _LEADING_BULLET_MARKER_RE = re.compile(r"^(?:[•●○▪▫▸▹▻►✓✔➤➢*]+|-(?!\d)|[–—])\s+")
+_DUTY_SECTION_HEADING_RE = re.compile(
+    r"^(?:(?:main|key|core|primary|your|the|role|job|day[-\s]to[-\s]day)\s+){0,2}(?:duties|responsibilities|accountabilities|tasks|deliverables|what\s+you(?:'ll|\s+will)\s+(?:do|be\s+doing)|role\s+responsibilities|key\s+duties|main\s+duties(?:\s+of\s+the\s+job)?)\s*:?$",
+    re.IGNORECASE,
+)
+_BENEFIT_OR_NEUTRAL_SECTION_HEADING_RE = re.compile(
+    r"^(?:(?:our|your|key|great|excellent|employee|staff|company)\s+)?(?:benefits?|perks?|package|rewards?|compensation|what\s+we\s+offer|we\s+offer|on\s+offer|why\s+join\s+us|salary\s*(?:&|and)\s*benefits?|visa\s+sponsorship|sponsorship|right\s+to\s+work|how\s+to\s+apply|about\s+us|about\s+the\s+company|company\s+overview|location|summary|overview|role\s+overview|requirements|essential\s+criteria|person\s+specification|qualifications|about\s+you|who\s+you\s+are)\s*:?$",
+    re.IGNORECASE,
+)
+_BARE_KV_LINE_ANSWER_RE = re.compile(
+    r"^(?:yes|no|none|n/a|false|true|available|unavailable|not\s+available|offered|not\s+offered|provided|not\s+provided)[.!]?$",
+    re.IGNORECASE,
+)
+_INCOMPLETE_LINE_END_RE = re.compile(
+    r"(?:,\s*$|\b(?:no|not|never|cannot|can't|won't|don't|doesn't|didn't|unable|without|neither|nor|none|nobody|ineligible|offer|offers|offering|provide|provides|providing|sponsor|sponsors|sponsoring|issue|issues|issuing|grant|grants|granting|arrange|arranges|arranging|require|requires|requiring|accept|accepts|accepting|consider|considers|considering|is|are|was|were|be|been|being|will|would|can|could|may|might|must|should|shall|do|does|did|has|have|had|to|for|of|in|on|at|by|with|from|into|as|than|a|an|the|any|our|your|their|its|or|and|but|if|when|where|whether|who|which|whose|unless|until|while|although|though|because|since|so|unfortunately|regrettably|currently|presently)\s*$)",
+    re.IGNORECASE,
+)
+_NEGATED_CONTINUATION_START_RE = re.compile(
+    r"^(?:not\b|no\b|unavailable\b|ineligible\b|is\s+not\b|are\s+not\b|will\s+not\b|cannot\b|can't\b|won't\b)",
+    re.IGNORECASE,
+)
+_SENTENCE_SPLIT_LINE_RE = re.compile(
+    r"(?<=[.!?])\s+(?!(?:yes|no)(?:\s*(?:[,./)]|or\s+no\b)|\s*$))",
+    re.IGNORECASE,
+)
 
 
 def split_wording_sentences(raw_text: Any) -> List[str]:
     line_text = html_to_line_preserved_text(raw_text)
     if not line_text:
         return []
+    raw_lines = [line.strip() for line in re.split(r"\n+", line_text) if line and line.strip()]
+    rejoined: List[str] = []
+    for curr in raw_lines:
+        if rejoined:
+            prev = rejoined[-1]
+            prev_plain = _LEADING_BULLET_MARKER_RE.sub("", prev).strip()
+            is_em_dash_cont = bool(
+                re.match(r"^[—–]\s+", curr)
+                and (_INCOMPLETE_LINE_END_RE.search(prev) or (len(re.findall(r"[—–]", prev)) % 2 == 1))
+            )
+            curr_is_bullet = (not is_em_dash_cont) and bool(_LEADING_BULLET_MARKER_RE.search(curr))
+            if prev.endswith(":") and not curr_is_bullet and _BARE_KV_LINE_ANSWER_RE.search(curr):
+                rejoined[-1] = f"{prev} {curr}"
+                continue
+            if (
+                not curr_is_bullet
+                and not re.search(r"[.!?:;]\s*$", prev)
+                and not _DUTY_SECTION_HEADING_RE.search(prev_plain)
+                and not _BENEFIT_OR_NEUTRAL_SECTION_HEADING_RE.search(prev_plain)
+                and not _DUTY_SECTION_HEADING_RE.search(curr)
+                and not _BENEFIT_OR_NEUTRAL_SECTION_HEADING_RE.search(curr)
+                and (
+                    is_em_dash_cont
+                    or bool(re.match(r"^(?:[a-z]|[0-9]+(?![.)]))", curr))
+                    or bool(_INCOMPLETE_LINE_END_RE.search(prev))
+                    or bool(_NEGATED_CONTINUATION_START_RE.search(curr))
+                )
+            ):
+                rejoined[-1] = f"{prev} {curr}"
+                continue
+        rejoined.append(curr)
+
     out: List[str] = []
-    for part in _SENTENCE_SPLIT_RE.split(line_text):
-        cleaned = _LEADING_BULLET_MARKER_RE.sub("", (part or "").strip()).strip()
-        if cleaned:
-            out.append(cleaned)
+    for line in rejoined:
+        for part in _SENTENCE_SPLIT_LINE_RE.split(line):
+            cleaned = _LEADING_BULLET_MARKER_RE.sub("", (part or "").strip()).strip()
+            if cleaned:
+                out.append(cleaned)
     return out
 
 
@@ -1223,12 +1312,21 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
     is_junior_band_title = has_separate_title and bool(_JUNIOR_NHS_BAND_RE.search(title_str))
     sentences = split_wording_sentences(combined)
     yes_sentence = ""
+    yes_idx = -1
     prev_had_immigration_context = False
     consumed_faq_answer_idx = -1
+    in_duty_section = False
 
     for i, s in enumerate(sentences):
         if i == consumed_faq_answer_idx:
             continue
+        if len(s) <= 90:
+            if _DUTY_SECTION_HEADING_RE.search(s):
+                in_duty_section = True
+            elif _BENEFIT_OR_NEUTRAL_SECTION_HEADING_RE.search(s) or (
+                s.endswith(":") and len(s) <= 60 and not re.search(r"[.!?]", s)
+            ):
+                in_duty_section = False
         if not _IMMIGRATION_CONTEXT_RE.search(s):
             if prev_had_immigration_context and _REFUSAL_CROSS_SENTENCE_ROLE_RE.search(_strip_parenthetical_inserts(s)):
                 return {"signal": "no", "sentence": s}
@@ -1279,9 +1377,10 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
                     not has_contrast_offer and _is_partial_universal_negation(answer_text)
                 ):
                     continue
-                if (is_polar_avail_q and _FAQ_YES_ANSWER_RE.search(answer_text)) or _has_unnegated_positive_offer(answer_text):
+                if (is_polar_avail_q and _FAQ_YES_ANSWER_RE.search(answer_text)) or _has_unnegated_positive_offer(answer_text, in_duty_section):
                     if not yes_sentence:
                         yes_sentence = s if a_part else f"{s} {answer_text}"
+                        yes_idx = i
                     prev_had_immigration_context = True
             continue
 
@@ -1295,11 +1394,26 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
             return {"signal": "no", "sentence": s}
         if _SOFT_OR_CONDITIONAL_SENTENCE_RE.search(s):
             continue
-        if _YES_KEY_VALUE_RE.search(s) or _has_unnegated_positive_offer(s):
+        if _YES_KEY_VALUE_RE.search(s) or _has_unnegated_positive_offer(s, in_duty_section):
             if not yes_sentence:
                 yes_sentence = s
+                yes_idx = i
         elif _NO_NEED_REASSURANCE_RE.search(s):
             continue
+
+    if yes_sentence and yes_idx >= 0:
+        if yes_idx > 0:
+            prev_s = sentences[yes_idx - 1]
+            if not re.search(r"[.!?;]\s*$", prev_s) and _PRE_OFFER_NEGATOR_RE.search(prev_s):
+                joined_prev = f"{prev_s} {sentences[yes_idx]}"
+                if _is_explicit_sponsorship_refusal(joined_prev):
+                    return {"signal": "no", "sentence": joined_prev}
+        if yes_idx + 1 < len(sentences) and not re.search(r"[.!?;]\s*$", sentences[yes_idx]):
+            next_s = sentences[yes_idx + 1]
+            if _PRE_OFFER_NEGATOR_RE.search(next_s):
+                joined_next = f"{sentences[yes_idx]} {next_s}"
+                if _is_explicit_sponsorship_refusal(joined_next):
+                    return {"signal": "no", "sentence": joined_next}
 
     return {"signal": "yes", "sentence": yes_sentence} if yes_sentence else {"signal": "none", "sentence": ""}
 
