@@ -411,7 +411,7 @@ SOC_RULES: List[Dict[str, Any]] = [
 
 _PRACTITIONER_GUARDED_SOCS = {"2211", "2212", "2237", "2313", "2314", "2315", "2316"}
 _NON_PRACTITIONER_ROLE_RE = re.compile(
-    r"\b(?:recruit(?:ment|er|ing)|(?:rota|roster|medical\s+staffing)\s+(?:co-?ordinator|manager|officer|admin\w*|clerk)|secretar(?:y|ial)|medical\s+secretar\w*|reception(?:ist)?)\b",
+    r"\b(?:recruit(?:ment|er|ing)|(?:rota|roster|medical\s+staffing)\s+(?:co-?ordinator|manager|officer|admin\w*|clerk|lead|specialist|planner|analyst|scheduler)|secretar(?:y|ial)|medical\s+secretar\w*|reception(?:ist)?)\b",
     re.I,
 )
 
@@ -1941,11 +1941,11 @@ _CLINICAL_LEAD_EXCEPTION_RE = re.compile(
     re.IGNORECASE,
 )
 _NON_CLINICAL_TITLE_GUARD_RE = re.compile(
-    r"\b(?:recruit(?:ment|er|ing)|rota|roster|medical\s+staffing|secretar(?:y|ial)|reception(?:ist)?|clerks?|billing|payroll|finance|account(?:ant|ing|s)|hr\b|human\s+resources|procurement|estates?|facilities|operations?|practice\s+managers?|service(?:s)?\s+managers?|business\s+managers?|commissioning|clinical\s+(?:systems?|coding|coders?|governance|audit|information|applications?|documentation|procurement|trials?)|medical\s+(?:billing|coding|coders?|records?|secretar\w*|writers?)|healthcare\s+(?:operations?|it\b|systems?|data|analytics?|finance|admin\w*|assistants?)|(?:project|programme|program)\s+managers?|it\s+support|systems?\s+(?:analysts?|leads?|managers?|admin\w*)|marketing|communications?|(?:tefl|efl|esol)\s+teachers?|teaching\s+assistants?|social\s+work\s+assistants?|nursery\s+(?:nurses?|practitioners?|assistants?)|early\s+years\s+(?:practitioners?|educators?|assistants?)|dental\s+(?:hygienists?|therapists?|technicians?|nurses?)|phlebotom\w*)\b",
+    r"\b(?:recruit(?:ment|er|ing)|rota|roster|medical\s+staffing|secretar(?:y|ial)|reception(?:ist)?|clerks?|billing|payroll|finance|account(?:ant|ing|s)|hr\b|human\s+resources|procurement|estates?|facilities|operations?|practice\s+managers?|service(?:s)?\s+managers?|business\s+managers?|commissioning|clinical\s+(?:systems?|coding|coders?|governance|audit|information|applications?|documentation|procurement|trials?)|medical\s+(?:billing|coding|coders?|records?|secretar\w*|writers?)|healthcare\s+(?:operations?|it\b|systems?|data|analytics?|finance|admin\w*|assistants?)|(?:project|programme|program)\s+managers?|it\s+support|systems?\s+(?:analysts?|leads?|managers?|admin\w*)|marketing|communications?|(?:tefl|efl|esol|eal|celta|esl|yoga|pilates|swimming|swim|driving|piano|guitar|violin|dance|fitness|gymnastics)\s+teachers?|teaching\s+assistants?|social\s+work\s+assistants?|nursery\s+(?:nurses?|practitioners?|assistants?)|early\s+years\s+(?:practitioners?|educators?|assistants?)|dental\s+(?:hygienists?|therapists?|technicians?|nurses?)|phlebotom\w*)\b",
     re.IGNORECASE,
 )
 _LOWER_PAY_EXEMPT_TITLE_RE = re.compile(
-    r"\b(?:registered\s+nurses?|staff\s+nurses?|charge\s+nurses?|nurses?|nursing|matrons?|ward\s+managers?|midwi(?:fe|ves|fery)|doctors?|gp\b|dentists?|registrars?|clinical\s+fellows?|advanced\s+clinical\s+practitioners?|\bacp\b|pharmacists?|physiotherapists?|occupational\s+therapists?|speech\s+(?:and|&)\s+language\s+therapists?|radiographers?|sonographers?|paramedics?|audiologists?|operating\s+department\s+practitioners?|\bodp\b|(?:cardiac|respiratory|neuro|clinical)\s+physiologists?|orthoptists?|orthotists?|prosthetists?|podiatrists?|dietitians?|dieticians?|psychologists?|social\s+workers?|(?:primary|secondary|nursery|early\s+years|sen|send|special\s+(?:educational\s+)?needs|subject|class(?:room)?|supply|qualified)\s+teachers?|\bsend?co\b|special\s+(?:educational\s+)?needs\s+co-?ordinators?|teachers?\s+of\s+the\s+(?:deaf|blind|visually\s+impaired)|\bteachers?\b)\b",
+    r"\b(?:registered\s+nurses?|staff\s+nurses?|charge\s+nurses?|nurses?|nursing|matrons?|ward\s+managers?|midwi(?:fe|ves|fery)|doctors?|gp\b|dentists?|registrars?|clinical\s+fellows?|advanced\s+clinical\s+practitioners?|\bacp\b|pharmacists?|physiotherapists?|occupational\s+therapists?|speech\s+(?:and|&)\s+language\s+therapists?|radiographers?|sonographers?|paramedics?|audiologists?|operating\s+department\s+practitioners?|\bodp\b|(?:cardiac|respiratory|neuro|clinical)\s+physiologists?|orthoptists?|orthotists?|prosthetists?|podiatrists?|dietitians?|dieticians?|psychologists?|social\s+workers?|(?:primary|secondary|nursery|early\s+years|eyfs|ks[1-4]|key\s+stage\s+[1-4]|reception|sen|send|special\s+(?:educational\s+)?needs|subject|class(?:room)?|supply|qualified|school|head|deputy\s+head|assistant\s+head|maths?|mathematics|science|physics|chemistry|biology|english|history|geography|computing|computer\s+science|art|drama|music|pe|physical\s+education|re|religious\s+education|design\s+(?:and|&)\s+technology|business\s+studies|french|spanish|german|mfl|modern\s+foreign\s+languages)\s+teachers?|\bsend?co\b|special\s+(?:educational\s+)?needs\s+co-?ordinators?|teachers?\s+of\s+the\s+(?:deaf|blind|visually\s+impaired)|teachers?\s+of\s+(?:maths|mathematics|science|physics|chemistry|biology|english|history|geography|computing|art|drama|music|pe|physical\s+education|re|french|spanish|german|mfl))\b",
     re.IGNORECASE,
 )
 
@@ -2442,11 +2442,11 @@ def evaluate_sponsorship_verdict(job: Dict[str, Any]) -> Dict[str, Any]:
                 verdict = "unlikely"
             if annual_est < 37500:
                 reasons.append(
-                    f"Pay ({pay_label}) is below the £41,700 standard Skilled Worker threshold. Qualifies only with a New Entrant (under 26 or switching from a UK Student/Graduate visa, max 4 years total) or relevant STEM PhD discount (£33,400 floor)."
+                    f"Pay ({pay_label}) is below the £41,700 standard Skilled Worker threshold. Qualifies only with a New Entrant (e.g. under 26 or switching from a UK Student/Graduate visa, max 4 years total) or relevant STEM PhD discount (£33,400 floor) meeting the role's discounted going rate."
                 )
             else:
                 reasons.append(
-                    f"Pay ({pay_label}) is below the £41,700 standard Skilled Worker threshold. Qualifies only with a New Entrant (under 26 or switching from a UK Student/Graduate visa, max 4 years total) or relevant PhD discount (£33,400 STEM / £37,500 non-STEM)."
+                    f"Pay ({pay_label}) is below the £41,700 standard Skilled Worker threshold. Qualifies only with a New Entrant (e.g. under 26 or switching from a UK Student/Graduate visa, max 4 years total) or relevant PhD discount (£33,400 STEM / £37,500 non-STEM) meeting the role's discounted going rate."
                 )
         elif (
             not is_national_scale

@@ -709,6 +709,10 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Operations Support Worker", "company": "Acme Logistics", "salary": "£28,000", "salary_max": 28000, "desc_plain": "Assist depot operations."}, "as_of": "2027-01-02"},
             {"job": {"title": "Technical Recruiter", "company": "Acme Tech", "salary": "£45,000", "salary_max": 45000, "desc_plain": "Recruit software engineers."}, "as_of": "2027-01-02"},
             {"job": {"title": "Microbiologist", "company": "BioLab Ltd", "salary": "£43,000", "salary_max": 43000, "desc_plain": "Perform laboratory microbiology assays."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Doctor Rota Lead", "company": "NHS Trust", "salary": "£34,000", "salary_max": 34000, "desc_plain": "Manage doctor rotas."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Yoga Teacher", "company": "Wellness Studio", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Lead yoga classes."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Swimming Teacher", "company": "Leisure Trust", "salary": "£30,000", "salary_max": 30000, "desc_plain": "Teach swimming lessons."}, "as_of": "2027-01-02"},
+            {"job": {"title": "EAL Teacher", "company": "Language School", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Teach English as an additional language."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
