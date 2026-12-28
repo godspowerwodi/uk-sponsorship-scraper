@@ -1940,6 +1940,66 @@
   {
    "want": "none",
    "text": "The People Partner leads on onboarding, visa sponsorship available."
+  },
+  {
+   "want": "none",
+   "text": "Visa sponsorship - not a problem!"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship: not an issue for the right candidate, we can sponsor you."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship is available - not a remote role."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship is available — not a remote role."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available - not just for UK residents."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available\nUnable to accept agency applications"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available\nUnable to offer relocation"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available\nNot eligible for bonus scheme"
+  },
+  {
+   "want": "none",
+   "text": "Support HR with sponsorship - available routes and right-to-work checks."
+  },
+  {
+   "want": "none",
+   "text": "Manage UK visa sponsorship: provided to international staff."
+  },
+  {
+   "want": "none",
+   "text": "Responsibilities:\n- Visa sponsorship: provided to new hires\n- Payroll"
+  },
+  {
+   "want": "none",
+   "text": "Visa sponsorship: available to no one."
+  },
+  {
+   "want": "none",
+   "text": "Visa sponsorship: offered to nobody."
+  },
+  {
+   "want": "yes",
+   "text": "<p>Salary &pound;55,000, visa sponsorship provided.</p>"
+  },
+  {
+   "want": "none",
+   "text": "Responsibilities:\n- Employee onboarding\nRelocation and visa sponsorship"
   }
  ]
 }

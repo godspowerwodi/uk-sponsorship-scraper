@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_485_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 485)
+    def test_all_500_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 500)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -680,6 +680,7 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "No visa sponsorship fees are passed on to you."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "No sponsorship experience needed; we offer visa sponsorship."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "If you do not have the right to work in the UK we can sponsor your visa."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Care Worker", "company": "Acme Care", "salary": "Competitive", "description": "<p>Pay rate &pound;11.44 per hour, 37.5 hours per week.</p>"}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
