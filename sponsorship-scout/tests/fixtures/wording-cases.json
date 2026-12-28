@@ -2732,6 +2732,98 @@
     {
       "text": "&#38;lt;ul&#38;gt;&#38;lt;li&#38;gt;Visa sponsorship available&#38;lt;/li&#38;gt;&#38;lt;li&#38;gt;No&#38;lt;/li&#38;gt;&#38;lt;/ul&#38;gt;",
       "want": "no"
+    },
+    {
+      "text": "<p>Response times &lt; a minute. We cannot offer visa sponsorship. Uptime &gt; 99% across all sites.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>Response times &lt; a minute.</p><p>We cannot offer visa sponsorship.</p><p>Uptime &gt; 99% across all sites.</p>",
+      "want": "no"
+    },
+    {
+      "text": "Enhanced DBS check - Visa sponsorship: Yes",
+      "want": "yes"
+    },
+    {
+      "text": "Driving licence required - Visa sponsorship: Yes",
+      "want": "yes"
+    },
+    {
+      "text": "Degree required / Visa sponsorship: Yes",
+      "want": "yes"
+    },
+    {
+      "text": "Right to work check - Visa sponsorship: Yes",
+      "want": "yes"
+    },
+    {
+      "text": "No experience needed - Visa sponsorship: Yes",
+      "want": "yes"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>Not on this occasion</td></tr></table>",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available<br>Cannot be offered",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNot yet",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNever",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not on this occasion",
+      "want": "no"
+    },
+    {
+      "text": "<h3>Visa sponsorship available</h3><p>Cannot be offered</p>",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No, this role is not eligible",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No. You will need a British passport.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unfortunately, no. You will need a British passport.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No work on weekends",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available: Can not be offered",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available: Will not be offered",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available: Is not available",
+      "want": "no"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>No?</td></tr></table>",
+      "want": "none"
+    },
+    {
+      "text": "<h3>Visa sponsorship available</h3><p>No?</p>",
+      "want": "none"
+    },
+    {
+      "text": "&lt;font&gt;Visa sponsorship available&lt;/font&gt;: No",
+      "want": "no"
     }
   ]
 }

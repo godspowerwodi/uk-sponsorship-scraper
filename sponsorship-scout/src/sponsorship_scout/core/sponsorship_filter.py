@@ -546,11 +546,16 @@ _UNABLE_REFUSAL_FRAG_SRC = (
 )
 
 _KV_NEG_NOT_FRAG_SRC = (
-    r"not\s+(?:at\s+(?:this\s+time|present|the\s+moment)\b|"
+    r"not\s+(?:at\s+(?:this\s+time|present|the\s+moment)\b|yet\b|on\s+this\s+occasion\b|"
     r"(?:currently|presently)(?:\s+(?:available|offered|provided|supported|eligible|possible|sponsoring|in\s+place|on\s+offer)\b|\s*(?=$|[.!,;–—()|/•·\]-]))|"
     r"for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)\b|for\s+this\b|"
     r"available(?!\s+for\s+(?:100%\s+|fully\s+)?(?:remote|home|hybrid)\b)\b|offered\b|provided\b|supported\b|"
     r"eligible(?!\s+for\s+(?:100%\s+|fully\s+)?(?:remote|home|hybrid|bonus)\b)\b|applicable\b|included\b|possible\b|on\s+offer\b)"
+)
+
+_KV_NEG_CANNOT_BE_FRAG_SRC = (
+    r"(?:never\b|(?:cannot|can\s+not|can't|will\s+not|won't)\s+be\s+(?:offered|provided|supported|granted|issued|arranged|sponsored)\b|"
+    r"(?:is|are)\s+not\s+(?:currently\s+|presently\s+)?(?:available|offered|provided|supported|eligible|possible|applicable|included|on\s+offer)\b)"
 )
 
 _KV_NEG_CURRENTLY_FRAG_SRC = (
@@ -633,10 +638,6 @@ _KV_INLINE_NOT_SRC = (
 
 _KV_INLINE_UNABLE_SRC = r"unable\b"
 
-_KV_INLINE_CANNOT_BE_SRC = (
-    r"(?:never\b|cannot\s+be\s+(?:offered|provided|supported|granted|issued|arranged|sponsored)\b)"
-)
-
 _KV_INLINE_CURRENTLY_SRC = (
     rf"(?:currently|presently)\s+(?:unavailable\b|ineligible\b|{_KV_INLINE_NOT_SRC}|{_KV_INLINE_UNABLE_SRC})"
 )
@@ -656,8 +657,8 @@ _BARE_COLON_NO_AGENCY_EXEMPT_SRC = (
 
 _KV_NEG_NON_NO_BRANCH_SRC = (
     rf"(?:(?:unfortunately|regrettably|sadly),?\s+(?:not\b(?!\s+(?:only|just|merely|simply|a\s+problem|an\s+issue|a\s+barrier|required|needed|necessary)\b)|"
-    rf"{_KV_INLINE_CURRENTLY_SRC}|{_KV_INLINE_NOT_SRC}|{_KV_INLINE_UNABLE_SRC}|{_KV_INLINE_CANNOT_BE_SRC}|{_KV_INLINE_NONE_SRC}|n/a\b|false\b|unavailable\b|ineligible\b)|"
-    rf"{_KV_INLINE_CURRENTLY_SRC}|{_KV_INLINE_NOT_SRC}|{_KV_INLINE_UNABLE_SRC}|{_KV_INLINE_CANNOT_BE_SRC}|{_KV_INLINE_NONE_SRC}|n/a\b|false\b|unavailable\b|ineligible\b)"
+    rf"{_KV_INLINE_CURRENTLY_SRC}|{_KV_INLINE_NOT_SRC}|{_KV_INLINE_UNABLE_SRC}|{_KV_NEG_CANNOT_BE_FRAG_SRC}|{_KV_INLINE_NONE_SRC}|n/a\b|false\b|unavailable\b|ineligible\b)|"
+    rf"{_KV_INLINE_CURRENTLY_SRC}|{_KV_INLINE_NOT_SRC}|{_KV_INLINE_UNABLE_SRC}|{_KV_NEG_CANNOT_BE_FRAG_SRC}|{_KV_INLINE_NONE_SRC}|n/a\b|false\b|unavailable\b|ineligible\b)"
 )
 
 _UNANSWERED_YES_NO_OPTION_RE = re.compile(
@@ -675,8 +676,10 @@ _YES_KEY_VALUE_RE = re.compile(
     re.IGNORECASE,
 )
 
+_YES_KV_CLAUSE_BOUNDARY_RE = re.compile(r"[;|(\n]|\s+[–—-]\s+")
+
 _YES_KV_APPLICANT_CLAUSE_RE = re.compile(
-    r"\b(?:need|needs|needed|needing|require|requires|required|requiring|seek|seeks|seeking|want|wants|wanting|looking\s+for|have|has|had|having|reliant\s+on|rely(?:ing)?\s+on|dependent\s+on|select|selected|choose|chosen|tick|ticked|check|checked|answer|answered|reply|replied|enter|entered|mark|marked)\b(?:(?:\s*[,/&-]\s*|\s+)(?:a|an|the|any|my|your|their|current|future|uk|work|skilled|worker|health|care|tier\s*2|visa|visas|sponsorship|permanent|temporary|full[-\s]?time|part[-\s]?time|fixed[-\s]?term|contract|relocation|employer|company|employment|right|to|permission|authorisation|authorization|status|certificate|certificates|of|cos|or|and)\b){0,12}(?:\s*[,/& -])?\s*$",
+    r"(?:^\s*check|\b(?:need|needs|needing|require|requires|requiring|seek|seeks|seeking|want|wants|wanting|looking\s+for|have|has|had|having|reliant\s+on|rely(?:ing)?\s+on|dependent\s+on|select|selected|choose|chosen|tick|ticked|(?:please|to|if|and|or)\s+check|checked|answer|answered|reply|replied|enter|entered|mark|marked))\b(?:(?:\s*[,/&-]\s*|\s+)(?:a|an|the|any|my|your|their|current|future|uk|work|skilled|worker|health|care|tier\s*2|visa|visas|sponsorship|permanent|temporary|full[-\s]?time|part[-\s]?time|fixed[-\s]?term|contract|relocation|employer|company|employment|right|to|permission|authorisation|authorization|status|certificate|certificates|of|cos|or|and)\b){0,12}(?:\s*[,/& -])?\s*$",
     re.IGNORECASE,
 )
 
@@ -685,13 +688,10 @@ def _matches_yes_key_value(sentence: str) -> bool:
     for m in _YES_KEY_VALUE_RE.finditer(sentence):
         label_start = m.start() + len(m.group(1) or "")
         up_to_label = sentence[:label_start]
-        clause_start = max(
-            up_to_label.rfind(";"),
-            up_to_label.rfind("|"),
-            up_to_label.rfind("("),
-            up_to_label.rfind("\n"),
-        )
-        clause_before = up_to_label[clause_start + 1:]
+        clause_start = 0
+        for bm in _YES_KV_CLAUSE_BOUNDARY_RE.finditer(up_to_label):
+            clause_start = bm.end()
+        clause_before = up_to_label[clause_start:]
         if not _YES_KV_APPLICANT_CLAUSE_RE.search(clause_before):
             return True
     return False
@@ -1413,7 +1413,7 @@ _CONDITIONAL_SPONSORSHIP_DISCLAIMER_RE = re.compile(
     re.IGNORECASE,
 )
 
-_FORM_HTML_TAG_RE = re.compile(r"<[^<>]+>")
+_FORM_HTML_TAG_RE = re.compile(r"<(?:\/?[a-zA-Z]|![-a-zA-Z])[^<>]*>")
 _HTML_BLOCK_BREAK_RE = re.compile(
     r"<\s*(?:/?(?:p|div|h[1-6]|section|article|ul|ol|dl|table)|br|/?(?:li|dt|dd|tr|td|th))\b[^<>]*>",
     re.IGNORECASE,
@@ -1424,8 +1424,10 @@ _SENTENCE_SPLIT_RE = re.compile(
 )
 
 
+_ENC_LT_SRC = r"(?:&(?:amp;|#0*38;|#x0*26;)?lt;|&(?:amp;|#0*38;|#x0*26;)?#(?:0*60|x0*3c);?)"
+_ENC_GT_SRC = r"(?:&(?:amp;|#0*38;|#x0*26;)?gt;|&(?:amp;|#0*38;|#x0*26;)?#(?:0*62|x0*3e);?)"
 _ENTITY_ENCODED_HTML_RE = re.compile(
-    r"(?:&(?:amp;|#0*38;|#x0*26;)?lt;|&(?:amp;|#0*38;|#x0*26;)?#(?:0*60|x0*3c);?)\s*/?(?:p|div|br|ul|ol|li|dl|dt|dd|h[1-6]|tr|td|th|table|strong|b|em|i|span|a)\b",
+    rf"{_ENC_LT_SRC}/?(?:p|div|br|ul|ol|li|dl|dt|dd|h[1-6]|tr|td|th|table|strong|b|em|i|span|a|font)(?:\s*/?{_ENC_GT_SRC}|\s+[a-z][a-z0-9:_-]*\s*=[^<>]{{1,200}}?{_ENC_GT_SRC})",
     re.IGNORECASE,
 )
 _SIGNAL_MOJIBAKE_TRIGGER_RE = re.compile(r"[\u00e2\u00c2\u00c3\u00ef]")
@@ -1503,11 +1505,11 @@ _BARE_KV_POS_ANSWER_RE = re.compile(
 )
 
 _BULLET_NO_CONT_SRC = (
-    rf"no(?:\s*[.!]?$|\s*(?:[|/•·\]]|\([^)]{{1,40}}\)[.!]?$)|\s+longer(?:\s+(?:available|offered|provided|supported|eligible|possible|sponsoring))?[.!]?$|\s*[,–—-]\s*(?:sorry|apologies|unfortunately|regrettably|sadly|british\s+(?:citizens?|nationals?|passports?)(?:\s+only)?|uk\s+(?:only|applicants?\s+only|residents?\s+only|citizens?\s+only|passports?\s+required)|(?:existing\s+|current\s+)?right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?(?:\s+(?:is\s+)?(?:required|needed|necessary))?|(?:you|applicants?|candidates?)\s+must\s+(?:already\s+)?(?:have|hold)\s+(?:the\s+|a\s+|valid\s+|existing\s+)?right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?|{_KV_NEG_NOT_FRAG_SRC}(?:\s+(?:for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)|at\s+(?:this\s+time|present|the\s+moment)))?|{_KV_NEG_CURRENTLY_FRAG_SRC})[.!]?$)"
+    rf"no(?:\s*[.!]?$|\s*(?:[.!,;–—]|\s+-)(?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s*(?:[|/•·\]]|\([^)]{{1,40}}\)[.!]?$)|\s+longer(?:\s+(?:available|offered|provided|supported|eligible|possible|sponsoring))?[.!]?$)"
 )
 
 _BULLET_KV_NEG_ANSWER_RE = re.compile(
-    rf"^(?:(?:unfortunately|regrettably|sadly),?\s+(?:not[.!]?$|{_BULLET_NO_CONT_SRC}|{_KV_NEG_NONE_FRAG_SRC}[.!]?$|n/a[.!]?$|false[.!]?$|unavailable[.!]?$|ineligible[.!]?$|{_KV_NEG_NOT_FRAG_SRC}(?:\s+(?:for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)|at\s+(?:this\s+time|present|the\s+moment)))?[.!]?$|{_KV_NEG_CURRENTLY_FRAG_SRC}[.!]?$|{_UNABLE_REFUSAL_FRAG_SRC}[.!]?$)|{_BULLET_NO_CONT_SRC}|{_KV_NEG_NONE_FRAG_SRC}[.!]?$|n/a[.!]?$|false[.!]?$|unavailable[.!]?$|ineligible[.!]?$|{_KV_NEG_NOT_FRAG_SRC}(?:\s+(?:for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)|at\s+(?:this\s+time|present|the\s+moment)))?[.!]?$|{_KV_NEG_CURRENTLY_FRAG_SRC}[.!]?$|{_UNABLE_REFUSAL_FRAG_SRC}[.!]?$)",
+    rf"^(?:(?:unfortunately|regrettably|sadly),?\s+(?:not[.!]?$|{_BULLET_NO_CONT_SRC}|{_KV_NEG_NONE_FRAG_SRC}[.!]?$|n/a[.!]?$|false[.!]?$|unavailable[.!]?$|ineligible[.!]?$|{_KV_NEG_NOT_FRAG_SRC}(?:\s+(?:for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)|at\s+(?:this\s+time|present|the\s+moment)))?[.!]?$|{_KV_NEG_CURRENTLY_FRAG_SRC}[.!]?$|{_KV_NEG_CANNOT_BE_FRAG_SRC}[.!]?$|{_UNABLE_REFUSAL_FRAG_SRC}[.!]?$)|{_BULLET_NO_CONT_SRC}|{_KV_NEG_NONE_FRAG_SRC}[.!]?$|n/a[.!]?$|false[.!]?$|unavailable[.!]?$|ineligible[.!]?$|{_KV_NEG_NOT_FRAG_SRC}(?:\s+(?:for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)|at\s+(?:this\s+time|present|the\s+moment)))?[.!]?$|{_KV_NEG_CURRENTLY_FRAG_SRC}[.!]?$|{_KV_NEG_CANNOT_BE_FRAG_SRC}[.!]?$|{_UNABLE_REFUSAL_FRAG_SRC}[.!]?$)",
     re.IGNORECASE,
 )
 
@@ -1525,7 +1527,7 @@ _NO_ANSWER_BRANCH_SRC = (
 )
 
 _LABEL_NEG_ANSWER_START_RE = re.compile(
-    rf"^(?:(?:unfortunately|regrettably|sadly),?\s+(?:{_NO_LEADIN_ANSWER_BRANCH_SRC}|not\b(?!\s+(?:only|just|merely|simply|a\s+problem|an\s+issue|a\s+barrier|required|needed|necessary)\b)|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC}|{_KV_NEG_NONE_FRAG_SRC}|unavailable\b|ineligible\b)|{_NO_ANSWER_BRANCH_SRC}|{_KV_NEG_NONE_FRAG_SRC}|n/a\b|false\b|unavailable\b|ineligible\b|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC})",
+    rf"^(?:(?:unfortunately|regrettably|sadly),?\s+(?:{_NO_LEADIN_ANSWER_BRANCH_SRC}|not\b(?!\s+(?:only|just|merely|simply|a\s+problem|an\s+issue|a\s+barrier|required|needed|necessary)\b)|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_KV_NEG_CANNOT_BE_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC}|{_KV_NEG_NONE_FRAG_SRC}|unavailable\b|ineligible\b)|{_NO_ANSWER_BRANCH_SRC}|{_KV_NEG_NONE_FRAG_SRC}|n/a\b|false\b|unavailable\b|ineligible\b|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_KV_NEG_CANNOT_BE_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC})",
     re.IGNORECASE,
 )
 _LABEL_POS_ANSWER_START_RE = re.compile(
@@ -1629,6 +1631,21 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
                 prev["open_parens"] += curr_open_parens
                 prev["em_dash_count"] += curr_em_dashes
                 prev["is_html_heading"] = False
+                continue
+            if (
+                not prev["is_kv_merged"]
+                and prev_short
+                and _SPONSORSHIP_LABEL_ONLY_LINE_RE.search(prev_plain)
+                and bool(re.match(r"^(?:yes|no)\s*\?$", curr_plain, re.IGNORECASE))
+            ):
+                merged_q = f"{' '.join(prev['parts']).rstrip().rstrip(':').rstrip()} {curr_plain}"
+                prev["parts"] = [merged_q]
+                prev["last_text"] = curr_plain
+                prev["total_len"] = len(merged_q)
+                prev["open_parens"] += curr_open_parens
+                prev["em_dash_count"] += curr_em_dashes
+                prev["is_html_heading"] = False
+                prev["is_kv_merged"] = True
                 continue
             if (
                 not prev["is_kv_merged"]

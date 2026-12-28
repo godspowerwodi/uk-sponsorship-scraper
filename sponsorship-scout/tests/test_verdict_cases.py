@@ -56,8 +56,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_683_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 683)
+    def test_all_706_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 706)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -80,10 +80,13 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "No - right to work in the UK required", "No - existing right to work in the UK is required",
             "No, applicants must have right to work", "No, candidates must hold right to work",
             "No, we cannot sponsor", "No, we do not offer sponsorship", "No, this role is not eligible",
-            "None", "None.", "None at this time", "None at present", "None at the moment",
+            "No. You will need a British passport.", "Unfortunately, no. You will need a British passport.",
+            "None", "None.", "None whatsoever", "None at this time", "None at present", "None at the moment",
             "None currently", "None presently", "None right now", "None available", "None offered",
             "None provided", "None for this role", "None for the role",
             "N/A", "False", "Unavailable", "Ineligible",
+            "Not yet", "Not on this occasion", "Never",
+            "Cannot be offered", "Can not be offered", "Will not be offered", "Is not available",
             "Not at this time", "Not at present", "Not at the moment",
             "Not currently", "Not presently", "Not currently available", "Not presently available",
             "Not currently offered", "Not currently provided", "Not currently supported",
@@ -99,12 +102,16 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         ]
         for ans in merge_answers:
             self.assertIsNotNone(_LABEL_NEG_ANSWER_START_RE.search(ans), f"Must accept: {ans}")
+            self.assertIsNotNone(_BULLET_KV_NEG_ANSWER_RE.search(ans), f"Bullet regex must accept: {ans}")
             for label in ("Visa sponsorship available", "Visa sponsorship"):
                 merged = read_sponsorship_wording("Software Engineer", f"{label}\n{ans}")
                 self.assertEqual(merged["signal"], "no", f"Non-bullet merged '{label}\\n{ans}' got {merged}")
-                if _BULLET_KV_NEG_ANSWER_RE.search(ans):
-                    bullet = read_sponsorship_wording("Software Engineer", f"- {label}\n- {ans}")
-                    self.assertEqual(bullet["signal"], "no", f"Bullet merged '- {label}\\n- {ans}' got {bullet}")
+                bullet = read_sponsorship_wording("Software Engineer", f"- {label}\n- {ans}")
+                self.assertEqual(bullet["signal"], "no", f"Bullet merged '- {label}\\n- {ans}' got {bullet}")
+                table_cell = read_sponsorship_wording("Software Engineer", f"<table><tr><td>{label}</td><td>{ans}</td></tr></table>")
+                self.assertEqual(table_cell["signal"], "no", f"Table cell merged '{label} | {ans}' got {table_cell}")
+                heading_para = read_sponsorship_wording("Software Engineer", f"<h3>{label}</h3><p>{ans}</p>")
+                self.assertEqual(heading_para["signal"], "no", f"Heading+p merged '{label} / {ans}' got {heading_para}")
                 for sep in (": ", " - ", " – ", " — "):
                     for tail in (
                         "",
