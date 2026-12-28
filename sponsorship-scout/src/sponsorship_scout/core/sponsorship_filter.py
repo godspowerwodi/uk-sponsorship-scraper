@@ -742,19 +742,37 @@ _POST_OFFER_SERVICE_NOUN_RE = re.compile(
     re.IGNORECASE,
 )
 _LOCAL_CLAUSE_RESET_RE = re.compile(
-    r"(?:(?:,\s*(?:(?:and|so)\s+)?|\s+(?:and|so)\s+|[—–]\s+)(?:we(?:'re|'ll|\s)|they(?:'re|'ll|\s)|our\s+(?:company|trust|client|hr\s+team|team)\b|the\s+(?:company|trust|employer)\b)|\b(?:a|an|the)\s+(?:team|company|trust|employer|organisation|organization|firm|business)\s+(?:that|which)\s+)",
+    r"(?:(?:\s+-\s+|\(|[|/]|\s*;\s*|\s*[—–]\s*)|(?:,\s*(?:(?:and|so)\s+)?|\s+(?:and|so)\s+)(?:we(?:'re|'ll|\s)|they(?:'re|'ll|\s)|our\s+(?:company|trust|client|hr\s+team|team)\b|the\s+(?:company|trust|employer)\b)|\b(?:a|an|the)\s+(?:team|company|trust|employer|organisation|organization|firm|business)\s+(?:that|which)\s+)",
     re.IGNORECASE,
 )
-_COMPLIANCE_EMBEDDING_VERB_RE = re.compile(
-    r"\b(?:ensur(?:e|es|ed|ing)|check(?:s|ed|ing)?|assess(?:es|ed|ing)?|verif(?:y|ies|ied|ying)|audit(?:s|ed|ing)?|monitor(?:s|ed|ing)?|manag(?:e|es|ed|ing)|oversee(?:s|ing)?|oversaw|review(?:s|ed|ing)?|track(?:s|ed|ing)?|record(?:s|ed|ing)?|determin(?:e|es|ed|ing)|evaluat(?:e|es|ed|ing)|process(?:es|ed|ing)?|administer(?:s|ed|ing)?|co-?ordinat(?:e|es|ed|ing)|handl(?:e|es|ed|ing)|maintain(?:s|ed|ing)?|advis(?:e|es|ed|ing)|guid(?:e|es|ed|ing)|inform(?:s|ed|ing)?|counsel(?:s|ed|ing)?|brief(?:s|ed|ing)?|educat(?:e|es|ed|ing)|train(?:s|ed|ing)?)\b",
+_SELF_CONTAINED_CLAUSE_DELIM_RE = re.compile(
+    r"(?:,|\s+-\s+|\(|[|/]|:\s*|\s*;\s*|\s*[—–]\s*)",
     re.IGNORECASE,
 )
-_FRESH_EMPLOYER_IN_BETWEEN_RE = re.compile(
-    r"\b(?:we(?:'re|'ll)?|our\s+(?:company|trust|client|hr\s+team)|the\s+(?:company|trust|employer))\b",
+_EMPLOYER_ANNOUNCEMENT_RE = re.compile(
+    r"\b(?:(?:we\s+(?:are|['’]re)\s+)?(?:happy|pleased|delighted|glad|proud|excited)\s+to\s+(?:inform|advise|confirm|let|announce|share|note)\b|(?:please\s+)?(?:note|be\s+advised|be\s+aware)\s+that\b|(?:good|great)\s+news\b|we\s+(?:can\s+|would\s+like\s+to\s+)?(?:confirm|advise|inform\s+you)\s+that\b)",
+    re.IGNORECASE,
+)
+_EMBEDDED_SUBORDINATOR_RE = re.compile(r"\b(?:that|whether|if|when|where|how|so)\b", re.IGNORECASE)
+_ZERO_THAT_DIRECTIVE_RE = re.compile(
+    r"\b(?:make\s+sure|ensur(?:e|es|ing)|confirm(?:s|ing)?|verif(?:y|ies|ying)|check(?:s|ing)?)\b",
+    re.IGNORECASE,
+)
+_INDEPENDENT_AND_MODIFIER_END_RE = re.compile(
+    r"\band\s+(?:full\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|a\s+|an\s+){0,3}$",
     re.IGNORECASE,
 )
 _SELF_CONTAINED_OFFER_START_RE = re.compile(
     r"^(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|relocation(?:\s+(?:help|support|assistance|package))?\s+(?:and|&)\s+|eligible\s+for\b|(?:applicants?|candidates?)\b|(?:able|happy|pleased|willing|ready)\s+to\s+sponsor\b|receiv\w*\s+|get(?:s|ting)?\s+)",
+    re.IGNORECASE,
+)
+_RECEIVER_VERB_START_RE = re.compile(r"^(?:receiv\w*|get(?:s|ting)?)\b", re.IGNORECASE)
+_APPLICANT_RECEIVER_SUBJECT_RE = re.compile(
+    r"\b(?:you|the\s+(?:successful\s+(?:candidate|applicant)|candidate|applicant|post\s*holder|role\s*holder)|successful\s+(?:candidates?|applicants?)|candidates?|applicants?)\s+(?:(?:will|would|can|may|'ll|also)\s+)*$",
+    re.IGNORECASE,
+)
+_REQUIREMENT_ELIGIBLE_PREFIX_RE = re.compile(
+    r"\b(?:must|should|need\s+to|needs\s+to|required\s+to|have\s+to|expected\s+to)\s+(?:also\s+)?be\s+$",
     re.IGNORECASE,
 )
 _PASSIVE_RECIPIENT_PREFIX_RE = re.compile(
@@ -787,21 +805,16 @@ _PROPER_NOUN_COMPANY_SUBJECT_RE = re.compile(
 )
 
 
-def _has_governing_compliance_verb(prefix: str) -> bool:
-    for cm in _COMPLIANCE_EMBEDDING_VERB_RE.finditer(prefix):
-        between = prefix[cm.end():]
-        if len(between) > 65:
-            continue
-        if re.search(r"[,;—–]", between):
-            continue
-        if re.search(
-            r"\b(?:and|so)\s+(?:full\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|a\s+|an\s+){0,3}$",
-            between,
-            re.IGNORECASE,
-        ):
-            continue
-        if _FRESH_EMPLOYER_IN_BETWEEN_RE.search(between):
-            continue
+def _is_embedded_or_directive_clause(clause_prefix: str) -> bool:
+    if not clause_prefix.strip():
+        return False
+    if _EMPLOYER_ANNOUNCEMENT_RE.search(clause_prefix):
+        return False
+    if _INDEPENDENT_AND_MODIFIER_END_RE.search(clause_prefix):
+        return False
+    if _EMBEDDED_SUBORDINATOR_RE.search(clause_prefix):
+        return True
+    if _ZERO_THAT_DIRECTIVE_RE.search(clause_prefix):
         return True
     return False
 
@@ -809,15 +822,28 @@ def _has_governing_compliance_verb(prefix: str) -> bool:
 def _is_job_duty_or_compliance_offer(prefix: str, match_text: str, prev_piece_had_employer_subject: bool) -> bool:
     local_prefix = prefix
     for rm in _LOCAL_CLAUSE_RESET_RE.finditer(prefix):
-        local_prefix = prefix[rm.start():]
+        m_txt = rm.group(0)
+        is_delim = bool(re.match(r"^(?:\s+-\s+|\(|[|/]|\s*;\s*|\s*[—–]\s*)", m_txt))
+        local_prefix = prefix[rm.end() if is_delim else rm.start():]
 
     is_passive_recipient = bool(
         _PASSIVE_RECIPIENT_PREFIX_RE.search(local_prefix) and _PASSIVE_RECIPIENT_MATCH_RE.search(match_text)
     )
     if _SELF_CONTAINED_OFFER_START_RE.search(match_text) or is_passive_recipient:
-        return _has_governing_compliance_verb(local_prefix)
+        cat1_prefix = prefix
+        for dm in _SELF_CONTAINED_CLAUSE_DELIM_RE.finditer(prefix):
+            cat1_prefix = prefix[dm.end():]
+        if re.match(r"^eligible\s+for\b", match_text, re.IGNORECASE) and _REQUIREMENT_ELIGIBLE_PREFIX_RE.search(cat1_prefix):
+            return True
+        if _RECEIVER_VERB_START_RE.search(match_text) and not _APPLICANT_RECEIVER_SUBJECT_RE.search(cat1_prefix):
+            return True
+        return _is_embedded_or_directive_clause(cat1_prefix)
 
-    if _has_governing_compliance_verb(local_prefix):
+    if (
+        _ZERO_THAT_DIRECTIVE_RE.search(local_prefix)
+        and not _EMPLOYER_ANNOUNCEMENT_RE.search(local_prefix)
+        and not _INDEPENDENT_AND_MODIFIER_END_RE.search(local_prefix)
+    ):
         return True
     if _DUTY_HEADING_OR_FRAME_RE.search(local_prefix):
         return True
@@ -1851,8 +1877,10 @@ def evaluate_sponsorship_verdict(job: Dict[str, Any]) -> Dict[str, Any]:
     wording = read_sponsorship_wording(clean_title, line_preserved_desc)
     explicit_no = wording["signal"] == "no"
     has_analyzable_desc = len(plain_desc) >= 40
+    is_structured_confirmed_source = "teaching-vacancies.service.gov.uk" in url_low
     raw_confirmed = (not explicit_no) and (
-        wording["signal"] == "yes" or ((not has_analyzable_desc) and bool(job.get("sponsorship_confirmed")))
+        wording["signal"] == "yes"
+        or ((is_structured_confirmed_source or not has_analyzable_desc) and bool(job.get("sponsorship_confirmed")))
     )
 
     hard_rtw, ambiguous_rtw = _detect_sentence_rtw_signals(sentences)

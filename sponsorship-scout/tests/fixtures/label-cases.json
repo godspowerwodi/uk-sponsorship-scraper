@@ -1266,6 +1266,42 @@
     "ruled_out"
    ],
    "why": "Based on a live advert that showed Can Sponsor on 27 Dec 2026."
+  },
+  {
+   "id": "structured-teaching-vacancies-01",
+   "group": "structured-source",
+   "job": {
+    "title": "Secondary Maths Teacher",
+    "company": "Oakwood Academy Trust",
+    "salary": "£34,502 to £48,000",
+    "salary_max": 48000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://teaching-vacancies.service.gov.uk/jobs/secondary-maths-teacher-oakwood",
+    "sponsorship_confirmed": true,
+    "desc_plain": "Join our supportive Mathematics department teaching Key Stage 3, GCSE, and A-Level students across a thriving secondary school."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": "GOV.UK Teaching Vacancies sets sponsorship_confirmed=true from the official structured API filter even when the school omits visa wording from the description."
+  },
+  {
+   "id": "structured-teaching-vacancies-refusal-02",
+   "group": "structured-source",
+   "job": {
+    "title": "Secondary Maths Teacher",
+    "company": "Oakwood Academy Trust",
+    "salary": "£34,502 to £48,000",
+    "salary_max": 48000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://teaching-vacancies.service.gov.uk/jobs/secondary-maths-teacher-oakwood-2",
+    "sponsorship_confirmed": true,
+    "desc_plain": "Join our supportive Mathematics department teaching Key Stage 3 and GCSE. Unfortunately, we cannot offer visa sponsorship for this role."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": "An explicit refusal in the description must still override the structured GOV.UK Teaching Vacancies flag."
   }
  ]
 }

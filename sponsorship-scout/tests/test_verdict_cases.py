@@ -40,8 +40,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         self.assertEqual(VERDICT_LABELS["unlikely"], "May Not Sponsor")
         self.assertEqual(VERDICT_LABELS["ruled_out"], "No Sponsorship")
 
-    def test_all_73_label_cases(self) -> None:
-        self.assertEqual(len(self.label_cases), 73)
+    def test_all_75_label_cases(self) -> None:
+        self.assertEqual(len(self.label_cases), 75)
         for c in self.label_cases:
             res = evaluate_sponsorship_verdict({**c["job"], "as_of": c.get("as_of") or "2026-12-28"})
             self.assertIn(
@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_351_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 351)
+    def test_all_365_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 365)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -243,11 +243,30 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "Advise managers when visa sponsorship is available.",
             "Guide line managers when visa sponsorship is offered.",
             "Brief recruiters when certificates of sponsorship are issued.",
+            "Make sure certificates of sponsorship are issued on time.",
+            "Confirm that certificates of sponsorship are issued before start dates.",
+            "Confirm whether candidates are eligible for visa sponsorship.",
+            "Identify whether applicants are eligible for sponsorship.",
+            "Liaising with UKVI so certificates of sponsorship are issued.",
+            "Help clients get visa sponsorship for UK relocation.",
+            "Candidates must be eligible for sponsorship.",
         ):
             res = read_sponsorship_wording(adv)
-            self.assertNotEqual(res["signal"], "yes", f"Advisory duty '{adv}' MUST NEVER return 'yes'")
+            self.assertNotEqual(res["signal"], "yes", f"Held-out compliance/advisory duty '{adv}' MUST NEVER return 'yes'")
             checked += 1
-        self.assertGreaterEqual(checked, 1435)
+
+        # Shape 11: Title & benefit-delimiter offers crossing real titles containing noun/adj traps (4 × 4 = 16 combos -> MUST return "yes")
+        for t in ("Process Engineer", "Audit Manager", "Train Driver", "Full training provided"):
+            for sentence in (
+                f"{t} - visa sponsorship available",
+                f"{t} (Visa Sponsorship Available)",
+                f"{t} | Visa sponsorship available | Pension",
+                f"{t} / visa sponsorship available",
+            ):
+                res = read_sponsorship_wording(sentence)
+                self.assertEqual(res["signal"], "yes", f"Title-delimited offer '{sentence}' MUST return 'yes'")
+                checked += 1
+        self.assertGreaterEqual(checked, 1455)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}

@@ -1404,6 +1404,62 @@
   {
    "want": "none",
    "text": "Advise managers when visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "Process Engineer - visa sponsorship available"
+  },
+  {
+   "want": "yes",
+   "text": "Audit Manager - Visa Sponsorship Available"
+  },
+  {
+   "want": "yes",
+   "text": "Train Driver - visa sponsorship available"
+  },
+  {
+   "want": "yes",
+   "text": "Full training provided - visa sponsorship available"
+  },
+  {
+   "want": "yes",
+   "text": "Training budget | Visa sponsorship available | Pension"
+  },
+  {
+   "want": "yes",
+   "text": "Fully managed relocation with visa sponsorship provided."
+  },
+  {
+   "want": "yes",
+   "text": "We are happy to inform you that visa sponsorship is available for this role."
+  },
+  {
+   "want": "yes",
+   "text": "Please be advised that visa sponsorship is available for this role."
+  },
+  {
+   "want": "none",
+   "text": "Make sure certificates of sponsorship are issued on time."
+  },
+  {
+   "want": "none",
+   "text": "Confirm that certificates of sponsorship are issued before start dates."
+  },
+  {
+   "want": "none",
+   "text": "Confirm whether candidates are eligible for visa sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Liaising with UKVI so certificates of sponsorship are issued."
+  },
+  {
+   "want": "none",
+   "text": "Our immigration practice helps clients get visa sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "You must be eligible for sponsorship."
   }
  ]
 }

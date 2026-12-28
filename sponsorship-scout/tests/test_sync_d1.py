@@ -150,11 +150,23 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
                 "created_at": "2026-12-28T12:00:00Z",
                 "sponsorship_confirmed": False,
             },
+            {
+                "id": "job-gov-teach",
+                "title": "Secondary Maths Teacher",
+                "company": "Oakwood Academy Trust",
+                "location": "London, UK",
+                "url": "https://teaching-vacancies.service.gov.uk/jobs/secondary-maths-teacher",
+                "salary": "£36,000 to £48,000",
+                "visa_routes": "Skilled Worker",
+                "created_at": "2026-12-28T13:00:00Z",
+                "sponsorship_confirmed": True,
+            },
         ]
         descs = {
             "job-it-sup": "Provide 2nd and 3rd line IT user support across our London office." * 3,
             "job-ote": "Build analytics pipelines and support commercial teams in London." * 3,
             "job-conf": "Build banking microservices in Go. We can sponsor visas for this role." * 3,
+            "job-gov-teach": "Join our supportive Mathematics department teaching Key Stage 3, GCSE, and A-Level students across a thriving secondary school.",
         }
 
         # 1) Initial sync on 2026-12-28
@@ -165,8 +177,12 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
             as_of="2026-12-28",
             allow_verdict_refresh=True,
         )
-        self.assertEqual(res1["upserted"], 3)
+        self.assertEqual(res1["upserted"], 4)
         self.assertEqual(res1["summary_verdict_version"], "v3:pre2027")
+        # Structured GOV.UK Teaching Vacancies row must keep confirmed verdict & sponsorship_confirmed=1 even with no visa wording in body
+        gov_row = d1.query("SELECT verdict, sponsorship_confirmed FROM jobs WHERE id = 'job-gov-teach'")[0]
+        self.assertEqual(gov_row["verdict"], "confirmed")
+        self.assertEqual(gov_row["sponsorship_confirmed"], 1)
         # Live updates must NEVER populate expired_job_stubs
         self.assertEqual(d1.query("SELECT COUNT(*) AS c FROM expired_job_stubs")[0]["c"], 0)
 
@@ -201,15 +217,15 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
             max_verdict_refreshes=1,
         )
         self.assertEqual(res_partial["narrow_refreshed"], 1)
-        self.assertEqual(res_partial["remaining_stale"], 2)
+        self.assertEqual(res_partial["remaining_stale"], 3)
         self.assertEqual(res_partial["summary_verdict_version"], "")
         self.assertEqual(d1.get_fts_touch_count(), 0, "Narrow verdict UPDATE must trigger 0 FTS5 writes!")
 
         summary_partial = json.loads(d1.query("SELECT value FROM sync_meta WHERE key = 'uk_summary'")[0]["value"])
         self.assertEqual(summary_partial["verdict_version"], "")
-        self.assertEqual(summary_partial["stale_verdict_rows"], 2)
+        self.assertEqual(summary_partial["stale_verdict_rows"], 3)
 
-        # 4) Complete remaining 2 narrow refreshes -> uk_summary.verdict_version stamps 'v3:2027tsl' & IT Support is now 'unlikely'!
+        # 4) Complete remaining 3 narrow refreshes -> uk_summary.verdict_version stamps 'v3:2027tsl' & GOV.UK Teaching Vacancies stays confirmed!
         res_done = sync_d1.run_sync(
             d1,
             raw_rows,
@@ -218,10 +234,15 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
             allow_verdict_refresh=True,
             max_verdict_refreshes=10,
         )
-        self.assertEqual(res_done["narrow_refreshed"], 2)
+        self.assertEqual(res_done["narrow_refreshed"], 3)
         self.assertEqual(res_done["remaining_stale"], 0)
         self.assertEqual(res_done["summary_verdict_version"], "v3:2027tsl")
         self.assertEqual(d1.get_fts_touch_count(), 0)
+
+        gov_after = d1.query("SELECT verdict, sponsorship_confirmed, verdict_version FROM jobs WHERE id = 'job-gov-teach'")[0]
+        self.assertEqual(gov_after["verdict"], "confirmed")
+        self.assertEqual(gov_after["sponsorship_confirmed"], 1)
+        self.assertEqual(gov_after["verdict_version"], "v3:2027tsl")
 
         it_sup_after = d1.query("SELECT verdict, verdict_version FROM jobs WHERE id = 'job-it-sup'")[0]
         self.assertEqual(it_sup_after["verdict"], "unlikely")
