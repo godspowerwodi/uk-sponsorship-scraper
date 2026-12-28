@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_30_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 30)
+    def test_all_36_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 36)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -147,8 +147,18 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         extra_jobs = [
             {"job": {"title": "Database Administrator", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "visa_routes": "Unknown", "desc_plain": "Manage Postgres clusters."}, "as_of": "2027-01-02"},
             {"job": {"title": "OTE £70,000 (£30,000 basic) Data Engineer", "company": "Acme", "salary": "OTE £70,000 (£30,000 basic)", "salary_max": 70000, "desc_plain": "Data pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£30000 basic + OTE £70000", "salary_max": 70000, "desc_plain": "Data pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£30,000 basic (OTE £70,000 - £90,000)", "salary_max": 90000, "desc_plain": "Data pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£30,000 basic + £70,000 - £90,000 OTE", "salary_max": 90000, "desc_plain": "Data pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£60,000 + £12,000 car allowance", "salary_max": 60000, "desc_plain": "If you do not have the right to work in the UK, we can sponsor your visa."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "desc_plain": "Visa sponsorship is available but we cannot cover relocation."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Talent Pool", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "desc_plain": "Register for future roles."}, "as_of": "2027-01-02"},
             {"job": {"title": "Night Senior Carer", "company": "Barchester Healthcare", "salary": "£14.20 per hour", "desc_plain": "36 hours per week in care home."}, "as_of": "2027-01-02"},
             {"job": {"title": "Overhead Line Worker", "company": "GridCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "High voltage lines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Railway Signal Worker", "company": "GridCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "Signal maintenance."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Steel Fixer", "company": "BuildCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "Reinforced concrete."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Paralegal", "company": "LawCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "Litigation support."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Vehicle Technician", "company": "AutoCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "MOT and servicing."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}

@@ -310,6 +310,7 @@ SOC_RULES: List[Dict[str, Any]] = [
     {"soc": "2127", "name": "Engineering project managers and project engineers", "tier": "higher_skilled", "rate": 51900, "lowerRate": 40600, "rx": re.compile(r"\b(?:project\s+engineers?|(?:civil|mechanical|electrical|electronics|aerospace|manufacturing|process|structural|energy|nuclear|rail|marine)\s+engineering\s+managers?)\b", re.I)},
     # 4. Software, Data, AI, Cyber & IT
     {"soc": "2136", "name": "IT quality and testing professionals", "tier": "higher_skilled", "rate": 41200, "lowerRate": 34500, "rx": re.compile(r"\b(?:qa\s+(?:engineers?|analysts?|leads?|automation|testers?|managers?)|quality\s+assurance\s+engineers?|sdet\b|software\s+developers?\s+in\s+test|software\s+test(?:ers?|\s+engineers?)|automation\s+test(?:ers?|\s+engineers?)|performance\s+test\s+engineers?|test\s+(?:analysts?|automation\s+engineers?|managers?))\b", re.I)},
+    {"soc": "5245", "name": "Security system installers and repairers", "tier": "tsl", "onTsl": True, "rate": 36300, "lowerRate": 28800, "rx": re.compile(r"\b(?:security\s+systems?\s+(?:installers?|repairers?|engineers?|technicians?)|fire\s+(?:and|&)\s+security\s+(?:installers?|engineers?|technicians?)|cctv\s+(?:installers?|technicians?)|intruder\s+alarm\s+(?:installers?|engineers?|technicians?))\b", re.I)},
     {"soc": "2135", "name": "Cyber security professionals", "tier": "higher_skilled", "rate": 48500, "lowerRate": 35300, "rx": re.compile(r"\b(?:cyber\s*security|infosec|information\s+security|security\s+engineers?|security\s+analysts?|soc\s+analysts?|penetration\s+test|appsec|devsecops|ciso\b)\b", re.I)},
     {"soc": "2137", "name": "IT network professionals", "tier": "higher_skilled", "rate": 45600, "lowerRate": 38100, "rx": re.compile(r"\b(?:network\s+engineers?|network\s+architects?|network\s+administrators?|network\s+specialists?)\b", re.I)},
     {"soc": "2134", "name": "Programmers and software development professionals", "tier": "higher_skilled", "rate": 54700, "lowerRate": 40000, "rx": re.compile(r"\b(?:software\s+engineers?|software\s+developers?|backend\s+(?:engineers?|developers?)|back-end\s+(?:engineers?|developers?)|frontend\s+(?:engineers?|developers?)|front-end\s+(?:engineers?|developers?)|full[\s-]?stack\s+(?:engineers?|developers?)|mobile\s+(?:engineers?|developers?)|ios\s+(?:engineers?|developers?)|android\s+(?:engineers?|developers?)|platform\s+engineers?|site\s+reliability\s+engineers?|sre\b|devops\s+engineers?|cloud\s+engineers?|embedded\s+software\s+engineers?|firmware\s+engineers?|compiler\s+engineers?|data\s+engineers?|analytics\s+engineers?|ml\s+engineers?|machine\s+learning\s+engineers?|ai\s+engineers?|web\s+developers?|(?:python|java|javascript|typescript|react|node\.?js|golang|rust|ruby|php|\.net|c\+\+|c#|salesforce|sap|sql|application)\s+developers?)\b", re.I)},
@@ -322,14 +323,21 @@ SOC_RULES: List[Dict[str, Any]] = [
     {"soc": "3133", "name": "Database administrators and web content technicians", "tier": "tsl", "onTsl": True, "rate": 34600, "lowerRate": 29200, "rx": re.compile(r"\b(?:database\s+administrators?|dba\b|web\s+content\s+(?:technicians?|editors?|managers?))\b", re.I)},
     {"soc": "3131", "name": "IT operations technicians", "tier": "tsl", "onTsl": True, "rate": 35200, "lowerRate": 27700, "rx": re.compile(r"\b(?:systems\s+administrators?|sysadmins?|it\s+operations\s+(?:engineers?|analysts?|technicians?))\b", re.I)},
     {"soc": "3132", "name": "IT user support technicians", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 27700, "rx": re.compile(r"\b(?:it\s+support\s+(?:engineers?|analysts?|technicians?|specialists?)|it\s+user\s+support\s+technicians?|service\s+desk\s+(?:analysts?|technicians?|engineers?)|desktop\s+support\s+(?:engineers?|technicians?|analysts?)|helpdesk\s+(?:analysts?|technicians?|engineers?))\b", re.I)},
-    # 5. 2027 Temporary Shortage List Technicians, Marine & Skilled Trades
+    # 5. 2027 Temporary Shortage List Technicians, Marine & Skilled Trades + Departing 2026 TSL Trades
+    {"soc": "3111", "name": "Laboratory technicians", "tier": "tsl", "onTsl": True, "onIsl": True, "rate": 33400, "lowerRate": 25000, "rx": re.compile(r"\b(?:(?:biological|chemical|medical|clinical|research|food|qc|pathology|science)\s+lab(?:oratory)?\s+technicians?|lab(?:oratory)?\s+technicians?|health\s+physics\s+monitors?)\b", re.I)},
+    {"soc": "3115", "name": "Quality assurance technicians", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 26500, "rx": re.compile(r"\b(?:quality\s+assurance\s+technicians?|qa\s+technicians?|quality\s+control\s+technicians?|qc\s+technicians?)\b", re.I)},
     {"soc": "3112", "name": "Electrical and electronics technicians", "tier": "tsl", "onTsl": True, "rate": 39300, "lowerRate": 30800, "rx": re.compile(r"\b(?:electrical\s+technicians?|electronics?\s+technicians?|electrical\s+(?:&|and)\s+electronics?\s+technicians?)\b", re.I)},
     {"soc": "3114", "name": "Building and civil engineering technicians", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 27900, "rx": re.compile(r"\b(?:civil\s+engineering\s+technicians?|building\s+engineering\s+technicians?|structural\s+technicians?)\b", re.I)},
     {"soc": "3113", "name": "Engineering technicians", "tier": "tsl", "onTsl": True, "rate": 42500, "lowerRate": 34700, "rx": re.compile(r"\b(?:engineering\s+technicians?|mechanical\s+engineering\s+technicians?)\b", re.I)},
     {"soc": "3116", "name": "Planning, process and production technicians", "tier": "tsl", "onTsl": True, "rate": 34800, "lowerRate": 28700, "rx": re.compile(r"\b(?:process\s+technicians?|production\s+technicians?|planning\s+technicians?)\b", re.I)},
     {"soc": "3120", "name": "CAD, drawing and architectural technicians", "tier": "tsl", "onTsl": True, "rate": 33800, "lowerRate": 28700, "rx": re.compile(r"\b(?:cad\s+technicians?|architectural\s+technicians?|architectural\s+technologists?|bim\s+technicians?|draughtsm[ae]n)\b", re.I)},
     {"soc": "3512", "name": "Ship and hovercraft officers", "tier": "tsl", "onTsl": True, "rate": 58300, "lowerRate": 39100, "rx": re.compile(r"\b(?:ship['’]?s?\s+officers?|deck\s+officers?|marine\s+engineer\s+officers?|hovercraft\s+officers?)\b", re.I)},
-    {"soc": "5249", "name": "Electrical and electronic trades not elsewhere classified.", "tier": "tsl", "onTsl": True, "rate": 45800, "lowerRate": 35600, "rx": re.compile(r"\b(?:overhead\s+line(?:s|\s*m[ae]n|\s+workers?|\s+technicians?|\s+fitters?|\s+installers?)|linesm[ae]n)\b", re.I)},
+    {"soc": "5249", "name": "Electrical and electronic trades not elsewhere classified.", "tier": "tsl", "onTsl": True, "rate": 45800, "lowerRate": 35600, "rx": re.compile(r"\b(?:overhead\s+line(?:s|\s*m[ae]n|\s+workers?|\s+technicians?|\s+engineers?|\s+fitters?|\s+installers?|\s+operativ(?:e|es))?|linesm[ae]n|ohl\s+(?:linesm[ae]n|workers?|fitters?|technicians?|engineers?)|(?:broadcast|railway\s+signal(?:ling)?)\s+(?:and\s+communications?\s+)?(?:technicians?|workers?|installers?|maintainers?)|signal\s+workers?)\b", re.I)},
+    {"soc": "5231", "name": "Vehicle technicians, mechanics and electricians", "tier": "tsl", "onTsl": True, "rate": 35500, "lowerRate": 27900, "rx": re.compile(r"\b(?:vehicle\s+(?:technicians?|mechanics?|electricians?)|auto\s+electricians?|motor\s+mechanics?|hgv\s+(?:technicians?|mechanics?)|mot\s+testers?|motorcycle\s+technicians?|motorsport\s+technicians?|roadside\s+assistance\s+technicians?)\b", re.I)},
+    {"soc": "5232", "name": "Vehicle body builders and repairers", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 27600, "rx": re.compile(r"\b(?:vehicle\s+body\s+(?:builders?|repairers?|technicians?)|panel\s+beaters?(?!\s+sheet\s+metal)|auto\s+body\s+repairers?)\b", re.I)},
+    {"soc": "5233", "name": "Vehicle paint technicians", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 29600, "rx": re.compile(r"\b(?:vehicle\s+paint\s+(?:technicians?|sprayers?)|car\s+paint\s+sprayers?|automotive\s+paint\s+technicians?)\b", re.I)},
+    {"soc": "5225", "name": "Air-conditioning and refrigeration installers and repairers", "tier": "tsl", "onTsl": True, "rate": 41100, "lowerRate": 35500, "rx": re.compile(r"\b(?:air[-\s]?conditioning\s+(?:(?:and|&)\s+refrigeration\s+)?(?:installers?|repairers?|engineers?|technicians?|mechanics?)|refrigeration\s+(?:installers?|repairers?|engineers?|technicians?|mechanics?))\b", re.I)},
+    {"soc": "5244", "name": "Computer system and equipment installers and servicers", "tier": "tsl", "onTsl": True, "rate": 35100, "lowerRate": 26700, "rx": re.compile(r"\b(?:computer\s+(?:systems?|equipment|hardware)\s+(?:installers?|servicers?|repair\s+technicians?)|epos\s+installers?|atm\s+(?:engineers?|technicians?|servicers?))\b", re.I)},
     {"soc": "5241", "name": "Electricians and electrical fitters", "tier": "tsl", "onTsl": True, "rate": 38800, "lowerRate": 31500, "rx": re.compile(r"\b(?:electricians?|electrical\s+fitters?|approved\s+electricians?|maintenance\s+electricians?|industrial\s+electricians?|installation\s+electricians?)\b", re.I)},
     {"soc": "5242", "name": "Telecoms and related network installers and repairers", "tier": "tsl", "onTsl": True, "rate": 36700, "lowerRate": 31700, "rx": re.compile(r"\b(?:telecoms?\s+(?:installers?|technicians?|fitters?|engineers?)|fibre\s+(?:splicers?|jointers?|installers?)|cable\s+jointers?)\b", re.I)},
     {"soc": "5211", "name": "Sheet metal workers", "tier": "medium_transitional", "rate": 33400, "lowerRate": 26800, "rx": re.compile(r"\b(?:sheet\s+metal\s+workers?|panel\s+beaters?\s+sheet\s+metal|metal\s+fabricators?\s+sheet)\b", re.I)},
@@ -344,11 +352,13 @@ SOC_RULES: List[Dict[str, Any]] = [
     {"soc": "5314", "name": "Roofers, roof tilers and slaters", "tier": "isl", "onIsl": True, "rate": 33400, "lowerRate": 25300, "rx": re.compile(r"\b(?:roofers?|roof\s+tilers?|slaters?)\b", re.I)},
     {"soc": "5315", "name": "Plumbers and heating and ventilating installers and repairers", "tier": "tsl", "onTsl": True, "rate": 38100, "lowerRate": 31400, "rx": re.compile(r"\b(?:plumbers?|heating\s+(?:&|and)\s+ventilating\s+(?:installers?|engineers?)|hvac\s+(?:installers?|fitters?|technicians?)|gas\s+heating\s+installers?)\b", re.I)},
     {"soc": "5316", "name": "Carpenters and joiners", "tier": "isl", "onIsl": True, "rate": 33400, "lowerRate": 27800, "rx": re.compile(r"\b(?:carpenters?|bench\s+joiners?|site\s+joiners?|joiners?)\b", re.I)},
-    {"soc": "5319", "name": "Construction and building trades not elsewhere classified.", "tier": "tsl", "onTsl": True, "onIsl": True, "rate": 33400, "lowerRate": 27300, "rx": re.compile(r"\b(?:building\s+envelope\s+(?:specialists?|installers?)|curtain\s+wall(?:ing)?\s+installers?|cladding\s+installers?|facade\s+installers?|façade\s+installers?)\b", re.I)},
+    {"soc": "5311", "name": "Steel erectors", "tier": "tsl", "onTsl": True, "rate": 35000, "lowerRate": 29500, "rx": re.compile(r"\b(?:steel\s+erectors?|structural\s+steel\s+erectors?)\b", re.I)},
+    {"soc": "5319", "name": "Construction and building trades not elsewhere classified.", "tier": "tsl", "onTsl": True, "onIsl": True, "rate": 33400, "lowerRate": 27300, "rx": re.compile(r"\b(?:building\s+envelope(?:\s+(?:specialists?|installers?|technicians?))?|curtain\s+wall(?:ing)?\s+(?:installers?|fixers?|specialists?)|(?:cladding|facade|façade|rainscreen)\s+(?:installers?|specialists?|fixers?|cladders?)|steel\s+fixers?|fence\s+erectors?|underpinners?|industrial\s+climbers?|commercial\s+divers?|rov\s+operators?|remotely\s+operated\s+vehicle\s+operators?|general\s+builders?)\b", re.I)},
     {"soc": "5321", "name": "Plasterers", "tier": "medium_transitional", "rate": 34200, "lowerRate": 29500, "rx": re.compile(r"\b(?:plasterers?|dry\s*liners?)\b", re.I)},
     {"soc": "5322", "name": "Floorers and wall tilers", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 25400, "rx": re.compile(r"\b(?:floor\s*layers?|floorers?|wall\s+tilers?|carpet\s+fitters?)\b", re.I)},
     {"soc": "5323", "name": "Painters and decorators", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 27800, "rx": re.compile(r"\b(?:painters?\s+(?:&|and)\s+decorators?|industrial\s+painters?)\b", re.I)},
     {"soc": "8113", "name": "Chemical and related process operatives", "tier": "medium_transitional", "rate": 33400, "lowerRate": 26700, "rx": re.compile(r"\b(?:chemical\s+process\s+operatives?|chemical\s+plant\s+operatives?|process\s+plant\s+operatives?)\b", re.I)},
+    {"soc": "8133", "name": "Energy plant operatives", "tier": "tsl", "onTsl": True, "rate": 41500, "lowerRate": 30100, "rx": re.compile(r"\b(?:energy\s+plant\s+operatives?|power\s+plant\s+operatives?|boiler\s+operatives?|compressor\s+operatives?|nuclear\s+decommissioning\s+operatives?)\b", re.I)},
     # 6. Finance, Tax, Consulting, Legal, HR, Marketing, Sales, Supply Chain, Education, Protective & Medium-Skilled Roles
     {"soc": "2423", "name": "Taxation experts", "tier": "higher_skilled", "rate": 48500, "lowerRate": 35400, "rx": re.compile(r"\b(?:tax\s+(?:managers?|advis(?:ers?|ors?)|consultants?|directors?|specialists?|analysts?|accountants?)|transfer\s+pricing\s+(?:managers?|consultants?|analysts?)|vat\s+managers?)\b", re.I)},
     {"soc": "2421", "name": "Chartered and certified accountants", "tier": "higher_skilled", "rate": 49200, "lowerRate": 36900, "rx": re.compile(r"\b(?:accountants?|external\s+audit(?:ors?)?|internal\s+audit(?:ors?)?|audit\s+(?:managers?|seniors?|associates?)|financial\s+controllers?|fp&a\s+(?:managers?|analysts?))\b", re.I)},
@@ -356,12 +366,30 @@ SOC_RULES: List[Dict[str, Any]] = [
     {"soc": "3532", "name": "Insurance underwriters", "tier": "tsl", "onTsl": True, "rate": 36500, "lowerRate": 29800, "rx": re.compile(r"\b(?:underwriters?|underwriting\s+(?:managers?|analysts?|assistants?))\b", re.I)},
     {"soc": "2431", "name": "Management consultants and business analysts", "tier": "higher_skilled", "rate": 50200, "lowerRate": 36000, "rx": re.compile(r"\b(?:business\s+analysts?|management\s+consultants?|strategy\s+consultants?|functional\s+consultants?)\b", re.I)},
     {"soc": "2440", "name": "Business and financial project management professionals", "tier": "higher_skilled", "rate": 56500, "lowerRate": 43300, "rx": re.compile(r"\b(?:(?:business|financial|finance|change|transformation|commercial)\s+(?:project|programme|program)\s+managers?|pmo\s+managers?)\b", re.I)},
-    {"soc": "2412", "name": "Solicitors and lawyers", "tier": "higher_skilled", "rate": 51600, "lowerRate": 39000, "rx": re.compile(r"\b(?:solicitors?|legal\s+counsel|lawyers?|in-house\s+counsel|barristers?)\b", re.I)},
+    {"soc": "2412", "name": "Solicitors and lawyers", "tier": "higher_skilled", "rate": 51600, "lowerRate": 39000, "rx": re.compile(r"\b(?:solicitors?|legal\s+counsel|(?<!cost\s)(?<!costs\s)lawyers?|in-house\s+counsel|barristers?(?!['’]?s?\s+clerks?))\b", re.I)},
+    {"soc": "3520", "name": "Legal associate professionals", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 26400, "rx": re.compile(r"\b(?:paralegals?|licensed\s+conveyancers?|conveyancing\s+(?:professionals?|executives?|assistants?|paralegals?)|costs?\s+lawyers?|barrister['’]?s?\s+clerks?|judge['’]?s?\s+clerks?|litigation\s+(?:officers?|executives?)|probate\s+(?:managers?|practitioners?)|will\s+writers?|legal\s+(?:associate\s+professionals?|executives?))\b", re.I)},
     {"soc": "2432", "name": "Marketing and commercial managers", "tier": "higher_skilled", "rate": 50100, "lowerRate": 39900, "rx": re.compile(r"\b(?:marketing\s+managers?|growth\s+marketing\s+managers?|brand\s+managers?|performance\s+marketing\s+managers?|seo\s+managers?|paid\s+media\s+managers?|commercial\s+managers?)\b", re.I)},
     {"soc": "3556", "name": "Sales accounts and business development managers", "tier": "higher_skilled", "rate": 55200, "lowerRate": 40500, "rx": re.compile(r"\b(?:business\s+development\s+managers?|account\s+executives?|enterprise\s+sales\s+managers?|sales\s+managers?|key\s+account\s+managers?)\b", re.I)},
     {"soc": "1136", "name": "Human resource managers and directors", "tier": "higher_skilled", "rate": 52900, "lowerRate": 41200, "rx": re.compile(r"\b(?:hr\s+managers?|hr\s+directors?|human\s+resources\s+managers?|head\s+of\s+(?:hr|people)|hr\s+business\s+partners?|people\s+partners?|people\s+managers?)\b", re.I)},
     {"soc": "3571", "name": "Human resources and industrial relations officers", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 27100, "rx": re.compile(r"\b(?:talent\s+acquisition\s+(?:specialists?|partners?|advis(?:ers?|ors?)|leads?)|technical\s+recruiters?|(?:hr|human\s+resources)\s+(?:advis(?:ers?|ors?)|officers?|generalists?|coordinators?))\b", re.I)},
     {"soc": "1134", "name": "Purchasing managers and directors", "tier": "higher_skilled", "rate": 54700, "lowerRate": 42500, "rx": re.compile(r"\b(?:supply\s+chain\s+managers?|procurement\s+managers?|purchasing\s+managers?|head\s+of\s+(?:procurement|supply\s+chain))\b", re.I)},
+    {"soc": "1243", "name": "Managers in logistics", "tier": "tsl", "onTsl": True, "rate": 44900, "lowerRate": 37300, "rx": re.compile(r"\b(?:logistics\s+managers?|managers?\s+in\s+logistics|distribution\s+centre\s+managers?|transport\s+(?:&|and)\s+logistics\s+managers?|freight\s+operations?\s+managers?)\b", re.I)},
+    {"soc": "1258", "name": "Directors in consultancy services", "tier": "tsl", "onTsl": True, "rate": 70100, "lowerRate": 44600, "rx": re.compile(r"\b(?:(?:design|environmental|management|surveying)\s+consultancy\s+directors?|directors?\s+in\s+consultancy\s+services)\b", re.I)},
+    {"soc": "3412", "name": "Authors, writers and translators", "tier": "tsl", "onTsl": True, "rate": 36100, "lowerRate": 29800, "rx": re.compile(r"\b(?:copywriters?|translators?|interpreters?|literary\s+editors?|script\s+writers?)\b", re.I)},
+    {"soc": "3414", "name": "Dancers and choreographers", "tier": "tsl", "onTsl": True, "onIsl": True, "rate": 33400, "lowerRate": 28500, "rx": re.compile(r"\b(?:choreographers?|professional\s+dancers?|ballet\s+dancers?|contemporary\s+dancers?)\b", re.I)},
+    {"soc": "3417", "name": "Photographers, audio-visual and broadcasting equipment operators", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 25400, "rx": re.compile(r"\b(?:photographers?|videographers?|camera\s+operators?|audio[-\s]?visual\s+(?:technicians?|operators?)|av\s+technicians?|sound\s+engineers?|lighting\s+technicians?)\b", re.I)},
+    {"soc": "3422", "name": "Clothing, fashion and accessories designers", "tier": "tsl", "onTsl": True, "rate": 36500, "lowerRate": 29100, "rx": re.compile(r"\b(?:fashion\s+designers?|clothing\s+designers?|textile\s+designers?|footwear\s+designers?|jewellery\s+designers?)\b", re.I)},
+    {"soc": "3429", "name": "Design occupations not elsewhere classified.", "tier": "tsl", "onTsl": True, "rate": 39300, "lowerRate": 29800, "rx": re.compile(r"\b(?:industrial\s+designers?|packaging\s+designers?|set\s+designers?|performance\s+make[-\s]?up\s+artists?|visual\s+merchandis(?:ing\s+(?:managers?|designers?)|ers?))\b", re.I)},
+    {"soc": "3533", "name": "Financial and accounting technicians", "tier": "tsl", "onTsl": True, "rate": 48700, "lowerRate": 32900, "rx": re.compile(r"\b(?:accounting\s+technicians?|accounts?\s+technicians?|financial\s+control\s+technicians?|financial\s+(?:and|&)\s+accounting\s+technicians?)\b", re.I)},
+    {"soc": "3541", "name": "Estimators, valuers and assessors", "tier": "tsl", "onTsl": True, "rate": 35300, "lowerRate": 28600, "rx": re.compile(r"\b(?:estimators?|loss\s+adjusters?|vehicle\s+damage\s+assessors?|energy\s+(?:advis(?:ers?|ors?)\s+and\s+)?assessors?|property\s+valuers?)\b", re.I)},
+    {"soc": "3549", "name": "Business associate professionals not elsewhere classified.", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 25500, "rx": re.compile(r"\b(?:clinical\s+coders?|contract\s+administrators?|clinical\s+trials?\s+(?:administrators?|coordinators?)|research\s+coordinators?|business\s+support\s+officers?)\b", re.I)},
+    {"soc": "3552", "name": "Business sales executives", "tier": "tsl", "onTsl": True, "rate": 36700, "lowerRate": 29300, "rx": re.compile(r"\b(?:business\s+sales\s+executives?|b2b\s+sales\s+executives?|sales\s+executives?)\b", re.I)},
+    {"soc": "3554", "name": "Advertising and marketing associate professionals", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 26300, "rx": re.compile(r"\b(?:marketing\s+executives?|advertising\s+executives?|digital\s+marketing\s+(?:executives?|coordinators?|officers?|assistants?)|marketing\s+(?:coordinators?|officers?|assistants?)|market\s+research\s+executives?|fundraisers?|fundraising\s+(?:officers?|executives?))\b", re.I)},
+    {"soc": "3573", "name": "Information technology trainers", "tier": "tsl", "onTsl": True, "rate": 40000, "lowerRate": 32100, "rx": re.compile(r"\b(?:information\s+technology\s+trainers?|it\s+trainers?|software\s+trainers?|digital\s+skills\s+trainers?)\b", re.I)},
+    {"soc": "4121", "name": "Credit controllers", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 25200, "rx": re.compile(r"\b(?:credit\s+controllers?)\b", re.I)},
+    {"soc": "4122", "name": "Book-keepers, payroll managers and wages clerks", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 25400, "rx": re.compile(r"\b(?:book[-\s]?keepers?|payroll\s+(?:managers?|officers?|administrators?|clerks?|specialists?)|wages?\s+clerks?|accounting\s+clerks?)\b", re.I)},
+    {"soc": "4129", "name": "Financial administrative occupations not elsewhere classified.", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 25000, "rx": re.compile(r"\b(?:mortgage\s+administrators?|treasury\s+assistants?|grants?\s+officers?|box\s+office\s+assistants?|revenue\s+assistants?|finance\s+administrators?)\b", re.I)},
+    {"soc": "4132", "name": "Pensions and insurance clerks and assistants", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 25000, "rx": re.compile(r"\b(?:claims?\s+handlers?|pensions?\s+(?:administrators?|clerks?|assistants?)|insurance\s+(?:administrators?|clerks?|assistants?))\b", re.I)},
     {"soc": "2311", "name": "Higher education teaching professionals", "tier": "higher_skilled", "rate": 52600, "lowerRate": 40600, "rx": re.compile(r"\b(?:lecturers?|senior\s+lecturers?|associate\s+professors?|professors?|postdoctoral\s+(?:research(?:ers?)?|fellows?)|research\s+fellows?|teaching\s+fellows?|academic\s+fellows?)\b", re.I)},
     {"soc": "2313", "name": "Secondary education teaching professionals", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": False, "rx": re.compile(r"\b(?:secondary\s+(?:school\s+)?teachers?|(?:maths|mathematics|science|physics|chemistry|biology|english|history|geography|computer\s+science|mfl)\s+teachers?|teachers?\s+of\s+(?:maths|mathematics|science|physics|chemistry|biology|english|history|geography|computing))\b", re.I)},
     {"soc": "2314", "name": "Primary education teaching professionals", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": False, "rx": re.compile(r"\b(?:primary\s+(?:school\s+)?teachers?|eyfs\s+teachers?|key\s+stage\s+[12]\s+teachers?|ks[12]\s+teachers?)\b", re.I)},
@@ -479,6 +507,16 @@ _JUNIOR_NHS_BAND_RE = re.compile(r"\bband\s*[234]\b", re.IGNORECASE)
 _NHS_WELCOME_BOILERPLATE_RE = re.compile(r"\bapplications?\s+from\s+job\s*seekers?\s+who\s+require\b", re.IGNORECASE)
 _NO_NEED_REASSURANCE_RE = re.compile(r"\b(?:do\s+not\s+need\s+to|don't\s+need\s+to|no\s+need\s+to)\b", re.IGNORECASE)
 
+_CLAUSE_SPLIT_RE = re.compile(
+    r"(?:;\s*|\s+[-–—]\s+|(?:\s+|,\s*)\b(?:but|however|although|though|while|whereas|provided(?:\s+that)?)\b\s*|,\s+(?=(?:we|you|they|it|there|this\s+(?:role|post|position|job|vacancy)|the\s+(?:company|trust|organisation|organization|employer|firm|role|post|position)|(?:uk\s+|skilled\s+worker\s+)?(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|applicants?|candidates?|relocation\s+(?:is|can|will|cannot|isn't|won't))\b))",
+    re.IGNORECASE,
+)
+
+_CONDITIONAL_NEED_CLAUSE_RE = re.compile(
+    r"^\s*(?:if|where|should|when|for\s+(?:candidates?|applicants?|those)\s+who)\b(?![^,;.!?]*\b(?:will\s+not|won't|cannot|can't|unable|not\s+(?:be\s+)?(?:considered|accepted|eligible|shortlisted|able)|ineligible)\b).*\b(?:do\s+not|don't|without)\s+(?:currently\s+|already\s+)?(?:have|hold|possess)\b",
+    re.IGNORECASE,
+)
+
 _CONDITIONAL_SPONSORSHIP_DISCLAIMER_RE = re.compile(
     r"\b(?:"
     r"not\s+all\s+(?:of\s+our\s+)?(?:roles|posts|positions|jobs|vacancies)\s+(?:are|will\s+be)\s+eligible\s+for\s+(?:uk\s+|skilled\s+worker\s+|health\s+and\s+care\s+)?(?:visa\s+)?sponsorship|"
@@ -562,7 +600,29 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
             continue
 
         cleaned_for_neg = _BENIGN_NO_PREFIX_RE.sub(" ", s)
-        if _NEGATION_WORD_RE.search(cleaned_for_neg):
+        clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(cleaned_for_neg) if c and c.strip()]
+        has_neg_imm = False
+        has_pos_imm = False
+        has_any_non_cond_neg = False
+
+        for clause in clauses:
+            has_imm = bool(_IMMIGRATION_CONTEXT_RE.search(clause))
+            has_neg = bool(_NEGATION_WORD_RE.search(clause))
+            is_cond_need = bool(_CONDITIONAL_NEED_CLAUSE_RE.search(clause))
+            if has_neg and not is_cond_need:
+                has_any_non_cond_neg = True
+                if has_imm:
+                    has_neg_imm = True
+            elif has_imm and not has_neg and _POSITIVE_OFFER_RE.search(clause):
+                has_pos_imm = True
+
+        if has_neg_imm:
+            return {"signal": "no", "sentence": s}
+        if has_pos_imm:
+            if not yes_sentence:
+                yes_sentence = s
+            continue
+        if has_any_non_cond_neg:
             return {"signal": "no", "sentence": s}
         if _POSITIVE_OFFER_RE.search(s):
             if not yes_sentence:
@@ -941,11 +1001,19 @@ _BANK_ZERO_HOURS_RE = re.compile(
 )
 
 _OTE_LABEL_BEFORE_NUM_RE = re.compile(
-    r"(?:[+,/]\s*)?\b(?:ote|on[-\s]target\s+earnings?|uncapped\s+commission|commission|bonus(?:es)?)\s*(?:of\s+|up\s+to\s+|[:\-–]?\s*)?(?:£|gbp\s*)?\d{1,3}(?:,\d{3}|\.\d+)?\s*[kK]?\b",
+    r"(?:[+,/]\s*)?\b(?:ote|on[-\s]target\s+earnings?|uncapped\s+commission|commission|bonus(?:es)?)\s*(?:of\s+|up\s+to\s+|[:\-–]?\s*)?(?:£|gbp\s*)?\d{1,6}(?:,\d{3})*(?:\.\d+)?\s*[kK]?(?:\s*(?:[-–—]|to)\s*(?:£|gbp\s*)?\d{1,6}(?:,\d{3})*(?:\.\d+)?\s*[kK]?)?\b",
     re.IGNORECASE,
 )
 _OTE_NUM_BEFORE_LABEL_RE = re.compile(
-    r"(?:[+,/]\s*)?(?:up\s+to\s+)?(?:£|gbp\s*)?\d{1,3}(?:,\d{3}|\.\d+)?\s*[kK]?\s*(?:ote|on[-\s]target\s+earnings?|uncapped\s+commission|commission|bonus(?:es)?)\b",
+    r"(?:[+,/]\s*)?(?:up\s+to\s+)?(?:£|gbp\s*)?\d{1,6}(?:,\d{3})*(?:\.\d+)?\s*[kK]?(?:\s*(?:[-–—]|to)\s*(?:£|gbp\s*)?\d{1,6}(?:,\d{3})*(?:\.\d+)?\s*[kK]?)?\s*(?:ote|on[-\s]target\s+earnings?|uncapped\s+commission|commission|bonus(?:es)?)\b",
+    re.IGNORECASE,
+)
+_ALLOWANCE_NUM_BEFORE_LABEL_RE = re.compile(
+    r"(?:[+,/]\s*)?(?:up\s+to\s+)?(?:£|gbp\s*)?\d{1,6}(?:,\d{3})*(?:\.\d+)?\s*[kK]?(?:\s*(?:[-–—]|to)\s*(?:£|gbp\s*)?\d{1,6}(?:,\d{3})*(?:\.\d+)?\s*[kK]?)?\s*(?:car|travel|vehicle|mobility|shift|on[-\s]?call|relocation|housing|living|sign[-\s]?on|welcome|golden\s+hello)\s+allowances?\b",
+    re.IGNORECASE,
+)
+_ALLOWANCE_LABEL_BEFORE_NUM_RE = re.compile(
+    r"(?:[+,/]\s*)?\b(?:car|travel|vehicle|mobility|shift|on[-\s]?call|relocation|housing|living|sign[-\s]?on|welcome|golden\s+hello)\s+allowances?\s*(?:of\s+|up\s+to\s+|[:\-–]?\s*)(?:£|gbp\s*)?\d{1,6}(?:,\d{3})*(?:\.\d+)?\s*[kK]?(?:\s*(?:[-–—]|to)\s*(?:£|gbp\s*)?\d{1,6}(?:,\d{3})*(?:\.\d+)?\s*[kK]?)?\b",
     re.IGNORECASE,
 )
 
@@ -976,6 +1044,8 @@ def strip_non_guaranteed_pay_tokens(raw_salary: Any) -> Tuple[str, bool]:
     orig_norm = re.sub(r"\s+", " ", s).strip()
     cleaned = _OTE_LABEL_BEFORE_NUM_RE.sub(" ", s)
     cleaned = _OTE_NUM_BEFORE_LABEL_RE.sub(" ", cleaned)
+    cleaned = _ALLOWANCE_NUM_BEFORE_LABEL_RE.sub(" ", cleaned)
+    cleaned = _ALLOWANCE_LABEL_BEFORE_NUM_RE.sub(" ", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     return (cleaned, cleaned != orig_norm)
 

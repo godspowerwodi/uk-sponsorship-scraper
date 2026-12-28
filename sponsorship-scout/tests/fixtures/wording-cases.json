@@ -120,6 +120,30 @@
   {
    "want": "yes",
    "text": "We can sponsor visas."
+  },
+  {
+   "want": "yes",
+   "text": "If you do not have the right to work in the UK, we can sponsor your visa."
+  },
+  {
+   "want": "yes",
+   "text": "If you do not hold a valid UK visa, we can sponsor your Skilled Worker visa."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship is available but we cannot cover relocation."
+  },
+  {
+   "want": "no",
+   "text": "If you do not have the right to work in the UK, we cannot sponsor your visa."
+  },
+  {
+   "want": "no",
+   "text": "Relocation is available, but we cannot offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We cannot offer relocation, accommodation, or visa sponsorship."
   }
  ]
 }
