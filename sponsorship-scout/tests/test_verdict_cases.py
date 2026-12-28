@@ -779,6 +779,20 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Yoga Teacher", "company": "Oak School of Yoga", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach yoga classes."}, "as_of": "2027-01-02"},
             {"job": {"title": "Teacher", "company": "London School of English", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach English to adult visitors."}, "as_of": "2027-01-02"},
             {"job": {"title": "Teacher Training Coordinator", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Coordinate teacher training placements."}, "as_of": "2027-01-02"},
+            # Claude Opus Round 4 regressions (Node<->Python 1:1 parity)
+            {"job": {"title": "Consultant Psychiatrist - Clinical Lead", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/1", "salary": "£109,725 - £145,478", "salary_max": 145478, "desc_plain": "Consultant psychiatrist lead. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Consultant Psychiatrist - Liaison Psychiatry", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/2", "salary": "", "salary_max": 0, "desc_plain": "Liaison psychiatry service. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Specialty Doctor - Liaison Psychiatry", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/3", "salary": "£59,175 - £95,400", "salary_max": 95400, "desc_plain": "Liaison psychiatry post. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Consultant Radiologist and Clinical Lead", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/4", "salary": "£109,725 - £145,478", "salary_max": 145478, "desc_plain": "Radiology lead. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Consultant Anaesthetist - Lead for Obstetrics", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/5", "salary": "", "salary_max": 0, "desc_plain": "Obstetric anaesthetics lead. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Consultant Physician and Service Lead", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/6", "salary": "£109,725 - £145,478", "salary_max": 145478, "desc_plain": "General medicine lead. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Cardiology Buyer ST4", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Procurement buyer for cardiology."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Pathology Courier CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Specimen courier."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Radiology Apprentice CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Radiology department apprentice."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior House Officer Administrator", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Admin support for SHO team."}, "as_of": "2027-01-02"},
+            {"job": {"title": "SHO Coordinator", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Coordinate SHO rotas."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "Harris Academy", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach pupils at Harris Academy."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "School of Coding", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach coding bootcamps."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
