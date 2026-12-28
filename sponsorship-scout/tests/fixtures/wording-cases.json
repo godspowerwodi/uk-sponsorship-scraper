@@ -1460,6 +1460,94 @@
   {
    "want": "none",
    "text": "You must be eligible for sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Maintain records of visa sponsorship provided to employees."
+  },
+  {
+   "want": "none",
+   "text": "Oversee visa sponsorship offered to staff."
+  },
+  {
+   "want": "none",
+   "text": "Manage relocation and visa sponsorship for new hires."
+  },
+  {
+   "want": "none",
+   "text": "Advising clients on relocation and visa sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Audit certificates of sponsorship issued by the Trust."
+  },
+  {
+   "want": "none",
+   "text": "Managing certificates of sponsorship issued to staff."
+  },
+  {
+   "want": "none",
+   "text": "Report on certificates of sponsorship issued."
+  },
+  {
+   "want": "none",
+   "text": "Identify roles eligible for sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Responsible for visa sponsorship provided to overseas hires."
+  },
+  {
+   "want": "none",
+   "text": "Responsibilities: relocation and visa sponsorship for new joiners."
+  },
+  {
+   "want": "yes",
+   "text": "We confirm visa sponsorship is available for this role."
+  },
+  {
+   "want": "yes",
+   "text": "We can confirm visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "We are proud that visa sponsorship is available for this role."
+  },
+  {
+   "want": "yes",
+   "text": "We are pleased to say that visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "We are a Home Office licensed sponsor so visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "Where required visa sponsorship can be provided."
+  },
+  {
+   "want": "yes",
+   "text": "If required visa sponsorship can be provided."
+  },
+  {
+   "want": "yes",
+   "text": "This is a role where visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "This is a role that is eligible for visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Employees receive visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "You will receive a competitive salary and visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Benefits: visa sponsorship, pension, 25 days holiday."
   }
  ]
 }

@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_365_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 365)
+    def test_all_387_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 387)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -266,7 +266,50 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 res = read_sponsorship_wording(sentence)
                 self.assertEqual(res["signal"], "yes", f"Title-delimited offer '{sentence}' MUST return 'yes'")
                 checked += 1
-        self.assertGreaterEqual(checked, 1455)
+        # Shape 12: Held-out duty verbs/prepositions × bare sponsorship noun phrases (10 × 4 = 40 combos -> NEVER "yes")
+        for lead in (
+            "Track ",
+            "Document ",
+            "Supervise ",
+            "Reconcile ",
+            "Inspect ",
+            "Evaluate ",
+            "Report on ",
+            "Maintain records of ",
+            "Advising clients on ",
+            "Oversee ",
+        ):
+            for obj in (
+                "visa sponsorship provided to employees.",
+                "visa sponsorship offered to staff.",
+                "certificates of sponsorship issued by the Trust.",
+                "relocation and visa sponsorship for new hires.",
+            ):
+                sentence = f"{lead}{obj}"
+                res = read_sponsorship_wording(sentence)
+                self.assertNotEqual(res["signal"], "yes", f"Bare-object duty '{sentence}' MUST NEVER return 'yes'")
+                checked += 1
+
+        # Shape 13: Employer-governed subordinate offers & fronted conditionals (8 × 2 = 16 combos -> MUST return "yes")
+        for lead in (
+            "We confirm ",
+            "We can confirm ",
+            "We are proud that ",
+            "We are pleased to say that ",
+            "We are a Home Office licensed sponsor so ",
+            "Where required ",
+            "If required ",
+            "This is a role where ",
+        ):
+            for tail in (
+                "visa sponsorship is available for this role.",
+                "visa sponsorship can be provided.",
+            ):
+                sentence = f"{lead}{tail}"
+                res = read_sponsorship_wording(sentence)
+                self.assertEqual(res["signal"], "yes", f"Employer-governed offer '{sentence}' MUST return 'yes'")
+                checked += 1
+        self.assertGreaterEqual(checked, 1510)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}
