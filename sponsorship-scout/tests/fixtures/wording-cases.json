@@ -2436,6 +2436,90 @@
   {
    "want": "no",
    "text": "&lt;ul&gt;&lt;li&gt;&lt;p&gt;Visa sponsorship available&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;No&lt;/p&gt;&lt;/li&gt;&lt;/ul&gt;"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No | London"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No / UK only"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No • Hybrid"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No Right to work required"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No you must have the right to work in the UK"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No longer offered"
+  },
+  {
+   "want": "none",
+   "text": "Visa sponsorship available - No Salary £30,000"
+  },
+  {
+   "want": "no",
+   "text": "Location: London (visa sponsorship available - No)"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship - No | Location: London"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship - no longer available"
+  },
+  {
+   "want": "no",
+   "text": "(Visa sponsorship - No)"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available – no experience required Location: Leeds"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available – no degree required Location: London"
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship – no weekend work Salary: £40,000"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available – no upfront costs Location: London"
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship – no-nonsense culture"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available – no-fee process"
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship – no visa needed to apply"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available - no right to work needed"
+  },
+  {
+   "want": "no",
+   "text": "&amp;#60;ul&amp;#62;&amp;#60;li&amp;#62;Visa sponsorship available&amp;#60;/li&amp;#62;&amp;#60;li&amp;#62;No&amp;#60;/li&amp;#62;&amp;#60;/ul&amp;#62;"
+  },
+  {
+   "want": "no",
+   "text": "<dl><dt>Visa sponsorship available</dt><dd>No</dd></dl>"
   }
  ]
 }

@@ -538,16 +538,16 @@ _FAQ_NO_ANSWER_RE = re.compile(
 )
 
 _UNABLE_REFUSAL_FRAG_SRC = (
-    r"unable(?:\s*(?=$|[.!,;–—-])|\s+to\s+(?:sponsor\b|(?:offer|provide|support|issue|grant|arrange)"
+    r"unable(?:\s*(?=$|[.!,;–—)|/•·\]-])|\s+to\s+(?:sponsor\b|(?:offer|provide|support|issue|grant|arrange)"
     r"(?:\s+(?:this|it)\b|\s+(?:at\s+(?:this\s+time|present|the\s+moment)|currently|presently|"
     r"for\s+(?:this|the)\s+(?:role|post|position|vacancy|job))\b|"
     r"\s+(?:any\s+|uk\s+|work\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|visa\s+){0,4}"
-    r"(?:visas?|sponsorship|certificates?\s+of\s+sponsorship)\b|\s*(?=$|[.!,;–—-]))))"
+    r"(?:visas?|sponsorship|certificates?\s+of\s+sponsorship)\b|\s*(?=$|[.!,;–—)|/•·\]-]))))"
 )
 
 _KV_NEG_NOT_FRAG_SRC = (
     r"not\s+(?:at\s+(?:this\s+time|present|the\s+moment)\b|"
-    r"(?:currently|presently)(?:\s+(?:available|offered|provided|supported|eligible|possible|sponsoring|in\s+place|on\s+offer)\b|\s*(?=$|[.!,;–—-]))|"
+    r"(?:currently|presently)(?:\s+(?:available|offered|provided|supported|eligible|possible|sponsoring|in\s+place|on\s+offer)\b|\s*(?=$|[.!,;–—)|/•·\]-]))|"
     r"for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)\b|for\s+this\b|"
     r"available(?!\s+for\s+(?:100%\s+|fully\s+)?(?:remote|home|hybrid)\b)\b|offered\b|provided\b|supported\b|"
     r"eligible(?!\s+for\s+(?:100%\s+|fully\s+)?(?:remote|home|hybrid|bonus)\b)\b|applicable\b|included\b|possible\b|on\s+offer\b)"
@@ -559,7 +559,7 @@ _KV_NEG_CURRENTLY_FRAG_SRC = (
 
 _KV_NEG_NONE_FRAG_SRC = (
     r"none(?:\s+(?:at\s+(?:this\s+time|present|the\s+moment)|currently|presently|right\s+now|"
-    r"available|offered|provided|for\s+(?:this|the)\s+(?:role|post|position|vacancy|job))\b|\s*(?=$|[.!,;–—-]))"
+    r"available|offered|provided|for\s+(?:this|the)\s+(?:role|post|position|vacancy|job))\b|\s*(?=$|[.!,;–—)|/•·\]-]))"
 )
 
 _KV_NO_STD_EXEMPT_SRC = (
@@ -580,22 +580,40 @@ _NO_PUNCT_CONT_SRC = (
 )
 
 _NO_SPACE_CONT_SRC = (
-    r"(?:sorry|apologies|unfortunately|regrettably|sadly|uk\s+(?:only|applicants?|residents?|citizens?)|"
-    r"applicants?\s+must|candidates?\s+must|cannot|can\s+not|can't|"
+    r"(?:sorry|apologies|unfortunately|regrettably|sadly|longer|"
+    r"uk\s+(?:only|applicants?|residents?|citizens?|work\s+permits?)|work\s+permits?|"
+    r"applicants?\s+must|candidates?\s+must|you\s+must|must\s+have|cannot|can\s+not|can't|"
     r"do\s+not|don't|will\s+not|won't|we|this|for|currently|presently|at\s+(?:this|present|the\s+moment)|not|"
     r"available|offered|provided|cos|certificate|unable|ineligible|"
-    r"(?:visa\s+)?sponsorship(?!\s+(?:fees?|costs?|charges?|clawbacks?|repayments?)\b)|"
-    r"visa(?!\s+(?:fees?|costs?|charges?|clawbacks?|repayments?)\b))\b"
+    r"(?:visa\s+)?sponsorship(?!\s+(?:fees?|costs?|charges?|clawbacks?|repayments?|needed|required|experience)\b)|"
+    r"visa(?!\s+(?:fees?|costs?|charges?|clawbacks?|repayments?|needed|required|experience)\b))\b"
 )
 
 _COLON_FIELD_LOOKAHEAD_SRC = (
-    r"(?!(?:(?:visa|sponsorship)\s+(?:fees?|costs?|charges?|clawbacks?|repayments?)|"
+    r"(?!(?:(?:visa|sponsorship)\s+(?:fees?|costs?|charges?|clawbacks?|repayments?|needed|required|experience)|"
     r"(?:existing\s+|current\s+)?right\s+to\s+work)\b)(?=[a-z0-9/&()-]+(?:\s+[a-z0-9/&()-]+){0,4}\s*:)"
 )
 
-_DASH_NO_REFUSAL_SRC = (
-    rf"no(?:\s*$|\s*[.!,;–—(-](?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s+{_NO_SPACE_CONT_SRC}|\s+{_COLON_FIELD_LOOKAHEAD_SRC})"
+_DASH_REASSURANCE_TAIL_SRC = (
+    r"(?:no-(?!sponsorship\b|visa\b)[a-z]+\b|"
+    r"no\s+(?:(?:(?:prior|previous|formal|existing|uk|industry|clinical|commercial|relevant)\s+){0,3}"
+    r"(?:degree|degrees|qualifications?|experience|background|training)\s+(?:is\s+|are\s+)?(?:required|needed|necessary|essential)\b(?!\s*:)|"
+    r"(?:(?:upfront|hidden|extra|additional|application|relocation|visa|sponsorship)\s+){0,2}"
+    r"(?:fees?|costs?|charges?|clawbacks?|repayments?|deductions?|tie[-\s]?ins?|weekend\s+work|weekends|night\s+shifts?|nights|"
+    r"shift\s+work|shifts|on[-\s]?call|overtime|travel|commute|commuting|micromanagement|"
+    r"agenc(?:y|ies)|recruiters?|headhunters?|third[-\s]?part(?:y|ies)|problem|issue|barrier|obligation|need\s+to\s+worry)\b(?!\s*:)|"
+    r"(?:visa|sponsorship)\s+(?:needed|required|experience)\b(?!\s*:)|"
+    r"(?:existing\s+|current\s+)?right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?\s+(?:is\s+)?(?:needed|necessary)\b(?!\s*:)))"
 )
+
+_DASH_NO_REFUSAL_SRC = (
+    rf"(?!{_DASH_REASSURANCE_TAIL_SRC})no(?:\s*$|\s*[.!,;–—)|/•·\]](?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|"
+    rf"\s*\((?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s+-\s+|"
+    r"\s+right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?\s+(?:is\s+)?(?:required|essential|mandatory)\b|"
+    rf"\s+{_NO_SPACE_CONT_SRC}|\s+{_COLON_FIELD_LOOKAHEAD_SRC})"
+)
+
+_DASH_NO_POST_OFFER_FAILSAFE_SRC = rf"(?!{_DASH_REASSURANCE_TAIL_SRC})no\b"
 
 _BARE_COLON_NO_AGENCY_EXEMPT_SRC = (
     r"(?:agenc(?:y|ies)|recruiters?|headhunters?|third[-\s]?part(?:y|ies))\b(?!(?:\s+[a-z0-9/&()-]+){0,4}\s*:)"
@@ -874,7 +892,7 @@ _NEGATED_MATRIX_VERB_TAIL_RE = re.compile(
     re.IGNORECASE,
 )
 _POST_OFFER_NEGATOR_RE = re.compile(
-    rf"^\s*(?:(?:to|for)\s+(?:no\s+one|nobody|none)|no(?:\s*$|[.!]\s*$|\s+(?:one|body|visas?|candidates?|applicants?|roles?|posts?|positions?|sponsorship))|nobody|{_KV_NEG_NONE_FRAG_SRC}|(?:under|in)\s+no\s+circumstances|at\s+no\s+(?:time|point)|[:–—-]\s*{_KV_NEG_NON_NO_BRANCH_SRC}|:\s*(?:(?:unfortunately|regrettably|sadly),?\s+)?no\b(?!{_KV_NO_STD_EXEMPT_SRC})|[–—-]\s*(?:(?:unfortunately|regrettably|sadly),?\s+)?{_DASH_NO_REFUSAL_SRC})",
+    rf"^\s*(?:(?:to|for)\s+(?:no\s+one|nobody|none)|no(?:\s*$|[.!]\s*$|\s+(?:one|body|visas?|candidates?|applicants?|roles?|posts?|positions?|sponsorship))|nobody|{_KV_NEG_NONE_FRAG_SRC}|(?:under|in)\s+no\s+circumstances|at\s+no\s+(?:time|point)|[:–—-]\s*{_KV_NEG_NON_NO_BRANCH_SRC}|:\s*(?:(?:unfortunately|regrettably|sadly),?\s+)?no\b(?!{_KV_NO_STD_EXEMPT_SRC})|[–—-]\s*(?:(?:unfortunately|regrettably|sadly),?\s+)?{_DASH_NO_POST_OFFER_FAILSAFE_SRC})",
     re.IGNORECASE,
 )
 _POST_OFFER_SERVICE_NOUN_RE = re.compile(
@@ -1362,7 +1380,7 @@ _CONDITIONAL_SPONSORSHIP_DISCLAIMER_RE = re.compile(
 
 _FORM_HTML_TAG_RE = re.compile(r"<[^<>]+>")
 _HTML_BLOCK_BREAK_RE = re.compile(
-    r"<\s*(?:/?(?:p|div|h[1-6]|section|article|ul|ol|table)|br|/?(?:li|tr|td|th))\b[^<>]*>",
+    r"<\s*(?:/?(?:p|div|h[1-6]|section|article|ul|ol|dl|table)|br|/?(?:li|dt|dd|tr|td|th))\b[^<>]*>",
     re.IGNORECASE,
 )
 _SENTENCE_SPLIT_RE = re.compile(
@@ -1372,7 +1390,7 @@ _SENTENCE_SPLIT_RE = re.compile(
 
 
 _ENTITY_ENCODED_HTML_RE = re.compile(
-    r"(?:&(?:amp;)?lt;|&#(?:0*60|x0*3c);?)\s*/?(?:p|div|br|ul|ol|li|h[1-6]|tr|td|th|table)\b",
+    r"(?:&(?:amp;)?lt;|&(?:amp;)?#(?:0*60|x0*3c);?)\s*/?(?:p|div|br|ul|ol|li|dl|dt|dd|h[1-6]|tr|td|th|table)\b",
     re.IGNORECASE,
 )
 _VISA_SHY_SPONSORSHIP_RE = re.compile(r"\b(visa)\u00AD+(sponsorship)\b", re.IGNORECASE)
@@ -1436,7 +1454,7 @@ _BULLET_KV_NEG_ANSWER_RE = re.compile(
 )
 
 _NO_ANSWER_BRANCH_SRC = (
-    rf"no(?:\s*$|\s*[.!,;–—-]\s*(?:$|{_NO_PUNCT_CONT_SRC})|\s+{_NO_SPACE_CONT_SRC}|\s+{_COLON_FIELD_LOOKAHEAD_SRC})"
+    rf"no(?:\s*$|\s*[.!,;–—)|/•·\]-]\s*(?:$|{_NO_PUNCT_CONT_SRC})|\s*[|/•·)\]]|\s+{_NO_SPACE_CONT_SRC}|\s+{_COLON_FIELD_LOOKAHEAD_SRC})"
 )
 
 _LABEL_NEG_ANSWER_START_RE = re.compile(
@@ -1481,8 +1499,8 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
         with_markers = re.sub(r"<\s*/h[1-6]\s*>", "\n\n", with_markers, flags=re.IGNORECASE)
         with_markers = re.sub(r"<\s*li\b[^<>]*>", "\n\x01B\x01", with_markers, flags=re.IGNORECASE)
         with_markers = re.sub(r"<\s*/li\s*>", "\n", with_markers, flags=re.IGNORECASE)
-        with_markers = re.sub(r"<\s*/?(?:p|div|section|article|ul|ol|table)\b[^<>]*>", "\n\n", with_markers, flags=re.IGNORECASE)
-        with_markers = re.sub(r"<\s*(?:br|/?(?:tr|td|th))\b[^<>]*>", "\n", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*/?(?:p|div|section|article|ul|ol|dl|table)\b[^<>]*>", "\n\n", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*(?:br|/?(?:dt|dd|tr|td|th))\b[^<>]*>", "\n", with_markers, flags=re.IGNORECASE)
         with_markers = _FORM_HTML_TAG_RE.sub(" ", with_markers)
     else:
         with_markers = raw
@@ -1544,7 +1562,11 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
                     or (
                         (_BULLET_KV_NEG_ANSWER_RE.search(curr_plain) or _BARE_KV_POS_ANSWER_RE.search(curr_plain))
                         if (prev["is_bullet"] and curr["is_bullet"])
-                        else (_LABEL_NEG_ANSWER_START_RE.search(curr_plain) or _LABEL_POS_ANSWER_START_RE.search(curr_plain))
+                        else (
+                            _LABEL_NEG_ANSWER_START_RE.search(curr_plain)
+                            or bool(re.match(r"^No\s+Right\s+to\s+work\b", curr_plain))
+                            or _LABEL_POS_ANSWER_START_RE.search(curr_plain)
+                        )
                     )
                 )
             ):
@@ -1566,9 +1588,12 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
                 re.match(r"^[—–]\s+", curr["text"])
                 and (_INCOMPLETE_LINE_END_RE.search(prev["text"]) or (len(re.findall(r"[—–]", prev["text"])) % 2 == 1))
             )
+            is_unclosed_paren_cont = (
+                ")" in curr["text"] and prev["text"].count("(") > prev["text"].count(")")
+            )
             curr_blocks_join = (
                 curr["is_html_heading"]
-                or ((not is_em_dash_cont) and curr["is_bullet"])
+                or ((not is_em_dash_cont) and (not is_unclosed_paren_cont) and curr["is_bullet"])
                 or curr["preceded_by_blank_line"]
             )
             if (
@@ -1580,6 +1605,7 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
                 and not _DUTY_SECTION_HEADING_RE.search(curr_plain)
                 and (
                     is_em_dash_cont
+                    or is_unclosed_paren_cont
                     or bool(re.match(r"^(?:[a-z&]|[0-9]+(?![.)]))", curr_plain))
                     or bool(_INCOMPLETE_LINE_END_RE.search(prev["text"]))
                     or (
