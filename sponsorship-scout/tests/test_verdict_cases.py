@@ -56,8 +56,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_643_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 643)
+    def test_all_661_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 661)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -105,11 +105,21 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 if _BULLET_KV_NEG_ANSWER_RE.search(ans):
                     bullet = read_sponsorship_wording("Software Engineer", f"- {label}\n- {ans}")
                     self.assertEqual(bullet["signal"], "no", f"Bullet merged '- {label}\\n- {ans}' got {bullet}")
-                for sep in (" - ", " – ", " — "):
-                    for tail in ("", " | London", " / UK only", " • Hybrid", ")"):
+                for sep in (": ", " - ", " – ", " — "):
+                    for tail in (
+                        "",
+                        " | London",
+                        " / UK only",
+                        " • Hybrid",
+                        ")",
+                        "\nLocation: London",
+                        " Location: London",
+                        " (UK applicants only)",
+                        " for this role",
+                    ):
                         text = f"({label}{sep}{ans})" if tail == ")" else f"{label}{sep}{ans}{tail}"
                         res = read_sponsorship_wording("Software Engineer", text)
-                        self.assertNotEqual(res["signal"], "yes", f"Dash refusal '{text}' MUST NEVER return 'yes'")
+                        self.assertNotEqual(res["signal"], "yes", f"KV refusal '{text}' MUST NEVER return 'yes'")
 
         for unrec in (
             "Visa sponsorship available - No arbitrary unknown wording here",

@@ -2572,6 +2572,78 @@
   {
    "want": "no",
    "text": "- Visa sponsorship available\n- No (UK only)"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available: None\nLocation: London"
+  },
+  {
+   "want": "no",
+   "text": "<p>Visa sponsorship available: None<br>Location: London</p>"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available: None (UK applicants only)"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available: Not currently\nLocation: London"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available: Not currently for this role"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship: None (UK applicants only)"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No Travel required: Occasional"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No Overtime available: Yes"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No Relocation costs covered: Yes"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No On-call rota: 1 in 6"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available - No Recruiter name: Jane"
+  },
+  {
+   "want": "none",
+   "text": "Are you looking for full-time visa sponsorship: Yes"
+  },
+  {
+   "want": "none",
+   "text": "Do you have a visa, sponsorship: Yes"
+  },
+  {
+   "want": "none",
+   "text": "Applicants reliant on temporary visa sponsorship: Yes"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship - No visas"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available\nNo (UK only)"
+  },
+  {
+   "want": "no",
+   "text": "<table><tr><td>Visa sponsorship available</td><td>No (UK only)</td></tr></table>"
+  },
+  {
+   "want": "no",
+   "text": "- Visa sponsorship available\n- No, you must have the right to work in the UK"
   }
  ]
 }
