@@ -681,6 +681,34 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "No sponsorship experience needed; we offer visa sponsorship."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "If you do not have the right to work in the UK we can sponsor your visa."}, "as_of": "2027-01-02"},
             {"job": {"title": "Care Worker", "company": "Acme Care", "salary": "Competitive", "description": "<p>Pay rate &pound;11.44 per hour, 37.5 hours per week.</p>"}, "as_of": "2027-01-02"},
+            # Rev 3: £33.4k-£41.7k unmatched-SOC gap & strict Table 3 floor exemption parity probes
+            {"job": {"title": "Operations Manager", "company": "AMP Group Practice", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/12345", "salary": "£35,000 - £40,000", "salary_max": 40000, "desc_plain": "Lead day-to-day operations across our primary care group practice."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operations Manager", "company": "AMP Group Practice", "salary": "£35,000 - £40,000", "salary_max": 40000, "desc_plain": "Manage operations across Doncaster clinics."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operations Coordinator", "company": "Acme Ltd", "salary": "£35,000", "salary_max": 35000, "desc_plain": "Coordinate logistics operations."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operations Manager", "company": "Acme Ltd", "salary": "£38,000", "salary_max": 38000, "desc_plain": "We are unable to offer visa sponsorship for this role."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Dental Hygienist", "company": "Bupa Dental", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Provide routine dental hygiene care."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Nursery Practitioner", "company": "Bright Horizons", "salary": "£28,000", "salary_max": 28000, "desc_plain": "Support children in our nursery."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Phlebotomist", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/22222", "salary": "£26,000", "salary_max": 26000, "desc_plain": "Collect venous blood samples."}, "as_of": "2027-01-02"},
+            {"job": {"title": "TEFL Teacher", "company": "Oxford English Academy", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Teach English as a foreign language."}, "as_of": "2027-01-02"},
+            {"job": {"title": "SEN Support Worker", "company": "Oakwood Academy", "salary": "£27,000", "salary_max": 27000, "desc_plain": "Support SEN pupils in class."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Nurse Recruitment Coordinator", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/33333", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Coordinate nurse hiring pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Doctor Rota Coordinator", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/44444", "salary": "£34,000", "salary_max": 34000, "desc_plain": "Manage medical staffing rotas."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Pharmacy Operations Manager", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/55555", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Oversee pharmacy supply operations."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Clinical Systems Specialist", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/66666", "salary": "£39,000", "salary_max": 39000, "desc_plain": "Administer EPR clinical systems."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Clinical Governance Lead", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/77777", "salary": "£40,000", "salary_max": 40000, "desc_plain": "Lead clinical audit and governance."}, "as_of": "2027-01-02"},
+            {"job": {"title": "University Lecturer", "company": "University of Leeds", "url": "https://www.jobs.ac.uk/job/ABC123", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Deliver undergraduate modules."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Band 5 Audiologist", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/88888", "salary": "£31,892", "salary_max": 31892, "desc_plain": "Adult audiology clinics. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operating Department Practitioner", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/99999", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Theatre anaesthetics support. Not all roles qualify for sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Cardiac Physiologist", "company": "NHS Trust", "salary": "£34,000", "salary_max": 34000, "desc_plain": "Perform diagnostic ECG and echo."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Core Surgical Trainee CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Surgical training rotation."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Consultant Haematologist", "company": "NHS Trust", "salary": "£99,532", "salary_max": 99532, "desc_plain": "Lead haematology service."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ASYE Social Worker", "company": "Birmingham City Council", "salary": "£35,000", "salary_max": 35000, "desc_plain": "Qualified social worker in adult safeguarding. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "SENCO", "company": "Oakwood Primary School", "salary": "£36,000", "salary_max": 36000, "desc_plain": "Lead special educational needs provision."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Secondary Art Teacher", "company": "St Mary's Academy", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach KS3 and GCSE Art."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Support Worker", "company": "Voyage Care", "salary": "£13.50 per hour", "desc_plain": "37.5 hours per week in a CQC-registered supported living service."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operations Support Worker", "company": "Acme Logistics", "salary": "£28,000", "salary_max": 28000, "desc_plain": "Assist depot operations."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Technical Recruiter", "company": "Acme Tech", "salary": "£45,000", "salary_max": 45000, "desc_plain": "Recruit software engineers."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Microbiologist", "company": "BioLab Ltd", "salary": "£43,000", "salary_max": 43000, "desc_plain": "Perform laboratory microbiology assays."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
@@ -713,6 +741,64 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             self.assertEqual(py_res["in_uk_only"], js_res["in_uk_only"])
             self.assertEqual(py_res["effective_salary_annual"], js_res["effective_salary_annual"])
             self.assertEqual(py_res["sponsorship_confirmed"], js_res["sponsorship_confirmed_effective"])
+            self.assertEqual(py_res["verdict_reasons"], js_res["verdict_reasons"], f"Reasons mismatch #{idx} ({inp['title']})")
+
+    def test_unmatched_soc_41700_gap_and_strict_table3_exemption(self) -> None:
+        # AMP Group Practice Operations Manager (£40k) must be May Not Sponsor (both plain & jobs.nhs.uk)
+        for url in ("", "https://www.jobs.nhs.uk/candidate/jobadvert/12345"):
+            amp = evaluate_sponsorship_verdict({
+                "title": "Operations Manager",
+                "company": "AMP Group Practice",
+                "url": url,
+                "salary": "£35,000 - £40,000",
+                "salary_max": 40000,
+                "desc_plain": "Manage primary care practice operations across Doncaster.",
+                "as_of": "2027-01-02",
+            })
+            self.assertIsNone(match_soc_for_title("Operations Manager"))
+            self.assertEqual(amp["verdict"], "unlikely")
+            self.assertEqual(amp["verdict_label"], "May Not Sponsor")
+            self.assertIn("£41,700", amp["verdict_reasons"][0])
+            self.assertIn("£33,400 STEM / £37,500 non-STEM", amp["verdict_reasons"][0])
+
+        # Non-exempt £35k -> STEM PhD £33,400 floor copy (no non-STEM PhD claim)
+        mid = evaluate_sponsorship_verdict({
+            "title": "Operations Coordinator",
+            "company": "Acme Ltd",
+            "salary": "£35,000",
+            "salary_max": 35000,
+            "desc_plain": "Coordinate operations.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(mid["verdict"], "unlikely")
+        self.assertIn("£33,400 floor", mid["verdict_reasons"][0])
+        self.assertNotIn("£37,500 non-STEM", mid["verdict_reasons"][0])
+
+        # Explicit refusal on £38k unmatched SOC stays ruled_out with refusal at verdict_reasons[0]
+        ref = evaluate_sponsorship_verdict({
+            "title": "Operations Manager",
+            "company": "Acme Ltd",
+            "salary": "£38,000",
+            "salary_max": 38000,
+            "desc_plain": "We are unable to offer visa sponsorship for this role.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(ref["verdict"], "ruled_out")
+        self.assertIn("not offered", ref["verdict_reasons"][0].lower())
+
+        # Practitioner-guarded SOCs & non-clinical NHS/uni roles
+        self.assertIsNone(match_soc_for_title("Nurse Recruitment Coordinator"))
+        self.assertIsNone(match_soc_for_title("Doctor Rota Coordinator"))
+        self.assertEqual(match_soc_for_title("Technical Recruiter")["soc"], "3571")
+        self.assertEqual(match_soc_for_title("Microbiologist")["soc"], "2112")
+        self.assertEqual(match_soc_for_title("Consultant Microbiologist")["soc"], "2212")
+        self.assertEqual(match_soc_for_title("Dental Hygienist")["soc"], "3213")
+        self.assertEqual(match_soc_for_title("Nursery Practitioner")["soc"], "3232")
+        self.assertEqual(match_soc_for_title("Phlebotomist")["soc"], "6131")
+        self.assertEqual(match_soc_for_title("Band 5 Audiologist")["soc"], "2259")
+        self.assertEqual(match_soc_for_title("SENCO")["soc"], "2316")
+        self.assertEqual(match_soc_for_title("Secondary Art Teacher")["soc"], "2313")
+        self.assertIsNone(match_soc_for_title("TEFL Teacher"))
 
 
 if __name__ == "__main__":

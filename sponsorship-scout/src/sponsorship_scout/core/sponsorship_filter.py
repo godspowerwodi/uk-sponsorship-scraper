@@ -95,7 +95,7 @@ def get_shortage_policy_epoch(as_of: str = "") -> str:
 
 
 def get_verdict_rules_version(as_of: str = "") -> str:
-    return f"v5:{get_shortage_policy_epoch(as_of)}"
+    return f"v6:{get_shortage_policy_epoch(as_of)}"
 
 
 def effective_occupation_status(occ: Optional[Dict[str, Any]], title: str = "", as_of: str = "") -> Dict[str, Any]:
@@ -275,8 +275,8 @@ SOC_RULES: List[Dict[str, Any]] = [
     # 2. NHS, Healthcare & Life Sciences
     {"soc": "2253", "name": "Dental practitioners", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:dentists?|orthodontists?|dental\s+surgeons?|endodontists?|periodontists?|prosthodontists?)\b", re.I)},
     {"soc": "2240", "name": "Veterinarians", "tier": "higher_skilled", "rate": 49500, "lowerRate": 38000, "rx": re.compile(r"\b(?:veterinary\s+surgeons?|vet\s+surgeons?|veterinarians?)\b", re.I)},
-    {"soc": "2212", "name": "Specialist medical practitioners", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:consultant\s+(?:in\s+|physician|surgeon|anaesthetist|psychiatrist|paediatrician|radiologist|oncologist|cardiologist|neurologist|obstetrician|gynaecologist|pathologist|dermatologist|ophthalmologist)|specialty\s+doctor|specialist\s+registrar|st[3-8]\b|registrar\s+(?:in\s+|doctor)|(?<!dental\s)(?<!veterinary\s)(?<!vet\s)(?<!tree\s)surgeon|anaesthetist|psychiatrist|radiologist|paediatrician)\b", re.I)},
-    {"soc": "2211", "name": "Generalist medical practitioners", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:general\s+practitioner|salaried\s+gp\b|gp\s+partner|foundation\s+doctor|clinical\s+fellow|junior\s+doctor|locum\s+doctor|sho\b|trust\s+grade\s+doctor|resident\s+doctor|\bdoctor\b(?!.*\b(?:who|of\s+philosophy)\b))\b", re.I)},
+    {"soc": "2212", "name": "Specialist medical practitioners", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:consultant\s+(?:in\s+|physician|surgeon|anaesthetist|psychiatrist|paediatrician|radiologist|oncologist|cardiologist|neurologist|obstetrician|gynaecologist|pathologist|dermatologist|ophthalmologist|haematologist|geriatrician|gastroenterologist|rheumatologist|endocrinologist|nephrologist|urologist|histopathologist|microbiologist|virologist|neonatologist|intensivist|palliative\s+medicine)|specialty\s+doctor|specialist\s+registrar|specialty\s+trainee|core\s+(?:surgical|medical)\s+trainee|internal\s+medicine\s+trainee|\b(?:st[1-8]|ct[1-3]|imt[1-3])\b|registrar\s+(?:in\s+|doctor)|(?<!dental\s)(?<!veterinary\s)(?<!vet\s)(?<!tree\s)surgeon|anaesthetist|psychiatrist|radiologist|paediatrician)\b", re.I)},
+    {"soc": "2211", "name": "Generalist medical practitioners", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:general\s+practitioner|salaried\s+gp\b|gp\s+partner|foundation\s+(?:doctor|trainee|year\s*[12])|\bfy[12]\b|clinical\s+fellow|junior\s+doctor|locum\s+doctor|sho\b|trust\s+grade\s+doctor|resident\s+doctor|\bdoctor\b(?!.*\b(?:who|of\s+philosophy)\b))\b", re.I)},
     {"soc": "2231", "name": "Midwifery nurses", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\bmidwi(?:fe|ves|fery)\b", re.I)},
     {"soc": "2235", "name": "Registered mental health nurses", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:mental\s+health\s+nurses?|rmn\b|psychiatric\s+nurses?)\b", re.I)},
     {"soc": "2236", "name": "Registered children’s nurses", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:children['’]?s\s+nurses?|paediatric\s+nurses?|pediatric\s+nurses?|neonatal\s+nurses?|rscn\b)\b", re.I)},
@@ -285,12 +285,16 @@ SOC_RULES: List[Dict[str, Any]] = [
     {"soc": "2232", "name": "Registered community nurses", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:community\s+nurses?|district\s+nurses?|health\s+visitors?|school\s+nurses?|practice\s+nurses?)\b", re.I)},
     {"soc": "3240", "name": "Veterinary nurses", "tier": "medium_transitional", "rate": 33400, "lowerRate": 25000, "rx": re.compile(r"\bveterinary\s+nurses?\b", re.I)},
     {"soc": "6133", "name": "Dental nurses", "tier": "medium_transitional", "rate": 0, "lowerRate": 0, "rx": re.compile(r"\bdental\s+nurses?\b", re.I)},
+    {"soc": "3213", "name": "Medical and dental technicians", "tier": "medium_transitional", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:dental\s+hygienists?|dental\s+therapists?|dental\s+technicians?)\b", re.I)},
+    {"soc": "3232", "name": "Early education and childcare practitioners", "tier": "medium_transitional", "rate": 33400, "lowerRate": 25000, "rx": re.compile(r"\b(?:nursery\s+(?:nurses?|practitioners?)|early\s+years\s+(?:practitioners?|educators?))\b", re.I)},
     {"soc": "2237", "name": "Other registered nursing professionals", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:registered\s+nurses?|staff\s+nurses?|charge\s+nurses?|rgn\b|ward\s+sisters?|matrons?|\bnurses?\b(?!\s+(?:assistants?|auxiliar(?:y|ies)|aides?)))\b", re.I)},
     {"soc": "2221", "name": "Physiotherapists", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\bphysiotherapists?\b", re.I)},
     {"soc": "2222", "name": "Occupational therapists", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\boccupational\s+therapists?\b", re.I)},
     {"soc": "2223", "name": "Speech and language therapists", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\bspeech\s+and\s+language\s+therapists?\b", re.I)},
     {"soc": "2224", "name": "Psychotherapists and cognitive behaviour therapists", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:psychotherapists?|cbt\s+therapists?|cognitive\s+behavio(?:u)?r(?:al)?\s+therapists?)\b", re.I)},
-    {"soc": "2225", "name": "Clinical psychologists", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:clinical\s+psychologists?|counselling\s+psychologists?|educational\s+psychologists?)\b", re.I)},
+    {"soc": "2225", "name": "Clinical psychologists", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\bclinical\s+psychologists?\b", re.I)},
+    {"soc": "2226", "name": "Other psychologists", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:counselling|educational|forensic|health|occupational|sports?)\s+psychologists?\b", re.I)},
+    {"soc": "2259", "name": "Other health professionals not elsewhere classified.", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:audiologists?|operating\s+department\s+practitioners?|\bodp\b|(?:cardiac|respiratory|neuro|clinical)\s+physiologists?|orthotists?|prosthetists?|medical\s+physicists?|nuclear\s+medicine\s+scientists?)\b", re.I)},
     {"soc": "2254", "name": "Medical radiographers", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\b(?:radiographers?|sonographers?)\b", re.I)},
     {"soc": "2255", "name": "Paramedics", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\bparamedics?\b", re.I)},
     {"soc": "2256", "name": "Podiatrists", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\bpodiatrists?\b", re.I)},
@@ -299,6 +303,7 @@ SOC_RULES: List[Dict[str, Any]] = [
     {"soc": "2252", "name": "Optometrists", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": True, "rx": re.compile(r"\boptometrists?\b", re.I)},
     {"soc": "6136", "name": "Senior care workers", "tier": "isl", "onIsl": True, "rate": 33400, "lowerRate": 25000, "health": True, "inUkOnly": True, "rx": re.compile(r"\b(?:senior\s+(?:night\s+|day\s+|bank\s+|residential\s+|home\s+)?(?:care\s*(?:&|and)\s*support\s+workers?|care\s+support\s+workers?|care\s+workers?|care\s+assistants?|care\s+practitioners?|carers?|healthcare\s+assistants?)|senior\s+(?:residential|healthcare|health\s+care|social\s+care|domiciliary|supported\s+living|waking\s+night|adult\s+care|dementia|learning\s+disabilit(?:y|ies))\s+support\s+workers?)\b", re.I)},
     {"soc": "6135", "name": "Care workers and home carers", "tier": "isl", "onIsl": True, "rate": 33400, "lowerRate": 25000, "health": True, "inUkOnly": True, "rx": re.compile(r"\b(?:care\s*(?:&|and)\s*support\s+workers?|care\s+support\s+workers?|care\s+workers?|healthcare\s+assistants?|care\s+assistants?|care\s+practitioners?|personal\s+care\s+(?:assistants?|workers?)|(?:home|night|day|bank|domiciliary|live[\s-]?in|waking\s+night)\s+carers?|waking\s+night\s+(?:care\s+workers?|support\s+workers?)|domiciliary\s+care\s+workers?|supported\s+living\s+(?:workers?|support\s+workers?)|(?:residential|healthcare|health\s+care|mental\s+health|clinical|social\s+care|domiciliary|community|adult\s+care|dementia|autism|learning\s+disabilit(?:y|ies))\s+support\s+workers?)\b", re.I)},
+    {"soc": "6131", "name": "Nursing auxiliaries and assistants", "tier": "isl", "onIsl": True, "rate": 25000, "lowerRate": 25000, "rx": re.compile(r"\b(?:phlebotomists?|nursing\s+auxiliar(?:y|ies)|maternity\s+support\s+workers?)\b", re.I)},
     {"soc": "2113", "name": "Biochemists and biomedical scientists", "tier": "higher_skilled", "rate": 45900, "lowerRate": 35100, "rx": re.compile(r"\b(?:biomedical\s+scientists?|biochemists?|molecular\s+biolog(?:ists?|y)|clinical\s+biochemists?)\b", re.I)},
     {"soc": "2112", "name": "Biological scientists", "tier": "higher_skilled", "onIsl": True, "rate": 40300, "lowerRate": 30700, "rx": re.compile(r"\b(?:microbiologists?|bioinformatics\s+scientists?|bioinformaticians?|immunologists?|geneticists?|pharmacologists?|biologists?|clinical\s+trial\s+(?:managers?|scientists?)|pharmacovigilance)\b", re.I)},
     # 3. Core Physical Engineering Disciplines
@@ -392,9 +397,11 @@ SOC_RULES: List[Dict[str, Any]] = [
     {"soc": "4129", "name": "Financial administrative occupations not elsewhere classified.", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 25000, "rx": re.compile(r"\b(?:mortgage\s+administrators?|treasury\s+assistants?|grants?\s+officers?|box\s+office\s+assistants?|revenue\s+assistants?|finance\s+administrators?)\b", re.I)},
     {"soc": "4132", "name": "Pensions and insurance clerks and assistants", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 25000, "rx": re.compile(r"\b(?:claims?\s+handlers?|pensions?\s+(?:administrators?|clerks?|assistants?)|insurance\s+(?:administrators?|clerks?|assistants?))\b", re.I)},
     {"soc": "2311", "name": "Higher education teaching professionals", "tier": "higher_skilled", "rate": 52600, "lowerRate": 40600, "rx": re.compile(r"\b(?:lecturers?|senior\s+lecturers?|associate\s+professors?|professors?|postdoctoral\s+(?:research(?:ers?)?|fellows?)|research\s+fellows?|teaching\s+fellows?|academic\s+fellows?)\b", re.I)},
-    {"soc": "2313", "name": "Secondary education teaching professionals", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": False, "rx": re.compile(r"\b(?:secondary\s+(?:school\s+)?teachers?|(?:maths|mathematics|science|physics|chemistry|biology|english|history|geography|computer\s+science|mfl)\s+teachers?|teachers?\s+of\s+(?:maths|mathematics|science|physics|chemistry|biology|english|history|geography|computing))\b", re.I)},
+    {"soc": "2315", "name": "Nursery education teaching professionals", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": False, "rx": re.compile(r"\b(?:nursery|early\s+years)\s+teachers?\b", re.I)},
+    {"soc": "2316", "name": "Special and additional needs education teaching professionals", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": False, "rx": re.compile(r"\b(?:(?:sen|send|special\s+(?:educational\s+)?needs)\s+(?:teachers?|co-?ordinators?)|send?co|teachers?\s+of\s+the\s+(?:deaf|blind|visually\s+impaired))\b", re.I)},
     {"soc": "2314", "name": "Primary education teaching professionals", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": False, "rx": re.compile(r"\b(?:primary\s+(?:school\s+)?teachers?|eyfs\s+teachers?|key\s+stage\s+[12]\s+teachers?|ks[12]\s+teachers?)\b", re.I)},
     {"soc": "6112", "name": "Teaching assistants", "tier": "medium_transitional", "rate": 0, "lowerRate": 0, "rx": re.compile(r"\b(?:(?:sen\s+|send\s+|primary\s+|secondary\s+|classroom\s+)?teaching\s+assistants?|learning\s+support\s+assistants?)\b", re.I)},
+    {"soc": "2313", "name": "Secondary education teaching professionals", "tier": "higher_skilled", "rate": 0, "lowerRate": 0, "nationalPayScale": True, "health": False, "rx": re.compile(r"^(?!.*\b(?:tefl|efl|esol)\b).*\b(?:secondary\s+(?:school\s+)?teachers?|(?:maths|mathematics|science|physics|chemistry|biology|english|history|geography|computer\s+science|computing|art|drama|music|pe|physical\s+education|re|religious\s+education|design\s+(?:and|&)\s+technology|business\s+studies|french|spanish|german|mfl|modern\s+foreign\s+languages|classroom|class|supply|subject)\s+teachers?|teachers?\s+of\s+(?:maths|mathematics|science|physics|chemistry|biology|english|history|geography|computing|art|drama|music|pe|physical\s+education|re|french|spanish|german|mfl))\b", re.I)},
     {"soc": "3314", "name": "Prison service officers (below principal officer)", "tier": "medium_transitional", "rate": 38800, "lowerRate": 31600, "rx": re.compile(r"\b(?:(?<!principal\s)(?<!senior\s)prison\s+(?:service\s+)?officers?|prison\s+custody\s+officers?)\b", re.I)},
     {"soc": "1253", "name": "Hairdressing and beauty salon managers and proprietors", "tier": "medium_transitional", "rate": 33400, "lowerRate": 27000, "rx": re.compile(r"\b(?:(?:hairdressing|beauty\s+salon|hair\s+salon|barber\s*shop|salon)\s+(?:managers?|proprietors?))\b", re.I)},
     {"soc": "5434", "name": "Chefs", "tier": "medium_transitional", "rate": 33400, "lowerRate": 25000, "rx": re.compile(r"\b(?:head\s+chefs?|sous\s+chefs?|executive\s+chefs?|chefs?\s+de\s+partie|pastry\s+chefs?|commis\s+chefs?|chefs?)\b", re.I)},
@@ -402,11 +409,21 @@ SOC_RULES: List[Dict[str, Any]] = [
 ]
 
 
+_PRACTITIONER_GUARDED_SOCS = {"2211", "2212", "2237", "2313", "2314", "2315", "2316"}
+_NON_PRACTITIONER_ROLE_RE = re.compile(
+    r"\b(?:recruit(?:ment|er|ing)|(?:rota|roster|medical\s+staffing)\s+(?:co-?ordinator|manager|officer|admin\w*|clerk)|secretar(?:y|ial)|medical\s+secretar\w*|reception(?:ist)?)\b",
+    re.I,
+)
+
+
 def match_soc_for_title(title: str, as_of: str = "") -> Optional[Dict[str, Any]]:
     t = re.sub(r"\s+", " ", str(title or "").replace("_", " ")).strip()
     if not t:
         return None
+    is_non_practitioner_admin = bool(_NON_PRACTITIONER_ROLE_RE.search(t))
     for rule in SOC_RULES:
+        if is_non_practitioner_admin and rule["soc"] in _PRACTITIONER_GUARDED_SOCS:
+            continue
         if rule["rx"].search(t):
             occ_status = effective_occupation_status(rule, t, as_of)
             general_floor = 33400 if occ_status["islDiscountActive"] else 41700
@@ -1918,13 +1935,17 @@ _CARE_CONTEXT_SIGNAL_RE = re.compile(
     re.IGNORECASE,
 )
 
-# NOTE: teaching assistant explicitly excluded from lower pay-scale exemptions!
-_LOWER_PAY_EXEMPT_TITLE_RE = re.compile(
-    r"\b(?:nurse|nursing|midwi|doctor|clinical|care\s+(?:worker|assistant)|carer|support\s+worker|healthcare|medical|phlebotom|pharmac(?:y|ist)|dental|dentist|physio|therapist|radiograph|paramedic|teacher|teaching(?!\s+assistants?\b)|lecturer|tutor|sen\b|send\b|early\s+years|nursery)\b",
+# Strict occupation-only Table 3 clinical/teaching lower pay-scale exemption (NO URL or company bypass!).
+_CLINICAL_LEAD_EXCEPTION_RE = re.compile(
+    r"\b(?:send?co|special\s+(?:educational\s+)?needs\s+co-?ordinators?|(?:clinical\s+)?nurse\s+managers?|ward\s+managers?|matrons?)\b",
     re.IGNORECASE,
 )
-_LOWER_PAY_EXEMPT_COMPANY_RE = re.compile(
-    r"\b(?:nhs|healthcare|health\s+care|care\s+(?:home|group|limited|ltd)|trust|hospital|clinic|surgery|medical\s+centre|school|academy|college|university)\b",
+_NON_CLINICAL_TITLE_GUARD_RE = re.compile(
+    r"\b(?:recruit(?:ment|er|ing)|rota|roster|medical\s+staffing|secretar(?:y|ial)|reception(?:ist)?|clerks?|billing|payroll|finance|account(?:ant|ing|s)|hr\b|human\s+resources|procurement|estates?|facilities|operations?|practice\s+managers?|service(?:s)?\s+managers?|business\s+managers?|commissioning|clinical\s+(?:systems?|coding|coders?|governance|audit|information|applications?|documentation|procurement|trials?)|medical\s+(?:billing|coding|coders?|records?|secretar\w*|writers?)|healthcare\s+(?:operations?|it\b|systems?|data|analytics?|finance|admin\w*|assistants?)|(?:project|programme|program)\s+managers?|it\s+support|systems?\s+(?:analysts?|leads?|managers?|admin\w*)|marketing|communications?|(?:tefl|efl|esol)\s+teachers?|teaching\s+assistants?|social\s+work\s+assistants?|nursery\s+(?:nurses?|practitioners?|assistants?)|early\s+years\s+(?:practitioners?|educators?|assistants?)|dental\s+(?:hygienists?|therapists?|technicians?|nurses?)|phlebotom\w*)\b",
+    re.IGNORECASE,
+)
+_LOWER_PAY_EXEMPT_TITLE_RE = re.compile(
+    r"\b(?:registered\s+nurses?|staff\s+nurses?|charge\s+nurses?|nurses?|nursing|matrons?|ward\s+managers?|midwi(?:fe|ves|fery)|doctors?|gp\b|dentists?|registrars?|clinical\s+fellows?|advanced\s+clinical\s+practitioners?|\bacp\b|pharmacists?|physiotherapists?|occupational\s+therapists?|speech\s+(?:and|&)\s+language\s+therapists?|radiographers?|sonographers?|paramedics?|audiologists?|operating\s+department\s+practitioners?|\bodp\b|(?:cardiac|respiratory|neuro|clinical)\s+physiologists?|orthoptists?|orthotists?|prosthetists?|podiatrists?|dietitians?|dieticians?|psychologists?|social\s+workers?|(?:primary|secondary|nursery|early\s+years|sen|send|special\s+(?:educational\s+)?needs|subject|class(?:room)?|supply|qualified)\s+teachers?|\bsend?co\b|special\s+(?:educational\s+)?needs\s+co-?ordinators?|teachers?\s+of\s+the\s+(?:deaf|blind|visually\s+impaired)|\bteachers?\b)\b",
     re.IGNORECASE,
 )
 
@@ -2222,12 +2243,17 @@ def _is_care_worker_uk_only(title: str, company: str, plain_desc: str, soc_info:
 
 
 def _is_exempt_from_standard_floor(job: Dict[str, Any], clean_title: str, soc_info: Optional[Dict[str, Any]]) -> bool:
+    _ = job
     if soc_info:
         return bool(soc_info.get("health") or soc_info.get("nationalPayScale"))
-    url = str(job.get("url") or "").lower()
-    if any(d in url for d in ("jobs.nhs.uk", "jobs.scot.nhs.uk", "teaching-vacancies.service.gov.uk", "jobs.ac.uk")):
+    t = re.sub(r"\s+", " ", str(clean_title or "").replace("_", " ")).strip()
+    if not t:
+        return False
+    if _CLINICAL_LEAD_EXCEPTION_RE.search(t):
         return True
-    return bool(_LOWER_PAY_EXEMPT_TITLE_RE.search(clean_title) or _LOWER_PAY_EXEMPT_COMPANY_RE.search(str(job.get("company") or "")))
+    if _NON_CLINICAL_TITLE_GUARD_RE.search(t):
+        return False
+    return bool(_LOWER_PAY_EXEMPT_TITLE_RE.search(t))
 
 
 def check_sponsor_licence_route(visa_routes: Any) -> Dict[str, Any]:
@@ -2320,7 +2346,7 @@ def evaluate_sponsorship_verdict(job: Dict[str, Any]) -> Dict[str, Any]:
 
     is_care_in_uk = _is_care_worker_uk_only(clean_title, company, plain_desc, soc_info, as_of)
     elementary_ineligible = is_ineligible_skilled_worker_title(clean_title)
-    exempt_floor = _is_exempt_from_standard_floor(job, clean_title, soc_info)
+    exempt_floor = is_care_in_uk or _is_exempt_from_standard_floor(job, clean_title, soc_info)
     route_check = check_sponsor_licence_route(job.get("visa_routes"))
 
     reasons: List[str] = []
@@ -2411,6 +2437,17 @@ def evaluate_sponsorship_verdict(job: Dict[str, Any]) -> Dict[str, Any]:
                 reasons.append(
                     f"Pay ({pay_label}) is below the standard SOC {soc_info['soc']} going rate (£{binding_rate:,}) — check New Entrant / PhD discounts"
                 )
+        elif not soc_info and not exempt_floor and annual_est < general_floor:
+            if verdict != "ruled_out":
+                verdict = "unlikely"
+            if annual_est < 37500:
+                reasons.append(
+                    f"Pay ({pay_label}) is below the £41,700 standard Skilled Worker threshold. Qualifies only with a New Entrant (under 26 or switching from a UK Student/Graduate visa, max 4 years total) or relevant STEM PhD discount (£33,400 floor)."
+                )
+            else:
+                reasons.append(
+                    f"Pay ({pay_label}) is below the £41,700 standard Skilled Worker threshold. Qualifies only with a New Entrant (under 26 or switching from a UK Student/Graduate visa, max 4 years total) or relevant PhD discount (£33,400 STEM / £37,500 non-STEM)."
+                )
         elif (
             not is_national_scale
             and annual_min > 0
@@ -2464,7 +2501,9 @@ def evaluate_sponsorship_verdict(job: Dict[str, Any]) -> Dict[str, Any]:
         if _BANK_ZERO_HOURS_RE.search(clean_title) or _BANK_ZERO_HOURS_RE.search(salary):
             verdict = "unlikely"
             reasons.append("Bank / zero-hours role: Skilled Worker visas require guaranteed contracted hours")
-        is_generic_nat_bp = bool(soc_info and soc_info.get("nationalPayScale")) and not bool(_ROLE_SPECIFIC_CONDITIONAL_RE.search(full_text))
+        is_generic_nat_bp = bool(
+            (soc_info and soc_info.get("nationalPayScale")) or (exempt_floor and not is_care_in_uk)
+        ) and not bool(_ROLE_SPECIFIC_CONDITIONAL_RE.search(full_text))
         if conditional_disc and not is_generic_nat_bp:
             verdict = "unlikely"
             reasons.append("Advert warns sponsorship is not guaranteed or not all roles qualify")

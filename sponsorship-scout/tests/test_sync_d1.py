@@ -178,7 +178,7 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
             allow_verdict_refresh=True,
         )
         self.assertEqual(res1["upserted"], 4)
-        self.assertEqual(res1["summary_verdict_version"], "v5:pre2027")
+        self.assertEqual(res1["summary_verdict_version"], "v6:pre2027")
         # Structured GOV.UK Teaching Vacancies row must keep confirmed verdict & sponsorship_confirmed=1 even with no visa wording in body
         gov_row = d1.query("SELECT verdict, sponsorship_confirmed FROM jobs WHERE id = 'job-gov-teach'")[0]
         self.assertEqual(gov_row["verdict"], "confirmed")
@@ -236,17 +236,17 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
         )
         self.assertEqual(res_done["narrow_refreshed"], 3)
         self.assertEqual(res_done["remaining_stale"], 0)
-        self.assertEqual(res_done["summary_verdict_version"], "v5:2027tsl")
+        self.assertEqual(res_done["summary_verdict_version"], "v6:2027tsl")
         self.assertEqual(d1.get_fts_touch_count(), 0)
 
         gov_after = d1.query("SELECT verdict, sponsorship_confirmed, verdict_version FROM jobs WHERE id = 'job-gov-teach'")[0]
         self.assertEqual(gov_after["verdict"], "confirmed")
         self.assertEqual(gov_after["sponsorship_confirmed"], 1)
-        self.assertEqual(gov_after["verdict_version"], "v5:2027tsl")
+        self.assertEqual(gov_after["verdict_version"], "v6:2027tsl")
 
         it_sup_after = d1.query("SELECT verdict, verdict_version FROM jobs WHERE id = 'job-it-sup'")[0]
         self.assertEqual(it_sup_after["verdict"], "unlikely")
-        self.assertEqual(it_sup_after["verdict_version"], "v5:2027tsl")
+        self.assertEqual(it_sup_after["verdict_version"], "v6:2027tsl")
         self.assertEqual(d1.query("SELECT COUNT(*) AS c FROM expired_job_stubs")[0]["c"], 0)
 
 
