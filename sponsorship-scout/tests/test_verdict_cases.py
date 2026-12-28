@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_122_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 122)
+    def test_all_158_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 158)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
