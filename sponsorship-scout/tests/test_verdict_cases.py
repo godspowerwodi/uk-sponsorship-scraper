@@ -764,6 +764,21 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Social Worker - Adult Services Operations", "company": "Birmingham City Council", "salary": "£35,000", "salary_max": 35000, "desc_plain": "Qualified social worker."}, "as_of": "2027-01-02"},
             {"job": {"title": "Teacher", "company": "Dance Academy", "salary": "£28,000", "salary_max": 28000, "desc_plain": "Teach dance classes."}, "as_of": "2027-01-02"},
             {"job": {"title": "Class Teacher", "company": "Yoga Studio", "salary": "£30,000", "salary_max": 30000, "desc_plain": "Lead yoga classes."}, "as_of": "2027-01-02"},
+            # Claude Opus Round 3 regressions (Node<->Python 1:1 parity)
+            {"job": {"title": "Senior House Officer (SHO) - Surgery", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Surgical rotation. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior House Officer", "company": "NHS Trust", "salary": "£45,000", "salary_max": 45000, "desc_plain": "Acute rotation. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Resident Medical Officer", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Resident ward cover. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Cardiology Coordinator CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Coordinate cardiology clinics."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Radiology Coordinator - Canterbury CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Coordinate radiology bookings."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Psychiatry Clerk ST4", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Ward clerk in psychiatry."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Pathology Driver ST4", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Collect pathology specimens."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Cardiology Sister CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Senior ward sister in cardiology."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Doctor Liaison Lead", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Liaise with agency doctors."}, "as_of": "2027-01-02"},
+            {"job": {"title": "GP Assistant", "company": "Primary Care Group", "salary": "£34,000", "salary_max": 34000, "desc_plain": "Assist GP reception and admin."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Classroom Teacher", "company": "Outwood Grange Academies Trust", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach primary pupils."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Yoga Teacher", "company": "Oak School of Yoga", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach yoga classes."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "London School of English", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach English to adult visitors."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher Training Coordinator", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Coordinate teacher training placements."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
