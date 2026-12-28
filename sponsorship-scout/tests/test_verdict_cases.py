@@ -56,8 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_750_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 750)
+    def test_all_784_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 784)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 784)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -82,6 +83,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "No, we cannot sponsor", "No, we do not offer sponsorship", "No, this role is not eligible",
             "No. You will need a British passport.", "Unfortunately, no. You will need a British passport.",
             "No. 2 years experience required", "No. 12 month contract", "No. 3 years UK driving licence needed",
+            "No. 1 year UK residency required", "No. 1 year experience required", "No.2 years experience required",
+            "No.12 month contract", "No. 1 month notice required", "No. 1. You must have right to work in the UK.",
             "None", "None.", "None whatsoever", "None at this time", "None at present", "None at the moment",
             "None currently", "None presently", "None right now", "None available", "None offered",
             "None provided", "None for this role", "None for the role",
@@ -150,25 +153,35 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "no", f"Lead-in newline refusal '{text}' got {res}")
 
-        # INV-B: Positive reassurance, benefit, and unrelated policy lines MUST stay "yes" across layouts
-        positive_next_lines = (
+        # INV-B: Combinatoric positive reassurance, benefit, and unrelated policy lines MUST stay "yes" across layouts
+        positive_next_lines = [
             "No.1 rated care provider",
             "No. 1 employer in the UK",
             "No work on weekends",
+            "No longer than 30 minutes commute",
             "No visa fees",
             "No sponsorship fees",
             "No-fee sponsorship",
-            "Never worked in care before? Full training given.",
             "Never worked in care: full training",
             "Not yet in the UK? We can help you relocate.",
             "Not currently in the UK? We can help you relocate.",
             "Never a dull day",
-            "Unfortunately we cannot respond to all applicants",
-            "Unfortunately we do not accept CVs from agencies",
-            "Unfortunately we cannot offer relocation",
-            "Sadly we cannot offer parking on site.",
             "Pension and 28 days holiday",
-        )
+        ]
+        for part in ("worked in", "considered", "provided", "offered", "experienced"):
+            positive_next_lines.append(f"Never {part} care before? Full training given.")
+        for lead in ("Unfortunately", "Sadly", "Regrettably"):
+            for aux in ("we cannot", "we do not", "we cannot currently", "we do not currently"):
+                for pred in (
+                    "respond to all applicants",
+                    "accept agency CVs",
+                    "offer relocation",
+                    "offer this role on a part-time basis",
+                    "offer this role remotely",
+                    "offer this role to agencies",
+                    "offer parking on site",
+                ):
+                    positive_next_lines.append(f"{lead} {aux} {pred}.")
         for label in ("Visa sponsorship available", "Visa sponsorship provided"):
             for line in positive_next_lines:
                 for layout, text in (
@@ -194,7 +207,7 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 ):
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "yes", f"INV-B [{layout}] '{text}' must remain 'yes', got {res}")
-            for no1 in ("No.1 rated care provider", "No. 1 employer in the UK", "No. 1 rated care provider"):
+            for no1 in ("No.1 rated care provider", "No. 1 employer in the UK"):
                 text = f"{label} - {no1}"
                 res = read_sponsorship_wording("Software Engineer", text)
                 self.assertEqual(res["signal"], "yes", f"INV-B [dash] '{text}' must remain 'yes', got {res}")

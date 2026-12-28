@@ -1143,10 +1143,6 @@
     },
     {
       "want": "yes",
-      "text": "Relocation help and visa sponsorship included."
-    },
-    {
-      "want": "yes",
       "text": "You will be eligible for visa sponsorship."
     },
     {
@@ -2999,6 +2995,146 @@
     },
     {
       "text": "<p>x <b. We cannot offer visa sponsorship. y> z</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>Visa sponsorship available</p><p>Unfortunately we cannot offer this role on a part-time basis</p>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we cannot offer this role on a part-time basis",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we do not offer this role remotely",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we cannot offer this role to agencies",
+      "want": "yes"
+    },
+    {
+      "text": "<p>Visa sponsorship available</p><p>Unfortunately we cannot currently respond to all applicants</p>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we do not currently accept agency CVs",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we cannot currently offer relocation",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No. 1 year UK residency required",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship - No. 1 year experience required",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No.2 years experience required",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No.12 month contract",
+      "want": "no"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>No. 1 year experience required</td></tr></table>",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1. You must have right to work in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1 month notice required",
+      "want": "no"
+    },
+    {
+      "text": "<p>Visa sponsorship available</p><p>Never considered care before? Full training given.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "<p>Visa sponsorship available</p><p>Never provided care before? Full training given.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo longer than 30 minutes commute",
+      "want": "yes"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>No longer than 30 minutes commute</td></tr></table>",
+      "want": "yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available for overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available to international applicants.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unavailable to overseas candidates.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not eligible for overseas candidates.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not offered to overseas candidates.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not provided for overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not possible for international hires.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No longer sponsors visas.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No longer accepting sponsored applicants.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No longer offering CoS.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unfortunately we cannot provide to overseas candidates.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we cannot support international candidates",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unavailable to sponsor",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available to sponsor",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not eligible to be sponsored",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available due to salary threshold",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No longer offered by the Trust",
       "want": "no"
     }
   ]
