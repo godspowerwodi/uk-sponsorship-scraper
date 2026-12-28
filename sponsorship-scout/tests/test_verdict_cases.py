@@ -56,8 +56,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_661_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 661)
+    def test_all_683_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 683)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -134,6 +134,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         ):
             self.assertNotEqual(read_sponsorship_wording("Software Engineer", unrec)["signal"], "yes")
 
+        # Lead-in newline INV-A: Unfortunately/Regrettably/Sadly + no + free-text tails on next line MUST return "no"
+        for label in ("Visa sponsorship available", "Visa sponsorship"):
+            for lead in ("Unfortunately, no", "Unfortunately no", "Regrettably, no", "Sadly no"):
+                for tail in (". You will need a British passport.", ", British citizens only", ". Location: London"):
+                    text = f"{label}\n{lead}{tail}"
+                    res = read_sponsorship_wording("Software Engineer", text)
+                    self.assertEqual(res["signal"], "no", f"Lead-in newline refusal '{text}' got {res}")
+
         # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
         perf_probes = [
             ("entities", lambda n: "&amp;" * n + " We do not offer visa sponsorship."),
@@ -145,6 +153,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             ("closed_li_br_text", lambda n: "<li>" + "a" * n + "<br>b</li> visa"),
             ("repeated_unclosed_li_text", lambda n: ("<li>" + "a" * 40) * max(1, n // 40) + " visa"),
             ("unclosed_li_attr", lambda n: "<li " * n + " visa"),
+            ("dash_no_fee_token", lambda n: "Visa sponsorship - no-fee " + "a" * n),
+            ("offer_dash_no_fee_token", lambda n: "We offer visa sponsorship - no-fee " + "a" * n),
+            ("unclosed_paren_lines", lambda n: "visa (\n" * n),
         ]
         for name, make in perf_probes:
             read_sponsorship_wording("Software Engineer", make(100))

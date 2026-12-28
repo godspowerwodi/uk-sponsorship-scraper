@@ -558,7 +558,7 @@ _KV_NEG_CURRENTLY_FRAG_SRC = (
 )
 
 _KV_NEG_NONE_FRAG_SRC = (
-    r"none(?:\s+(?:at\s+(?:this\s+time|present|the\s+moment)|currently|presently|right\s+now|"
+    r"none(?:\s+(?:whatsoever|at\s+(?:this\s+time|present|the\s+moment)|currently|presently|right\s+now|"
     r"available|offered|provided|for\s+(?:this|the)\s+(?:role|post|position|vacancy|job))\b|\s*(?=$|[.!,;–—()|/•·\]-]))"
 )
 
@@ -572,7 +572,8 @@ _KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC = (
 
 _NO_PUNCT_CONT_SRC = (
     r"(?:sorry|apologies|unfortunately|regrettably|sadly|longer|"
-    r"uk\s+(?:only|applicants?|residents?|citizens?|work\s+permits?)|work\s+permits?|"
+    r"british\s+(?:citizens?|nationals?|passports?)|"
+    r"uk\s+(?:only|applicants?|residents?|citizens?|passports?|work\s+permits?)|work\s+permits?|"
     r"(?:existing\s+|current\s+)?right\s+to\s+work|applicants?\s+must|candidates?\s+must|you\s+must|must\s+have|cannot|can\s+not|can't|"
     r"do\s+not|don't|will\s+not|won't|we|this|for|currently|presently|at\s+(?:this|present|the\s+moment)|not|"
     r"available|offered|provided|cos|certificate|unable|ineligible|"
@@ -582,7 +583,8 @@ _NO_PUNCT_CONT_SRC = (
 
 _NO_SPACE_CONT_SRC = (
     r"(?:sorry|apologies|unfortunately|regrettably|sadly|longer|"
-    r"uk\s+(?:only|applicants?|residents?|citizens?|work\s+permits?)|work\s+permits?|"
+    r"british\s+(?:citizens?|nationals?|passports?)|"
+    r"uk\s+(?:only|applicants?|residents?|citizens?|passports?|work\s+permits?)|work\s+permits?|"
     r"applicants?\s+must|candidates?\s+must|you\s+must|must\s+have|cannot|can\s+not|can't|"
     r"do\s+not|don't|will\s+not|won't|we|this|for|currently|presently|at\s+(?:this|present|the\s+moment)|not|"
     r"available|offered|provided|cos|certificate|unable|ineligible|"
@@ -601,7 +603,9 @@ _KNOWN_NEXT_FIELD_LABEL_SRC = (
     r"grade|band|level|start\s+date|closing\s+date|deadline|reference|ref|benefits?|perks?|company|employer|visa|sponsorship)\s*:"
 )
 
-_NOT_CONT_COLON_FIELD_SRC = rf"(?!(?:\s*(?!{_KNOWN_NEXT_FIELD_LABEL_SRC})[a-z0-9/&()-]+){{0,3}}\s*:)"
+_NOT_CONT_COLON_FIELD_SRC = (
+    rf"(?!(?:\s*:|\s+(?!{_KNOWN_NEXT_FIELD_LABEL_SRC})[a-z0-9/&()-]+(?:\s+(?!{_KNOWN_NEXT_FIELD_LABEL_SRC})[a-z0-9/&()-]+){{0,2}}\s*:))"
+)
 
 _DASH_REASSURANCE_TAIL_SRC = (
     rf"(?:no-(?:fee|fees|cost|costs|charge|charges|nonsense|obligation|hassle|pressure|strings|ego|blame|bias|jargon|faff|tie|clawback|deposit|commission|micromanagement)\b{_NOT_CONT_COLON_FIELD_SRC}|"
@@ -620,14 +624,18 @@ _KV_INLINE_NONE_SRC = (
 )
 
 _KV_INLINE_NOT_SRC = (
-    r"not\s+(?:at\s+(?:this\s+time|present|the\s+moment)\b|"
-    r"(?:currently|presently)\b(?!\s+in\s+the\s+(?:uk|united\s+kingdom)\b)|"
+    r"not\s+(?:at\s+(?:this\s+time|present|the\s+moment)\b|yet\b|on\s+this\s+occasion\b|"
+    r"(?:currently|presently)\b(?!\s+in\s+the\s+(?:uk|united\s+kingdom)\s*\?)|"
     r"for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)\b|for\s+this\b|"
     r"available(?!\s+for\s+(?:100%\s+|fully\s+)?(?:remote|home|hybrid)\b)\b|offered\b|provided\b|supported\b|"
     r"eligible(?!\s+for\s+(?:100%\s+|fully\s+)?(?:remote|home|hybrid|bonus)\b)\b|applicable\b|included\b|possible\b|on\s+offer\b)"
 )
 
 _KV_INLINE_UNABLE_SRC = r"unable\b"
+
+_KV_INLINE_CANNOT_BE_SRC = (
+    r"(?:never\b|cannot\s+be\s+(?:offered|provided|supported|granted|issued|arranged|sponsored)\b)"
+)
 
 _KV_INLINE_CURRENTLY_SRC = (
     rf"(?:currently|presently)\s+(?:unavailable\b|ineligible\b|{_KV_INLINE_NOT_SRC}|{_KV_INLINE_UNABLE_SRC})"
@@ -648,8 +656,8 @@ _BARE_COLON_NO_AGENCY_EXEMPT_SRC = (
 
 _KV_NEG_NON_NO_BRANCH_SRC = (
     rf"(?:(?:unfortunately|regrettably|sadly),?\s+(?:not\b(?!\s+(?:only|just|merely|simply|a\s+problem|an\s+issue|a\s+barrier|required|needed|necessary)\b)|"
-    rf"{_KV_INLINE_CURRENTLY_SRC}|{_KV_INLINE_NOT_SRC}|{_KV_INLINE_UNABLE_SRC}|{_KV_INLINE_NONE_SRC}|n/a\b|false\b|unavailable\b|ineligible\b)|"
-    rf"{_KV_INLINE_CURRENTLY_SRC}|{_KV_INLINE_NOT_SRC}|{_KV_INLINE_UNABLE_SRC}|{_KV_INLINE_NONE_SRC}|n/a\b|false\b|unavailable\b|ineligible\b)"
+    rf"{_KV_INLINE_CURRENTLY_SRC}|{_KV_INLINE_NOT_SRC}|{_KV_INLINE_UNABLE_SRC}|{_KV_INLINE_CANNOT_BE_SRC}|{_KV_INLINE_NONE_SRC}|n/a\b|false\b|unavailable\b|ineligible\b)|"
+    rf"{_KV_INLINE_CURRENTLY_SRC}|{_KV_INLINE_NOT_SRC}|{_KV_INLINE_UNABLE_SRC}|{_KV_INLINE_CANNOT_BE_SRC}|{_KV_INLINE_NONE_SRC}|n/a\b|false\b|unavailable\b|ineligible\b)"
 )
 
 _UNANSWERED_YES_NO_OPTION_RE = re.compile(
@@ -1417,8 +1425,24 @@ _SENTENCE_SPLIT_RE = re.compile(
 
 
 _ENTITY_ENCODED_HTML_RE = re.compile(
-    r"(?:&(?:amp;)?lt;|&(?:amp;)?#(?:0*60|x0*3c);?)\s*/?(?:p|div|br|ul|ol|li|dl|dt|dd|h[1-6]|tr|td|th|table)\b",
+    r"(?:&(?:amp;|#0*38;|#x0*26;)?lt;|&(?:amp;|#0*38;|#x0*26;)?#(?:0*60|x0*3c);?)\s*/?(?:p|div|br|ul|ol|li|dl|dt|dd|h[1-6]|tr|td|th|table|strong|b|em|i|span|a)\b",
     re.IGNORECASE,
+)
+_SIGNAL_MOJIBAKE_TRIGGER_RE = re.compile(r"[\u00e2\u00c2\u00c3\u00ef]")
+_SIGNAL_MOJIBAKE_REPLACEMENTS = (
+    (re.compile(r"\u00e2\u20ac\u2122|\u00e2\u0080\u0099"), "’"),
+    (re.compile(r"\u00e2\u20ac\u02dc|\u00e2\u0080\u0098"), "‘"),
+    (re.compile(r"\u00e2\u20ac\u0153|\u00e2\u0080\u009c"), "“"),
+    (re.compile(r"\u00e2\u20ac[\u009d\u009e]|\u00e2\u0080\u009d"), "”"),
+    (re.compile(r"\u00e2\u20ac\u201c|\u00e2\u0080\u0093"), "–"),
+    (re.compile(r"\u00e2\u20ac\u201d|\u00e2\u0080\u0094"), "—"),
+    (re.compile(r"\u00e2\u20ac\u00a2|\u00e2\u0080\u00a2"), "•"),
+    (re.compile(r"\u00e2\u20ac\u00a6|\u00e2\u0080\u00a6"), "…"),
+    (re.compile(r"\u00e2\u201a\u00ac"), "€"),
+    (re.compile(r"\u00c2\u00a3"), "£"),
+    (re.compile(r"\u00c2\u00b7"), "·"),
+    (re.compile(r"\u00c2\u00a0|\u00c2(?=\s)"), " "),
+    (re.compile(r"\u00ef\u00bf\u00bd"), ""),
 )
 _VISA_SHY_SPONSORSHIP_RE = re.compile(r"\b(visa)\u00AD+(sponsorship)\b", re.IGNORECASE)
 _UNICODE_SPACES_RE = re.compile(r"[\u00A0\u2002-\u200A\u202F\u205F\u3000]")
@@ -1434,6 +1458,9 @@ def _decode_basic_html_entities(text: Any) -> str:
             s = html.unescape(s)
             if s == prev:
                 break
+    if _SIGNAL_MOJIBAKE_TRIGGER_RE.search(s):
+        for pat, rep in _SIGNAL_MOJIBAKE_REPLACEMENTS:
+            s = pat.sub(rep, s)
     s = _VISA_SHY_SPONSORSHIP_RE.sub(r"\1 \2", s).replace("\u00AD", "")
     s = _UNICODE_SPACES_RE.sub(" ", s)
     return s
@@ -1476,7 +1503,7 @@ _BARE_KV_POS_ANSWER_RE = re.compile(
 )
 
 _BULLET_NO_CONT_SRC = (
-    rf"no(?:\s*[.!]?$|\s*(?:[|/•·\]]|\([^)]{{1,40}}\)[.!]?$)|\s+longer(?:\s+(?:available|offered|provided|supported|eligible|possible|sponsoring))?[.!]?$|\s*[,–—-]\s*(?:sorry|apologies|unfortunately|regrettably|sadly|uk\s+(?:only|applicants?\s+only|residents?\s+only|citizens?\s+only)|(?:existing\s+|current\s+)?right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?(?:\s+(?:is\s+)?(?:required|needed|necessary))?|(?:you|applicants?|candidates?)\s+must\s+(?:already\s+)?(?:have|hold)\s+(?:the\s+|a\s+|valid\s+|existing\s+)?right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?|{_KV_NEG_NOT_FRAG_SRC}(?:\s+(?:for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)|at\s+(?:this\s+time|present|the\s+moment)))?|{_KV_NEG_CURRENTLY_FRAG_SRC})[.!]?$)"
+    rf"no(?:\s*[.!]?$|\s*(?:[|/•·\]]|\([^)]{{1,40}}\)[.!]?$)|\s+longer(?:\s+(?:available|offered|provided|supported|eligible|possible|sponsoring))?[.!]?$|\s*[,–—-]\s*(?:sorry|apologies|unfortunately|regrettably|sadly|british\s+(?:citizens?|nationals?|passports?)(?:\s+only)?|uk\s+(?:only|applicants?\s+only|residents?\s+only|citizens?\s+only|passports?\s+required)|(?:existing\s+|current\s+)?right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?(?:\s+(?:is\s+)?(?:required|needed|necessary))?|(?:you|applicants?|candidates?)\s+must\s+(?:already\s+)?(?:have|hold)\s+(?:the\s+|a\s+|valid\s+|existing\s+)?right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?|{_KV_NEG_NOT_FRAG_SRC}(?:\s+(?:for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)|at\s+(?:this\s+time|present|the\s+moment)))?|{_KV_NEG_CURRENTLY_FRAG_SRC})[.!]?$)"
 )
 
 _BULLET_KV_NEG_ANSWER_RE = re.compile(
@@ -1489,12 +1516,16 @@ _LABEL_REASSURANCE_NEXT_LINE_RE = re.compile(
     re.IGNORECASE,
 )
 
+_NO_LEADIN_ANSWER_BRANCH_SRC = (
+    rf"no(?:\s*$|\s*(?:[.!,;–—]|\s+-)(?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s*(?:[|/•·)\]]|\([^)]{{1,40}}\))|\s+{_NO_SPACE_CONT_SRC}|\s+{_COLON_FIELD_LOOKAHEAD_SRC})"
+)
+
 _NO_ANSWER_BRANCH_SRC = (
-    rf"no(?:\s*$|\s*[.!,;–—)|/•·\]-]\s*(?:$|{_NO_PUNCT_CONT_SRC})|\s*(?:[|/•·)\]]|\([^)]{{1,40}}\))|\s+{_NO_SPACE_CONT_SRC}|\s+{_COLON_FIELD_LOOKAHEAD_SRC})"
+    rf"no(?:\s*$|\s*(?:[.!,;–—]|\s+-)(?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s*[.!,;–—)|/•·\]-]\s*(?:$|{_NO_PUNCT_CONT_SRC})|\s*(?:[|/•·)\]]|\([^)]{{1,40}}\))|\s+{_NO_SPACE_CONT_SRC}|\s+{_COLON_FIELD_LOOKAHEAD_SRC})"
 )
 
 _LABEL_NEG_ANSWER_START_RE = re.compile(
-    rf"^(?:(?:unfortunately|regrettably|sadly),?\s+(?:{_NO_ANSWER_BRANCH_SRC}|not\b(?!\s+(?:only|just|merely|simply|a\s+problem|an\s+issue|a\s+barrier|required|needed|necessary)\b)|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC}|{_KV_NEG_NONE_FRAG_SRC}|unavailable\b|ineligible\b)|{_NO_ANSWER_BRANCH_SRC}|{_KV_NEG_NONE_FRAG_SRC}|n/a\b|false\b|unavailable\b|ineligible\b|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC})",
+    rf"^(?:(?:unfortunately|regrettably|sadly),?\s+(?:{_NO_LEADIN_ANSWER_BRANCH_SRC}|not\b(?!\s+(?:only|just|merely|simply|a\s+problem|an\s+issue|a\s+barrier|required|needed|necessary)\b)|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC}|{_KV_NEG_NONE_FRAG_SRC}|unavailable\b|ineligible\b)|{_NO_ANSWER_BRANCH_SRC}|{_KV_NEG_NONE_FRAG_SRC}|n/a\b|false\b|unavailable\b|ineligible\b|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC})",
     re.IGNORECASE,
 )
 _LABEL_POS_ANSWER_START_RE = re.compile(
@@ -1576,22 +1607,32 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
 
     rejoined: List[Dict[str, Any]] = []
     for curr in raw_items:
+        curr_open_parens = curr["text"].count("(") - curr["text"].count(")")
+        curr_em_dashes = curr["text"].count("—") + curr["text"].count("–")
         if rejoined:
             prev = rejoined[-1]
-            prev_plain = _LEADING_BULLET_MARKER_RE.sub("", prev["text"]).strip()
+            prev_short = prev["total_len"] <= 160
+            prev_plain = _LEADING_BULLET_MARKER_RE.sub("", " ".join(prev["parts"])).strip() if prev_short else ""
             curr_plain = _LEADING_BULLET_MARKER_RE.sub("", curr["text"]).strip()
+            prev_tail = prev["last_text"]
             if (
                 not prev["is_kv_merged"]
+                and prev_short
                 and not prev_plain.endswith(":")
                 and not curr["is_bullet"]
                 and _SPONSORSHIP_LABEL_ONLY_LINE_RE.search(prev_plain)
                 and bool(re.match(r"^(?:available|offered|provided|supported|included|eligible)\s*:?$", curr_plain))
             ):
-                prev["text"] = f"{prev['text']} {curr_plain}"
+                prev["parts"].append(curr_plain)
+                prev["last_text"] = curr_plain
+                prev["total_len"] += 1 + len(curr_plain)
+                prev["open_parens"] += curr_open_parens
+                prev["em_dash_count"] += curr_em_dashes
                 prev["is_html_heading"] = False
                 continue
             if (
                 not prev["is_kv_merged"]
+                and prev_short
                 and _SPONSORSHIP_LABEL_ONLY_LINE_RE.search(prev_plain)
                 and (
                     _BARE_YES_NO_OPTION_ANSWER_RE.search(curr_plain)
@@ -1606,27 +1647,34 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
                     )
                 )
             ):
-                prev["text"] = f"{prev['text'].rstrip().rstrip(':').rstrip()}: {curr_plain}"
+                merged_label = f"{' '.join(prev['parts']).rstrip().rstrip(':').rstrip()}: {curr_plain}"
+                prev["parts"] = [merged_label]
+                prev["last_text"] = curr_plain
+                prev["total_len"] = len(merged_label)
+                prev["open_parens"] += curr_open_parens
+                prev["em_dash_count"] += curr_em_dashes
                 prev["is_html_heading"] = False
                 prev["is_kv_merged"] = True
                 continue
             if (
                 not prev["is_kv_merged"]
-                and prev["text"].endswith(":")
+                and prev_tail.endswith(":")
                 and not curr["is_bullet"]
                 and not curr["is_html_heading"]
                 and _BARE_KV_LINE_ANSWER_RE.search(curr_plain)
             ):
-                prev["text"] = f"{prev['text']} {curr_plain}"
+                prev["parts"].append(curr_plain)
+                prev["last_text"] = curr_plain
+                prev["total_len"] += 1 + len(curr_plain)
+                prev["open_parens"] += curr_open_parens
+                prev["em_dash_count"] += curr_em_dashes
                 prev["is_kv_merged"] = True
                 continue
             is_em_dash_cont = bool(
                 re.match(r"^[—–]\s+", curr["text"])
-                and (_INCOMPLETE_LINE_END_RE.search(prev["text"]) or (len(re.findall(r"[—–]", prev["text"])) % 2 == 1))
+                and (_INCOMPLETE_LINE_END_RE.search(prev_tail) or (prev["em_dash_count"] % 2 == 1))
             )
-            is_unclosed_paren_cont = (
-                ")" in curr["text"] and prev["text"].count("(") > prev["text"].count(")")
-            )
+            is_unclosed_paren_cont = ")" in curr["text"] and prev["open_parens"] > 0
             curr_blocks_join = (
                 curr["is_html_heading"]
                 or ((not is_em_dash_cont) and (not is_unclosed_paren_cont) and curr["is_bullet"])
@@ -1636,28 +1684,40 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
                 not prev["is_kv_merged"]
                 and not prev["is_html_heading"]
                 and not curr_blocks_join
-                and not re.search(r"[.!?:;]\s*$", prev["text"])
-                and not _DUTY_SECTION_HEADING_RE.search(prev_plain)
+                and not re.search(r"[.!?:;]\s*$", prev_tail)
+                and not (prev_short and _DUTY_SECTION_HEADING_RE.search(prev_plain))
                 and not _DUTY_SECTION_HEADING_RE.search(curr_plain)
                 and (
                     is_em_dash_cont
                     or is_unclosed_paren_cont
                     or bool(re.match(r"^(?:[a-z&]|[0-9]+(?![.)]))", curr_plain))
-                    or bool(_INCOMPLETE_LINE_END_RE.search(prev["text"]))
+                    or bool(_INCOMPLETE_LINE_END_RE.search(prev_tail))
                     or (
-                        not (_SPONSORSHIP_LABEL_ONLY_LINE_RE.search(prev_plain) and _LABEL_REASSURANCE_NEXT_LINE_RE.search(curr_plain))
+                        not (prev_short and _SPONSORSHIP_LABEL_ONLY_LINE_RE.search(prev_plain) and _LABEL_REASSURANCE_NEXT_LINE_RE.search(curr_plain))
                         and bool(_NEGATED_CONTINUATION_START_RE.search(curr_plain))
                     )
                 )
             ):
-                prev["text"] = f"{prev['text']} {curr['text']}"
+                prev["parts"].append(curr["text"])
+                prev["last_text"] = curr["text"]
+                prev["total_len"] += 1 + len(curr["text"])
+                prev["open_parens"] += curr_open_parens
+                prev["em_dash_count"] += curr_em_dashes
                 continue
-        rejoined.append(dict(curr))
+        rejoined.append({
+            **curr,
+            "parts": [curr["text"]],
+            "last_text": curr["text"],
+            "total_len": len(curr["text"]),
+            "open_parens": curr_open_parens,
+            "em_dash_count": curr_em_dashes,
+        })
 
     out: List[Dict[str, Any]] = []
     for item in rejoined:
         first = True
-        for part in _SENTENCE_SPLIT_LINE_RE.split(item["text"]):
+        joined_text = item["parts"][0] if len(item["parts"]) == 1 else " ".join(item["parts"])
+        for part in _SENTENCE_SPLIT_LINE_RE.split(joined_text):
             cleaned = _LEADING_BULLET_MARKER_RE.sub("", (part or "").strip()).strip()
             if not cleaned:
                 continue
