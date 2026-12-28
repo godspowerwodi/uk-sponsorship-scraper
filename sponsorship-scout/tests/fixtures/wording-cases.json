@@ -324,6 +324,54 @@
   {
    "want": "yes",
    "text": "Candidates do not need to already hold a visa; we can sponsor you."
+  },
+  {
+   "want": "no",
+   "text": "We do not, unfortunately, offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We are not, at this time, able to offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We cannot, at present, provide visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "Unfortunately, we are unable to offer relocation, or provide visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We cannot offer relocation and provide visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "We cannot cover relocation but can sponsor visas."
+  },
+  {
+   "want": "no",
+   "text": "We stopped offering visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We offer visa sponsorship to no one."
+  },
+  {
+   "want": "none",
+   "text": "Visa sponsorship will not be a problem."
+  },
+  {
+   "want": "none",
+   "text": "No visa sponsorship fees are passed on to you."
+  },
+  {
+   "want": "yes",
+   "text": "No sponsorship experience needed; we offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "If you do not have the right to work in the UK we can sponsor your visa."
   }
  ]
 }

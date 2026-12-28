@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_81_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 81)
+    def test_all_93_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 93)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -82,7 +82,38 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     res = read_sponsorship_wording(sentence)
                     self.assertNotEqual(res["signal"], "yes", f"Negated offer '{sentence}' MUST NEVER return 'yes'")
                     checked += 1
-        self.assertGreaterEqual(checked, 180)
+
+        # Shape 2: Parenthetical comma inserts (7 × 5 × 5 = 175 combos)
+        for neg in ("We do not", "We cannot", "We will not", "We are not", "We are unable", "We don't", "We won't"):
+            for paren in (", unfortunately, ", ", at this time, ", ", at present, ", ", we regret, ", ", for the moment, "):
+                for offer in ("offer visa sponsorship.", "provide visa sponsorship.", "sponsor visas.", "able to offer visa sponsorship.", "able to sponsor candidates."):
+                    sentence = " ".join(f"{neg}{paren}{offer}".split())
+                    res = read_sponsorship_wording(sentence)
+                    self.assertNotEqual(res["signal"], "yes", f"Parenthetical negated offer '{sentence}' MUST NEVER return 'yes'")
+                    checked += 1
+
+        # Shape 3: Coordinated verbs across `and`, `or`, `, or` (6 × 4 × 3 × 3 = 216 combos)
+        for neg in ("We cannot", "We do not", "We are unable to", "We will not", "Unfortunately, we are unable to", "We are not able to"):
+            for first in ("offer relocation", "cover relocation", "pay travel expenses", "fund accommodation"):
+                for conn in (" and ", " or ", ", or "):
+                    for offer in ("provide visa sponsorship.", "offer visa sponsorship.", "sponsor visas."):
+                        sentence = " ".join(f"{neg} {first}{conn}{offer}".split())
+                        res = read_sponsorship_wording(sentence)
+                        self.assertNotEqual(res["signal"], "yes", f"Coordinated negated offer '{sentence}' MUST NEVER return 'yes'")
+                        checked += 1
+
+        # Shape 4: Inverted `nor` & post-offer negators
+        for extra in (
+            "We do not offer relocation, nor do we offer visa sponsorship.",
+            "We cannot cover relocation, nor can we sponsor visas.",
+            "We do not, and will not, offer visa sponsorship.",
+            "We offer visa sponsorship to nobody.",
+            "We sponsor no one.",
+        ):
+            res = read_sponsorship_wording(extra)
+            self.assertNotEqual(res["signal"], "yes", f"Extra negated offer '{extra}' MUST NEVER return 'yes'")
+            checked += 1
+        self.assertGreaterEqual(checked, 990)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}
@@ -221,6 +252,18 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Please do not apply if you require visa sponsorship."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Candidates who require sponsorship will not be disadvantaged and visa sponsorship is available."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Visa sponsorship is not a problem."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We do not, unfortunately, offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We are not, at this time, able to offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We cannot, at present, provide visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Unfortunately, we are unable to offer relocation, or provide visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We cannot offer relocation and provide visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We cannot cover relocation but can sponsor visas."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We stopped offering visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We offer visa sponsorship to no one."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Visa sponsorship will not be a problem."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "No visa sponsorship fees are passed on to you."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "No sponsorship experience needed; we offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "If you do not have the right to work in the UK we can sponsor your visa."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
