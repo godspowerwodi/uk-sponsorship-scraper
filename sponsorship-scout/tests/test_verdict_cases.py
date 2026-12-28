@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_36_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 36)
+    def test_all_45_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 45)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -159,6 +159,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Steel Fixer", "company": "BuildCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "Reinforced concrete."}, "as_of": "2027-01-02"},
             {"job": {"title": "Paralegal", "company": "LawCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "Litigation support."}, "as_of": "2027-01-02"},
             {"job": {"title": "Vehicle Technician", "company": "AutoCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "MOT and servicing."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We offer visa sponsorship to candidates who do not have the right to work in the UK."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We can sponsor your visa if you do not have the right to work in the UK."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We offer visa sponsorship and do not discriminate on any grounds."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Visa sponsorship is available and there is no deadline for applications."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We are a licensed sponsor and you will not be charged any fees."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We provide visa sponsorship at no cost to you."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We do not offer visa sponsorship to candidates who do not have the right to work in the UK."}, "as_of": "2027-01-02"},
+            {"job": {"title": "New Joiners Programme Lead", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "desc_plain": "Onboarding programme."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}

@@ -144,6 +144,42 @@
   {
    "want": "no",
    "text": "We cannot offer relocation, accommodation, or visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship to candidates who do not have the right to work in the UK."
+  },
+  {
+   "want": "yes",
+   "text": "We can sponsor your visa if you do not have the right to work in the UK."
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship and do not discriminate on any grounds."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship is available and there is no deadline for applications."
+  },
+  {
+   "want": "yes",
+   "text": "We provide visa sponsorship at no cost to you."
+  },
+  {
+   "want": "none",
+   "text": "We are a licensed sponsor and you will not be charged any fees."
+  },
+  {
+   "want": "no",
+   "text": "We do not offer visa sponsorship to candidates who do not have the right to work in the UK."
+  },
+  {
+   "want": "no",
+   "text": "We cannot sponsor your visa if you do not have the right to work in the UK."
+  },
+  {
+   "want": "no",
+   "text": "We are a licensed sponsor and cannot sponsor this role."
   }
  ]
 }
