@@ -1336,9 +1336,9 @@ _CONDITIONAL_SPONSORSHIP_DISCLAIMER_RE = re.compile(
     re.IGNORECASE,
 )
 
-_FORM_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_FORM_HTML_TAG_RE = re.compile(r"<[^<>]+>")
 _HTML_BLOCK_BREAK_RE = re.compile(
-    r"<\s*(?:/?(?:p|div|h[1-6]|section|article|ul|ol|table)|br|/?(?:li|tr|td|th))\b[^>]*>",
+    r"<\s*(?:/?(?:p|div|h[1-6]|section|article|ul|ol|table)|br|/?(?:li|tr|td|th))\b[^<>]*>",
     re.IGNORECASE,
 )
 _SENTENCE_SPLIT_RE = re.compile(
@@ -1461,7 +1461,7 @@ _SENTENCE_SPLIT_LINE_RE = re.compile(
 
 
 _SIMPLE_LI_RE = re.compile(
-    r"<li\b[^>]*>(?:[^<]+|<(?!/?(?:li|br|p|div|ul|ol|tr)\b))*</li>",
+    r"<li\b[^<>]*>[^<]*(?:<(?!/?(?:li|br|p|div|ul|ol|tr)\b)[^<]*)*</li>",
     re.IGNORECASE,
 )
 
@@ -1472,12 +1472,12 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
         return []
     if "<" in raw:
         raw = _SIMPLE_LI_RE.sub(lambda m: re.sub(r"\r?\n+", " ", m.group(0)), raw)
-        with_markers = re.sub(r"<\s*h[1-6]\b[^>]*>", "\n\n\x01H\x01", raw, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*h[1-6]\b[^<>]*>", "\n\n\x01H\x01", raw, flags=re.IGNORECASE)
         with_markers = re.sub(r"<\s*/h[1-6]\s*>", "\n\n", with_markers, flags=re.IGNORECASE)
-        with_markers = re.sub(r"<\s*li\b[^>]*>", "\n\x01B\x01", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*li\b[^<>]*>", "\n\x01B\x01", with_markers, flags=re.IGNORECASE)
         with_markers = re.sub(r"<\s*/li\s*>", "\n", with_markers, flags=re.IGNORECASE)
-        with_markers = re.sub(r"<\s*/?(?:p|div|section|article|ul|ol|table)\b[^>]*>", "\n\n", with_markers, flags=re.IGNORECASE)
-        with_markers = re.sub(r"<\s*(?:br|/?(?:tr|td|th))\b[^>]*>", "\n", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*/?(?:p|div|section|article|ul|ol|table)\b[^<>]*>", "\n\n", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*(?:br|/?(?:tr|td|th))\b[^<>]*>", "\n", with_markers, flags=re.IGNORECASE)
         with_markers = _FORM_HTML_TAG_RE.sub(" ", with_markers)
     else:
         with_markers = raw

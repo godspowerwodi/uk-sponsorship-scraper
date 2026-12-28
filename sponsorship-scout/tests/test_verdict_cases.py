@@ -113,7 +113,10 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             ("spaces", lambda n: "unable to offer" + " " * n + " visa"),
             ("unable", lambda n: "Visa sponsorship: " + "unable to " * n + " visa"),
             ("applicant_uk", lambda n: "Applicant requires " + "a uk " * n + " visa sponsorship: Yes"),
-            ("unclosed_li", lambda n: "<li>" * n + " visa"),
+            ("unclosed_li_text", lambda n: "<li>" + "a" * n + " visa"),
+            ("closed_li_br_text", lambda n: "<li>" + "a" * n + "<br>b</li> visa"),
+            ("repeated_unclosed_li_text", lambda n: ("<li>" + "a" * 40) * max(1, n // 40) + " visa"),
+            ("unclosed_li_attr", lambda n: "<li " * n + " visa"),
         ]
         for name, make in perf_probes:
             read_sponsorship_wording("Software Engineer", make(100))
