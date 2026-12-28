@@ -1460,19 +1460,18 @@ _SENTENCE_SPLIT_LINE_RE = re.compile(
 )
 
 
+_SIMPLE_LI_RE = re.compile(
+    r"<li\b[^>]*>(?:[^<]+|<(?!/?(?:li|br|p|div|ul|ol|tr)\b))*</li>",
+    re.IGNORECASE,
+)
+
+
 def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
     raw = _unwrap_entity_encoded_html(str(raw_text or ""))
     if not raw:
         return []
     if "<" in raw:
-        raw = re.sub(
-            r"<li\b[^>]*>([\s\S]*?)</li>",
-            lambda m: m.group(0)
-            if re.search(r"<\s*(?:br|p|div|li|ul|ol|tr)\b", m.group(1), re.IGNORECASE)
-            else re.sub(r"\r?\n+", " ", m.group(0)),
-            raw,
-            flags=re.IGNORECASE,
-        )
+        raw = _SIMPLE_LI_RE.sub(lambda m: re.sub(r"\r?\n+", " ", m.group(0)), raw)
         with_markers = re.sub(r"<\s*h[1-6]\b[^>]*>", "\n\n\x01H\x01", raw, flags=re.IGNORECASE)
         with_markers = re.sub(r"<\s*/h[1-6]\s*>", "\n\n", with_markers, flags=re.IGNORECASE)
         with_markers = re.sub(r"<\s*li\b[^>]*>", "\n\x01B\x01", with_markers, flags=re.IGNORECASE)
@@ -1610,11 +1609,17 @@ def split_wording_sentences(raw_text: Any) -> List[str]:
     return [item["text"] for item in _extract_structured_wording_items(raw_text)]
 
 
+_OBFUSCATED_KEYWORD_ENTITY_RE = re.compile(
+    r"&#(?:x[0-9a-f]{1,6}|\d{1,7})|&(?:shy|zwj|zwnj|amp;#|amp;(?:shy|zwj|zwnj))|\u00AD",
+    re.IGNORECASE,
+)
+
+
 def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None) -> Dict[str, str]:
     has_separate_title = raw_desc is not None
     title_str = str(title_or_text or "").strip() if has_separate_title else ""
     combined = f"{title_str}\n{raw_desc or ''}" if has_separate_title else str(title_or_text or "")
-    has_entity_or_soft_hyphen = ("&" in combined) or ("\u00AD" in combined)
+    has_entity_or_soft_hyphen = bool(_OBFUSCATED_KEYWORD_ENTITY_RE.search(combined))
     if not has_entity_or_soft_hyphen:
         low = combined.lower()
         if "sponsor" not in low and "visa" not in low:
