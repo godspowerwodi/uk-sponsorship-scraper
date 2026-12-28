@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_93_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 93)
+    def test_all_122_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 122)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -102,18 +102,31 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                         self.assertNotEqual(res["signal"], "yes", f"Coordinated negated offer '{sentence}' MUST NEVER return 'yes'")
                         checked += 1
 
-        # Shape 4: Inverted `nor` & post-offer negators
+        # Shape 4: Inverted `nor`, post-offer negators, adverbial `yet` & negated matrix verbs
         for extra in (
             "We do not offer relocation, nor do we offer visa sponsorship.",
             "We cannot cover relocation, nor can we sponsor visas.",
             "We do not, and will not, offer visa sponsorship.",
             "We offer visa sponsorship to nobody.",
             "We sponsor no one.",
+            "We do not yet offer visa sponsorship.",
+            "We cannot yet sponsor visas.",
+            "We cannot, though, offer visa sponsorship.",
+            "We do not, nevertheless, offer visa sponsorship.",
+            "We have not, however, been able to offer visa sponsorship.",
+            "It is not possible, however, to offer visa sponsorship.",
+            "We cannot, although we are a licensed sponsor, offer visa sponsorship for this role.",
+            "We cannot, while this role is fixed-term, offer visa sponsorship.",
+            "Please do not assume that relocation is covered and we will sponsor your visa.",
+            "When you apply, please note we do not believe we offer visa sponsorship.",
+            "Where roles are fixed-term, we cannot say we offer visa sponsorship.",
+            "Without a sponsor licence, we can sponsor no candidates.",
+            "We will sponsor no visas.",
         ):
             res = read_sponsorship_wording(extra)
             self.assertNotEqual(res["signal"], "yes", f"Extra negated offer '{extra}' MUST NEVER return 'yes'")
             checked += 1
-        self.assertGreaterEqual(checked, 990)
+        self.assertGreaterEqual(checked, 1000)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}

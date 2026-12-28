@@ -372,6 +372,122 @@
   {
    "want": "yes",
    "text": "If you do not have the right to work in the UK we can sponsor your visa."
+  },
+  {
+   "want": "no",
+   "text": "We do not yet offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We cannot yet sponsor visas."
+  },
+  {
+   "want": "no",
+   "text": "We are not yet able to offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We cannot, though, offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We do not, nevertheless, offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We have not, however, been able to offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "It is not possible, however, to offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We cannot, although we are a licensed sponsor, offer visa sponsorship for this role."
+  },
+  {
+   "want": "no",
+   "text": "We cannot, while this role is fixed-term, offer visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We offer visa sponsorship for senior roles, but not for this position."
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship is available for Band 5 and above, but not for this post."
+  },
+  {
+   "want": "no",
+   "text": "Although we offer visa sponsorship for senior roles, we cannot do so here."
+  },
+  {
+   "want": "no",
+   "text": "While we can sponsor visas for permanent roles, this role does not qualify."
+  },
+  {
+   "want": "yes",
+   "text": "We cannot offer relocation, but we pay visa fees and offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "We cannot offer relocation, but we welcome everyone and sponsor visas."
+  },
+  {
+   "want": "yes",
+   "text": "We do not pay agency fees, and we welcome overseas nurses and offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "You will not pay legal fees, and we fund the IHS and offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "We do not accept agency CVs, and we welcome candidates who require visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Neither experience nor a degree is required, and we offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "If you cannot work in the UK without visa sponsorship, we can sponsor you."
+  },
+  {
+   "want": "none",
+   "text": "We do not have relocation and visa sponsorship available."
+  },
+  {
+   "want": "none",
+   "text": "Please do not assume that relocation is covered and visa sponsorship is available."
+  },
+  {
+   "want": "none",
+   "text": "If you need a visa, we do not think we can sponsor visas."
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship is available: no."
+  },
+  {
+   "want": "no",
+   "text": "We can sponsor no visas."
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship is available for no one."
+  },
+  {
+   "want": "no",
+   "text": "We can sponsor visas under no circumstances."
+  },
+  {
+   "want": "no",
+   "text": "We do not offer relocation, nor do we sponsor visas."
+  },
+  {
+   "want": "no",
+   "text": "We do not offer relocation, nor is visa sponsorship available."
   }
  ]
 }
