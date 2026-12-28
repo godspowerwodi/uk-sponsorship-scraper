@@ -491,13 +491,23 @@ _FAQ_NO_COST_RE = re.compile(
     re.IGNORECASE,
 )
 
+_NON_AVAILABILITY_Q_RE = re.compile(
+    r"\b(?:cost|costs|fee|fees|charge|charges|affect|disadvantage|penali[sz]e|questions?\s+about|(?:for|on|in|across)\s+(?:all|every)\s+(?:of\s+our\s+|our\s+)?(?:[a-z][a-z0-9+-]*\s+){0,2}(?:roles?|posts?|positions?|vacancies|jobs?))\b",
+    re.IGNORECASE,
+)
+
+_POLAR_AVAILABILITY_Q_RE = re.compile(
+    r"\b(?:do\s+you|can\s+(?:you|we)|will\s+(?:you|we)|are\s+(?:you|we)|is\s+(?:uk\s+|work\s+|skilled\s+worker\s+|visa\s+)?sponsorship|does\s+(?:this|the)\s+(?:role|post|position|company|trust)|(?:visa\s+)?sponsorship\s+(?:available|offered|provided)\s*\?)",
+    re.IGNORECASE,
+)
+
 _FAQ_YES_ANSWER_RE = re.compile(
-    r"^(?:yes\b|absolutely\b|certainly\b|we\s+(?:do|can|will|offer|provide|sponsor)(?!\s*(?:not\b|n't\b|no\b|never\b|no\s+longer\b))\b)",
+    r"^(?:yes\b|absolutely\b|certainly\b|we\s+(?:do|can|will|offer|provide|sponsor)(?!\s*(?:not\b|n't\b|no\b|never\b|no\s+longer\b))(?=\s*(?:[.,;!?—–-]|so\b|(?:for|on|in|at)\s+(?:this|the|present|this\s+time|the\s+moment)\b|right\s+now\b|$)))",
     re.IGNORECASE,
 )
 
 _FAQ_NO_ANSWER_RE = re.compile(
-    r"^(?:no\b(?!,?\s+(?:the\s+company|we|cost|fee|fees|charge|charges|problem|issue|need\s+to\s+worry))|unfortunately\s+not\b|regrettably\s+not\b|not\s+(?:at\s+this\s+time|currently|presently|for\s+this|available|offered|provided|eligible)\b|none\b|n/a\b|(?:(?:unfortunately|regrettably|sadly),?\s+)?(?:we|the\s+(?:company|trust|employer))\s+(?:(?:currently|presently|unfortunately|regrettably)\s+)?(?:do\s+not|don't|cannot|can\s+not|can't|will\s+not|won't|(?:are|is)\s+(?:not\s+able|unable)(?:\s+to)?|no\s+longer\s+do(?:\s+so)?)\b)",
+    r"^(?:(?:(?:unfortunately|regrettably|sadly),?\s+)*no\b(?!,?\s+(?:the\s+company|we|cost|fee|fees|charge|charges|problem|issue|need\s+to\s+worry))|(?:unfortunately|regrettably|sadly),?\s+not\b|not\s+(?:at\s+this\s+time|currently|presently|for\s+this|available|offered|provided|eligible)\b|none\b|n/a\b|(?:(?:unfortunately|regrettably|sadly),?\s+)?(?:we|the\s+(?:company|trust|employer))\s+(?:(?:currently|presently|unfortunately|regrettably)\s+)?(?:do\s+not|don't|cannot|can\s+not|can't|will\s+not|won't|(?:are|is)\s+(?:not\s+able|unable)(?:\s+to)?|no\s+longer\s+do(?:\s+so)?)(?=\s*(?:[.,;!?—–-]|so\b|(?:for|on|in|at)\s+(?:this|the|present|this\s+time|the\s+moment)\b|right\s+now\b|$)))",
     re.IGNORECASE,
 )
 
@@ -532,12 +542,12 @@ _REFUSAL_INELIGIBLE_OR_NEITHER_RE = re.compile(
 )
 
 _REFUSAL_HIRING_VISA_CANDIDATES_RE = re.compile(
-    r"(?:(?:\b(?:cannot|can\s+not|can't|will\s+not|won't|would\s+not|wouldn't|do\s+not|don't|does\s+not|doesn't|(?:are|is|am|was|were)\s+not|aren't|isn't|unable\s+to|no\s+longer|(?<!\bmay\s)(?<!\bmight\s)not)|['’](?:re|s|m)\s+not)\s+(?:(?:currently|presently|usually|normally|typically|generally|be|able\s+to|in\s+a\s+position\s+to)\s+)*(?:consider\w*|accept\w*|hir\w*|recruit\w*|shortlist\w*|progress\w*|proceed\w*|interview\w*|employ\w*)\s+(?!\s*(?:any\s+|unsolicited\s+)?(?:(?:applications?|cvs?|submissions?)\s+from\s+)?(?:recruitment\s+|employment\s+|staffing\s+)?(?:agenc(?:y|ies)|recruiters?|headhunters?|third[-\s]?part(?:y|ies))\b)(?:any\s+|applications?\s+from\s+)?(?:overseas\s+|international\s+)?(?:candidates?|applicants?|individuals?|people|those)?[^.?!;\n]{0,75}\b(?:(?:require|requiring|need|needing|seek|seeking)\b[^.?!;\n]{0,45}\b(?:visas?|sponsorship|certificates?\s+of\s+sponsorship)|who\s+do\s+not\s+(?:already\s+)?(?:have|hold)\s+(?:a\s+|the\s+)?(?:valid\s+|existing\s+)?(?:right|permit|permission)\s+to\s+work)|\b(?:(?:applicants?|candidates?|applications?|individuals?|people|those|anyone)\b[^.?!;\n]{0,75}\b(?:require|requiring|need|needing|seek|seeking|who\s+do\s+not\s+(?:already\s+)?(?:have|hold))\b[^.?!;\n]{0,50}\b(?:visas?|sponsorship|certificates?\s+of\s+sponsorship|right[\s-]+to[\s-]+work)|(?:if|where)\s+you\s+(?:currently\s+|now\s+|or\s+in\s+the\s+future\s+)*(?:require|need)\s+(?:a\s+|uk\s+|work\s+|skilled\s+worker\s+)?(?:visas?|sponsorship|certificates?\s+of\s+sponsorship))[^.?!;\n]{0,50}\b(?:will\s+not|won't|would\s+not|wouldn't|cannot|can\s+not|can't|(?:are|is)\s+not|aren't|isn't|unable\s+to)\s+(?:be\s+)?(?:considered|accepted|eligible|shortlisted|progressed|proceed\w*|supported|sponsored|able)\b)",
+    r"(?:(?:\b(?:cannot|can\s+not|can't|will\s+not|won't|would\s+not|wouldn't|do\s+not|don't|does\s+not|doesn't|(?:are|is|am|was|were)\s+not|aren't|isn't|unable\s+to|no\s+longer|(?<!\bmay\s)(?<!\bmight\s)not)|['’](?:re|s|m)\s+not)\s+(?:(?:currently|presently|usually|normally|typically|generally|be|able\s+to|in\s+a\s+position\s+to)\s+)*(?:consider\w*|accept\w*|hir\w*|recruit\w*|shortlist\w*|progress\w*|proceed\w*|interview\w*|employ\w*)\s+(?!\s*(?:any\s+|unsolicited\s+|speculative\s+)?(?:(?:applications?|cvs?|submissions?)\s+from\s+)?(?:recruitment\s+|employment\s+|staffing\s+)?(?:agenc(?:y|ies)|recruiters?|headhunters?|third[-\s]?part(?:y|ies))\b)(?:any\s+|applications?\s+from\s+)?(?:overseas\s+|international\s+)?(?:candidates?|applicants?|individuals?|people|those)?[^.?!;\n]{0,75}\b(?:(?:require|requiring|need|needing|seek|seeking)\b[^.?!;\n]{0,45}\b(?:visas?|sponsorship|certificates?\s+of\s+sponsorship)|who\s+do\s+not\s+(?:already\s+)?(?:have|hold)\s+(?:a\s+|the\s+)?(?:valid\s+|existing\s+)?(?:right|permit|permission)\s+to\s+work)|\b(?:(?:applicants?|candidates?|applications?|individuals?|people|those|anyone)\b[^.?!;\n]{0,75}\b(?:require|requiring|need|needing|seek|seeking|who\s+do\s+not\s+(?:already\s+)?(?:have|hold))\b[^.?!;\n]{0,50}\b(?:visas?|sponsorship|certificates?\s+of\s+sponsorship|right[\s-]+to[\s-]+work)|(?:if|where)\s+you\s+(?:currently\s+|now\s+|or\s+in\s+the\s+future\s+)*(?:require|need)\s+(?:a\s+|uk\s+|work\s+|skilled\s+worker\s+)?(?:visas?|sponsorship|certificates?\s+of\s+sponsorship))[^.?!;\n]{0,50}\b(?:will\s+not|won't|would\s+not|wouldn't|cannot|can\s+not|can't|(?:are|is)\s+not|aren't|isn't|unable\s+to)\s+(?:be\s+)?(?:considered|accepted|eligible|shortlisted|progressed|proceed\w*|supported|sponsored|able)\b)",
     re.IGNORECASE,
 )
 
 _REFUSAL_COORDINATED_VERB_RE = re.compile(
-    r"(?:\b(?:cannot|can\s+not|can't|will\s+not|won't|would\s+not|wouldn't|do\s+not|don't|does\s+not|doesn't|(?:are|is|am)\s+not|aren't|isn't|unable|never|no\s+longer)|['’](?:re|s|m)\s+not)\s+(?:(?:currently|presently|usually|normally|typically|generally|unfortunately|regrettably|be|able|to)\s+){0,4}(?:offer\w*|provid\w*|cover\w*|fund\w*|pay\w*|support\w*|assist\w*|help\w*|arrange\w*)\s+(?!(?:any\s+|recruitment\s+|staffing\s+)?(?:agenc(?:y|ies)|recruiters?|third[-\s]?part(?:y|ies))\b)[^.;!?\n]{1,45}?(?:,?\s+(?:and|or|nor)\s+)(?:(?:offer\w*|provid\w*|support\w*|grant\w*|issu\w*|assign\w*|extend\w*|arrange\w*)\s+(?:any\s+(?:form|type|kind)\s+of\s+|any\s+|a\s+|an\s+|uk\s+|work\s+|skilled\s+worker\s+){0,4}(?:visas?|work\s+visas?|(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship)|sponsor(?:ing)?\s+(?:visas?|candidates?|applicants?|you|your|work))\b",
+    r"(?:\b(?:cannot|can\s+not|can't|will\s+not|won't|would\s+not|wouldn't|do\s+not|don't|does\s+not|doesn't|(?:are|is|am)\s+not|aren't|isn't|unable|never|no\s+longer)|['’](?:re|s|m)\s+not)\s+(?:(?:currently|presently|usually|normally|typically|generally|unfortunately|regrettably|be|able|to)\s+){0,4}(?:offer\w*|provid\w*|cover\w*|fund\w*|pay\w*|support\w*|assist\w*|help\w*|arrange\w*)\s+(?!(?:any\s+|unsolicited\s+|speculative\s+)?(?:(?:fees?|commissions?|charges?)\s+(?:to|for)\s+)?(?:recruitment\s+|staffing\s+)?(?:agenc(?:y|ies)|recruiters?|third[-\s]?part(?:y|ies))\b)[^.;!?\n]{1,45}?(?:,?\s+(?:and|or|nor)\s+)(?:(?:offer\w*|provid\w*|support\w*|grant\w*|issu\w*|assign\w*|extend\w*|arrange\w*)\s+(?:any\s+(?:form|type|kind)\s+of\s+|any\s+|a\s+|an\s+|uk\s+|work\s+|skilled\s+worker\s+){0,4}(?:visas?|work\s+visas?|(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship)|sponsor(?:ing)?\s+(?:visas?|candidates?|applicants?|you|your|work))\b",
     re.IGNORECASE,
 )
 
@@ -552,7 +562,12 @@ _REFUSAL_INVERTED_NOR_RE = re.compile(
 )
 
 _REFUSAL_ELLIPTICAL_THIS_ROLE_RE = re.compile(
-    r"\b(?:(?:but|however|though|although|whereas|yet)\s+(?:(?:unfortunately|regrettably|sadly)\s+)?(?:(?:we\s+|the\s+(?:company|trust|employer)\s+)?(?:(?:unfortunately|regrettably|sadly)\s+)?(?:not\s+(?:for\s+|on\s+|in\s+)?(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract|opportunity)\b|(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|(?:are|is)\s+(?:not\s+able|unable)\s+to|no\s+longer\s+do(?:\s+so)?)\s*(?:so\b|(?:for|on|in|at)\s+(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract|opportunity)\b|at\s+(?:present|this\s+time|the\s+moment)\b|right\s+now\b|(?=[.?!]|$)))|(?:for|on|in)\s+(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract|opportunity)\s*,?\s*(?:we|the\s+(?:company|trust|employer))\s+(?:(?:unfortunately|regrettably|sadly)\s+)?(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|(?:are|is)\s+(?:not\s+able|unable)(?:\s+to)?)\b|(?:this|it)\s+(?:(?:is|will\s+be)\s+(?:not|no\s+longer)|isn't|won't\s+be|no\s+longer)\s+(?:available|offered|provided|possible|eligible|supported)\b|(?:this|it)\s+is\s+(?:unavailable|ineligible)\b)|(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract)\s+(?:(?:does\s+not|doesn't|will\s+not|won't|cannot|can\s+not|can't)\s+(?:qualify|meet\s+(?:the\s+)?(?:minimum\s+|salary\s+)*(?:threshold|criteria|requirements?|eligibility))|(?:is\s+not|isn't|will\s+not\s+be|won't\s+be)\s+(?:eligible|suitable|available|open))\b|(?:cannot|can\s+not|can't|will\s+not|won't|unable\s+to|not\s+able\s+to)\s+do\s+so\s+(?:here|for\s+this|in\s+this|at\s+this)\b)",
+    r"\b(?:(?:but|however|though|although|whereas|yet|unfortunately|regrettably|sadly),?\s+(?:(?:unfortunately|regrettably|sadly),?\s+)?(?:(?:we\s+|the\s+(?:company|trust|employer)\s+)?(?:(?:unfortunately|regrettably|sadly),?\s+)?(?:not\s+(?:for\s+|on\s+|in\s+)?(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract|opportunity)\b|(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|(?:are|is)\s+(?:not\s+able|unable)\s+to|no\s+longer\s+do(?:\s+so)?)\s*(?:so\b|(?:for|on|in|at)\s+(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract|opportunity)\b|at\s+(?:present|this\s+time|the\s+moment)\b|right\s+now\b|(?=[.?!]|$)))|(?:for|on|in)\s+(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract|opportunity)\s*,?\s*(?:we|the\s+(?:company|trust|employer))\s+(?:(?:unfortunately|regrettably|sadly),?\s+)?(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|(?:are|is)\s+(?:not\s+able|unable)(?:\s+to)?)\b|(?:this|it)\s+(?:(?:is|will\s+be)\s+(?:not|no\s+longer)|isn't|won't\s+be|no\s+longer)\s+(?:available|offered|provided|possible|eligible|supported)\b|(?:this|it)\s+is\s+(?:unavailable|ineligible)\b)|(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract)\s+(?:(?:does\s+not|doesn't|will\s+not|won't|cannot|can\s+not|can't)\s+(?:qualify(?!\s+for\b)|meet\s+(?:the\s+)?(?:minimum\s+|salary\s+)*(?:threshold|criteria|requirements?|eligibility))|(?:is\s+not|isn't|will\s+not\s+be|won't\s+be)\s+(?:eligible|suitable|available|open)(?!\s+for\b))\b|(?:cannot|can\s+not|can't|will\s+not|won't|unable\s+to|not\s+able\s+to)\s+do\s+so\s+(?:here|for\s+this|in\s+this|at\s+this)\b)",
+    re.IGNORECASE,
+)
+
+_REFUSAL_CROSS_SENTENCE_ROLE_RE = re.compile(
+    r"^\s*(?:but|however|though|although|whereas|yet|unfortunately|regrettably|sadly|please\s+note),?\s+(?:(?:unfortunately|regrettably|sadly),?\s+)?(?:(?:we\s+|the\s+(?:company|trust|employer)\s+)?(?:not|(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|(?:are|is)\s+(?:not\s+able|unable)\s+to|no\s+longer\s+do(?:\s+so)?))\s+(?:for|on|in|at)\s+(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract|opportunity)\b|(?:for|on|in)\s+(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract|opportunity)\s*,?\s*(?:we|the\s+(?:company|trust|employer))\s+(?:(?:unfortunately|regrettably|sadly),?\s+)?(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|(?:are|is)\s+(?:not\s+able|unable)(?:\s+to)?)\b|(?:this|it)\s+(?:(?:is|will\s+be)\s+(?:not|no\s+longer)|isn't|won't\s+be)\s+(?:available|offered|provided|possible|eligible|supported)\s+(?:for|on|in)\s+(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract|opportunity)\b|(?:this|the)\s+(?:(?:fixed[-\s]term|temporary|part[-\s]time)\s+)?(?:role|post|position|vacancy|job|contract)\s+(?:(?:does\s+not|doesn't|will\s+not|won't|cannot|can\s+not|can't)\s+(?:qualify(?!\s+for\b)|meet\s+(?:the\s+)?(?:minimum\s+|salary\s+)*(?:threshold|criteria|requirements?|eligibility))|(?:is\s+not|isn't|will\s+not\s+be|won't\s+be)\s+(?:eligible|suitable)(?!\s+for\b))\b)",
     re.IGNORECASE,
 )
 
@@ -569,7 +584,7 @@ _CANDIDATE_OBJECT_BEFORE_SPONSORSHIP_RE = re.compile(
 
 def _matches_subject_sponsorship_refusal(clause: str) -> bool:
     for m in _REFUSAL_SUBJECT_SPONSORSHIP_RE.finditer(clause):
-        before = clause[: m.start()]
+        before = clause[max(0, m.start() - 80): m.start()]
         if not _CANDIDATE_OBJECT_BEFORE_SPONSORSHIP_RE.search(before):
             return True
     return False
@@ -607,7 +622,7 @@ _COMMA_SPLICED_CONTRAST_NORM_RE = re.compile(
 )
 
 _PARENTHETICAL_ADVERB_RE = re.compile(
-    r"\s*,\s*(?:unfortunately|regrettably|sadly|at\s+this\s+time|at\s+present|at\s+the\s+moment|right\s+now|for\s+the\s+moment|for\s+now|for\s+this\s+(?:role|post|position|vacancy|job)|currently|presently|as\s+a\s+rule|in\s+general|in\s+most\s+cases|we\s+(?:regret|believe|think|feel|fear|are\s+afraid)|we're\s+afraid|as\s+stated|please\s+note)\s*,\s*",
+    r"\s*(?:,\s*(?:unfortunately|regrettably|sadly|at\s+this\s+time|at\s+present|at\s+the\s+moment|right\s+now|for\s+the\s+moment|for\s+now|for\s+this\s+(?:role|post|position|vacancy|job)|currently|presently|as\s+a\s+rule|in\s+general|in\s+most\s+cases|we\s+(?:regret|believe|think|feel|fear|are\s+afraid)|we're\s+afraid|as\s+stated|please\s+note)\s*,|[—–]\s*(?:unfortunately|regrettably|sadly|at\s+this\s+time|at\s+present|at\s+the\s+moment|right\s+now|for\s+the\s+moment|for\s+now|for\s+this\s+(?:role|post|position|vacancy|job)|currently|presently|as\s+a\s+rule|in\s+general|in\s+most\s+cases|we\s+(?:regret|believe|think|feel|fear|are\s+afraid)|we're\s+afraid|as\s+stated|please\s+note)\s*[—–])\s*",
     re.IGNORECASE,
 )
 
@@ -617,7 +632,7 @@ _PARENTHETICAL_CONCESSIVE_AFTER_NEG_RE = re.compile(
 )
 
 _PARTIAL_UNIVERSAL_SCOPE_RE = re.compile(
-    r"\b(?:for|on|in|across)\s+(?:all|every)\s+(?:of\s+our\s+|our\s+)?(?:roles?|posts?|positions?|vacancies|jobs?)\b",
+    r"\b(?:(?:for|on|in|across)|sponsor(?:ing)?)\s+(?:all|every)\s+(?:of\s+our\s+|our\s+)?(?:[a-z][a-z0-9+-]*\s+){0,2}(?:roles?|posts?|positions?|vacancies|jobs?)\b",
     re.IGNORECASE,
 )
 
@@ -629,11 +644,11 @@ _REFUSAL_CLAUSE_SPLIT_RE = re.compile(
 
 def _strip_parenthetical_inserts(sentence: str) -> str:
     s = str(sentence or "")
-    if "," not in s:
+    if "," not in s and "—" not in s and "–" not in s:
         return s
     s = _PARENTHETICAL_CONTRAST_AFTER_NEG_RE.sub(r"\1 ", s)
-    s = _COMMA_SPLICED_CONTRAST_NORM_RE.sub(r", \1 ", s)
     s = _PARENTHETICAL_ADVERB_RE.sub(" ", s)
+    s = _COMMA_SPLICED_CONTRAST_NORM_RE.sub(r", \1 ", s)
     s = _PARENTHETICAL_CONCESSIVE_AFTER_NEG_RE.sub(r"\1 ", s)
     return re.sub(r"\s+", " ", s).strip()
 
@@ -678,7 +693,7 @@ _CONTRAST_CLAUSE_SPLIT_RE = re.compile(
     re.IGNORECASE,
 )
 _LEADING_CONCESSIVE_RE = re.compile(
-    r"^\s*(?:(?:unfortunately|regrettably|sadly|please\s+(?:note|be\s+aware)(?:\s+that)?|note\s+that)\s*,?\s*)*(?:although|even\s+though|though|while|whilst|despite|in\s+spite\s+of)\b",
+    r"^\s*(?:(?:however|but|yet|important|unfortunately|regrettably|sadly|please\s+(?:note|be\s+aware)(?:\s+that)?|note\s+that)\s*[,:—–-]?\s*)*(?:although|even\s+though|though|while|whilst|despite|in\s+spite\s+of)\b",
     re.IGNORECASE,
 )
 _NON_ASSERTIVE_OFFER_GOVERNOR_RE = re.compile(
@@ -701,15 +716,15 @@ _POSITIVE_OFFER_SUBJECT_START_RE = re.compile(r"^(?:(?:visa\s+)?sponsorship|cert
 _EXPLICIT_FINITE_BE_RE = re.compile(r"\b(?:is|are|will\s+be|can\s+be)\b", re.IGNORECASE)
 _CLAUSE_JOINER_END_RE = re.compile(r"(?:,|\band\b|\bso\b)\s+(?:full\s+|uk\s+|skilled\s+worker\s+)?$", re.IGNORECASE)
 _FRESH_SUBJECT_AFTER_BOUNDARY_RE = re.compile(
-    r"(?:,|\band\b|\bso\b)\s+(?:we(?:'re|'ll|\s+are|\s+will|\s+can|\s+would|\s+do)?|the\s+(?:company|trust|employer|organisation|organization|firm|university|school|team)|our\s+(?:company|trust|team|organisation|organization)|this\s+(?:role|post|position|vacancy|job)\s+(?:is|will\s+be|can\s+be))\s+(?:(?:also|always|gladly|happily|proudly|still|currently|actively|can|will|are|is|be)\s+)*$",
+    r"(?:,|—|–|\band\b|\bso\b)\s+(?:we(?:'re|'ll|\s+are|\s+will|\s+can|\s+would|\s+do)?|the\s+(?:company|trust|employer|organisation|organization|firm|university|school|team)|our\s+(?:company|trust|team|organisation|organization)|this\s+(?:role|post|position|vacancy|job)\s+(?:is|will\s+be|can\s+be))\s+(?:(?:also|always|gladly|happily|proudly|still|currently|actively|can|will|are|is|be)\s+)*$",
     re.IGNORECASE,
 )
 _AGENCY_TO_WELCOME_RESET_RE = re.compile(
-    r"\b(?:agenc(?:y|ies)|recruiters?|third[-\s]?part(?:y|ies))\b[^,;]{0,25}(?:,?\s*\band\s+|[-–—:]\s*(?:we(?:'re|'ll|\s+can|\s+will|\s+are)?\s+)?)$",
+    r"\b(?:agenc(?:y|ies)|recruiters?|third[-\s]?part(?:y|ies))\b[^,;]{0,25}(?:,?\s*\band\s+|[-–—:]\s*(?:we(?:'re|'ll|\s+can|\s+will|\s+are)?\s+)?)(?:(?:can|will|may|are|is|do|also|always|gladly|happily|full|uk|skilled\s+worker)\s+)*$",
     re.IGNORECASE,
 )
 _FRESH_CLAUSE_COORDINATED_VERB_RE = re.compile(
-    r",\s*(?:and|so)\s+(?:we(?:'re|'ll|\s+are|\s+will|\s+can|\s+would|\s+do)?|the\s+(?:company|trust|employer|organisation|organization|firm|university|school|team)|our\s+(?:company|trust|team|organisation|organization))\s+[^,;]{2,60}\band\s+$",
+    r"(?:,\s*(?:and|so)|[—–])\s+(?:we(?:'re|'ll|\s+are|\s+will|\s+can|\s+would|\s+do)?|the\s+(?:company|trust|employer|organisation|organization|firm|university|school|team)|our\s+(?:company|trust|team|organisation|organization))\s+[^,;—–]{2,60}\band\s+$",
     re.IGNORECASE,
 )
 _CONDITIONAL_OPENER_RE = re.compile(r"^\s*(?:if|when|where|even\s+if|whether)\b", re.IGNORECASE)
@@ -734,6 +749,7 @@ def _has_unnegated_positive_offer(sentence: str) -> bool:
         piece = raw_piece.strip()
         if not piece:
             continue
+        all_neg_matches = list(_PRE_OFFER_NEGATOR_RE.finditer(piece))
         for m in _POSITIVE_OFFER_RE.finditer(piece):
             suffix = piece[m.end():]
             if _POST_OFFER_NEGATOR_RE.search(suffix):
@@ -743,11 +759,15 @@ def _has_unnegated_positive_offer(sentence: str) -> bool:
             if _NON_ASSERTIVE_OFFER_GOVERNOR_RE.search(prefix[max(0, len(prefix) - 85):]):
                 continue
 
-            neg_matches = list(_PRE_OFFER_NEGATOR_RE.finditer(prefix))
-            if not neg_matches:
+            last_neg = None
+            for nm in all_neg_matches:
+                if nm.start() < m.start():
+                    last_neg = nm
+                else:
+                    break
+            if last_neg is None:
                 return True
 
-            last_neg = neg_matches[-1]
             tail = prefix[last_neg.end():]
             if last_neg.group(0).lower() in ("neither", "nor") and not re.search(r",\s*(?:and|so)\b", tail, re.IGNORECASE):
                 continue
@@ -839,40 +859,66 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
     is_junior_band_title = has_separate_title and bool(_JUNIOR_NHS_BAND_RE.search(title_str))
     sentences = split_wording_sentences(combined)
     yes_sentence = ""
+    prev_had_immigration_context = False
 
     for i, s in enumerate(sentences):
         if not _IMMIGRATION_CONTEXT_RE.search(s):
+            if prev_had_immigration_context and _REFUSAL_CROSS_SENTENCE_ROLE_RE.search(_strip_parenthetical_inserts(s)):
+                return {"signal": "no", "sentence": s}
+            prev_had_immigration_context = False
             continue
         if _is_non_immigration_sentence(s):
+            prev_had_immigration_context = False
             continue
         if _NHS_WELCOME_BOILERPLATE_RE.search(s):
+            prev_had_immigration_context = False
             continue
         if _NHS_BAND_2_TO_4_SENTENCE_RE.search(s) and not is_junior_band_title:
+            prev_had_immigration_context = False
             continue
         if _QUESTION_PROMPT_RE.search(s):
+            prev_had_immigration_context = False
             continue
+
+        prev_had_immigration_context = True
 
         if "?" in s:
             q_idx = s.rfind("?")
+            q_part = s[: q_idx + 1].strip()
             a_part = s[q_idx + 1:].strip()
+            is_polar_avail_q = bool(_POLAR_AVAILABILITY_Q_RE.search(q_part) and not _NON_AVAILABILITY_Q_RE.search(q_part))
             answer_text = a_part or (sentences[i + 1] if i + 1 < len(sentences) else "")
             if answer_text:
-                if _FAQ_NO_ANSWER_RE.search(answer_text) or _is_explicit_sponsorship_refusal(answer_text, True):
+                if _is_explicit_sponsorship_refusal(answer_text, is_polar_avail_q):
                     return {"signal": "no", "sentence": s if a_part else f"{s} {answer_text}"}
-                if _SOFT_OR_CONDITIONAL_SENTENCE_RE.search(answer_text) or _PARTIAL_UNIVERSAL_SCOPE_RE.search(answer_text):
+                if is_polar_avail_q and _FAQ_NO_ANSWER_RE.search(answer_text):
+                    has_contrast_offer = bool(
+                        re.search(r"\b(?:but|however|though|although)\b", answer_text, re.IGNORECASE)
+                        and _has_unnegated_positive_offer(answer_text)
+                    )
+                    if not has_contrast_offer:
+                        return {"signal": "no", "sentence": s if a_part else f"{s} {answer_text}"}
+                if _SOFT_OR_CONDITIONAL_SENTENCE_RE.search(answer_text) or (
+                    re.search(r"\b(?:not|cannot|can\s+not|can't|don't|do\s+not|never)\b", answer_text, re.IGNORECASE)
+                    and _PARTIAL_UNIVERSAL_SCOPE_RE.search(answer_text)
+                ):
                     continue
                 if a_part:
-                    if _FAQ_NO_COST_RE.search(a_part) or _FAQ_YES_ANSWER_RE.search(a_part) or _has_unnegated_positive_offer(a_part):
+                    if (
+                        _FAQ_NO_COST_RE.search(a_part)
+                        or (is_polar_avail_q and _FAQ_YES_ANSWER_RE.search(a_part))
+                        or _has_unnegated_positive_offer(a_part)
+                    ):
                         if not yes_sentence:
                             yes_sentence = s
-                elif _FAQ_NO_COST_RE.search(answer_text) or _FAQ_YES_ANSWER_RE.search(answer_text):
+                elif _FAQ_NO_COST_RE.search(answer_text) or (is_polar_avail_q and _FAQ_YES_ANSWER_RE.search(answer_text)):
                     if not yes_sentence:
                         yes_sentence = f"{s} {answer_text}"
             continue
 
         if _is_explicit_sponsorship_refusal(s):
             return {"signal": "no", "sentence": s}
-        if _SOFT_OR_CONDITIONAL_SENTENCE_RE.search(s) or _PARTIAL_UNIVERSAL_SCOPE_RE.search(s):
+        if _SOFT_OR_CONDITIONAL_SENTENCE_RE.search(s):
             continue
         if _YES_KEY_VALUE_RE.search(s) or _has_unnegated_positive_offer(s):
             if not yes_sentence:
