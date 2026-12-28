@@ -249,6 +249,18 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
         self.assertEqual(it_sup_after["verdict_version"], "v6:2027tsl")
         self.assertEqual(d1.query("SELECT COUNT(*) AS c FROM expired_job_stubs")[0]["c"], 0)
 
+    def test_d1_dry_run_workflow_is_hardened_and_read_only(self):
+        wf_path = Path(__file__).resolve().parent.parent.parent / ".github" / "workflows" / "d1-dry-run.yml"
+        self.assertTrue(wf_path.exists(), "d1-dry-run.yml must exist")
+        wf_text = wf_path.read_text(encoding="utf-8")
+        self.assertIn("permissions:\n  contents: read", wf_text)
+        self.assertIn("--dry-run", wf_text)
+        self.assertIn("--as-of", wf_text)
+        self.assertIn("AS_OF_DATE: ${{ inputs.as_of }}", wf_text)
+        # Ensure untrusted workflow_dispatch input is NEVER interpolated directly inside a `run:` block
+        run_section = wf_text.split("run: |", 2)[-1]
+        self.assertNotIn("${{ inputs.", run_section)
+
 
 if __name__ == "__main__":
     unittest.main()
