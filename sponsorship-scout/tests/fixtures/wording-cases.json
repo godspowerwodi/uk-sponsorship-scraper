@@ -2900,6 +2900,106 @@
     {
       "text": "<p>x &lt;b. We cannot offer visa sponsorship. y&gt; z</p>",
       "want": "no"
+    },
+    {
+      "text": "<p>Visa sponsorship available</p><p>Unfortunately we cannot respond to every applicant.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we cannot respond to all applicants",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we do not accept CVs from agencies",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we cannot accept agency CVs",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we cannot offer relocation",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nSadly we cannot offer parking on site.",
+      "want": "yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unfortunately we cannot accept applications by post.",
+      "want": "yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available on a part-time basis",
+      "want": "yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available for weekend work",
+      "want": "yes"
+    },
+    {
+      "text": "- Visa sponsorship provided\n- Not eligible for overtime\n- Pension",
+      "want": "yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not possible to work remotely",
+      "want": "yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unavailable for remote work",
+      "want": "yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No longer than 30 minutes commute",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 2 years UK residency required",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 5 years UK residency required",
+      "want": "no"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>No. 2 years experience required</td></tr></table>",
+      "want": "no"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>No. 12 month contract</td></tr></table>",
+      "want": "no"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>No. 3 years UK driving licence needed</td></tr></table>",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No. 1 employer in the UK",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship - No. 1 employer in the UK",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No. 1 rated care provider",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship: never been offered",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship: never considered",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Never worked in care: full training",
+      "want": "yes"
+    },
+    {
+      "text": "<p>x <b. We cannot offer visa sponsorship. y> z</p>",
+      "want": "no"
     }
   ]
 }

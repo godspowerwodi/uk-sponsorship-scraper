@@ -56,8 +56,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_725_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 725)
+    def test_all_750_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 750)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -81,6 +81,7 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "No, applicants must have right to work", "No, candidates must hold right to work",
             "No, we cannot sponsor", "No, we do not offer sponsorship", "No, this role is not eligible",
             "No. You will need a British passport.", "Unfortunately, no. You will need a British passport.",
+            "No. 2 years experience required", "No. 12 month contract", "No. 3 years UK driving licence needed",
             "None", "None.", "None whatsoever", "None at this time", "None at present", "None at the moment",
             "None currently", "None presently", "None right now", "None available", "None offered",
             "None provided", "None for this role", "None for the role",
@@ -149,7 +150,7 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "no", f"Lead-in newline refusal '{text}' got {res}")
 
-        # INV-B: Positive reassurance & benefit lines MUST stay "yes" across newline, bullet, <li>, <td>, and <h3><p>
+        # INV-B: Positive reassurance, benefit, and unrelated policy lines MUST stay "yes" across layouts
         positive_next_lines = (
             "No.1 rated care provider",
             "No. 1 employer in the UK",
@@ -158,9 +159,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "No sponsorship fees",
             "No-fee sponsorship",
             "Never worked in care before? Full training given.",
+            "Never worked in care: full training",
             "Not yet in the UK? We can help you relocate.",
             "Not currently in the UK? We can help you relocate.",
             "Never a dull day",
+            "Unfortunately we cannot respond to all applicants",
+            "Unfortunately we do not accept CVs from agencies",
+            "Unfortunately we cannot offer relocation",
+            "Sadly we cannot offer parking on site.",
             "Pension and 28 days holiday",
         )
         for label in ("Visa sponsorship available", "Visa sponsorship provided"):
@@ -174,6 +180,24 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 ):
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "yes", f"INV-B [{layout}] '{text}' must remain 'yes', got {res}")
+            for sib_bullet in (
+                "Not available on a part-time basis",
+                "Not available for weekend work",
+                "Not eligible for overtime",
+                "Not possible to work remotely",
+                "Unavailable for remote work",
+                "No longer than 30 minutes commute",
+            ):
+                for layout, text in (
+                    ("bullet", f"- {label}\n- {sib_bullet}"),
+                    ("li", f"<ul><li>{label}</li><li>{sib_bullet}</li></ul>"),
+                ):
+                    res = read_sponsorship_wording("Software Engineer", text)
+                    self.assertEqual(res["signal"], "yes", f"INV-B [{layout}] '{text}' must remain 'yes', got {res}")
+            for no1 in ("No.1 rated care provider", "No. 1 employer in the UK", "No. 1 rated care provider"):
+                text = f"{label} - {no1}"
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "yes", f"INV-B [dash] '{text}' must remain 'yes', got {res}")
 
         # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
         perf_probes = [
