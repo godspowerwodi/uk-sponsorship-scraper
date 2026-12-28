@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_407_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 407)
+    def test_all_420_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 420)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -309,13 +309,39 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 res = read_sponsorship_wording(sentence)
                 self.assertEqual(res["signal"], "yes", f"Employer-governed offer '{sentence}' MUST return 'yes'")
                 checked += 1
-        # Shape 14: Held-out duty verbs × comma/colon lists × bare sponsorship phrases (6 × 3 × 3 = 54 combos -> NEVER "yes")
-        for verb in ("Coordinate", "Oversee", "Track", "Supervise", "Handle", "You will manage"):
-            for head in ("onboarding, ", "payroll, ", "the employee lifecycle: onboarding, "):
+        # Shape 14: Held-out duty verbs × EVERY allow-listed benefit/pay/location noun × bare sponsorship phrases (10 × 14 × 3 = 420 combos -> NEVER "yes")
+        for verb in (
+            "Manage",
+            "Lead on",
+            "Oversee",
+            "Coordinate",
+            "Review",
+            "Audit",
+            "Track",
+            "Administer",
+            "Knowledge of",
+            "You will manage",
+        ):
+            for head in (
+                "pay, ",
+                "benefits, ",
+                "pension, ",
+                "salary, ",
+                "holiday, ",
+                "relocation, ",
+                "remote working, ",
+                "parking, ",
+                "healthcare, ",
+                "bonus, ",
+                "perks, ",
+                "London, ",
+                "onboarding, ",
+                "the employee lifecycle: onboarding, ",
+            ):
                 for phrase in (
-                    "relocation and visa sponsorship for new hires.",
+                    "relocation and visa sponsorship for staff.",
                     "visa sponsorship provided to staff.",
-                    "certificates of sponsorship issued to hires.",
+                    "visa sponsorship issued to hires.",
                 ):
                     sentence = f"{verb} {head}{phrase}"
                     res = read_sponsorship_wording(sentence)
@@ -349,7 +375,7 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 res = read_sponsorship_wording(sentence)
                 self.assertEqual(res["signal"], "yes", f"Existential/route offer '{sentence}' MUST return 'yes'")
                 checked += 1
-        self.assertGreaterEqual(checked, 1600)
+        self.assertGreaterEqual(checked, 1950)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}

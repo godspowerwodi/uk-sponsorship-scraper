@@ -1628,6 +1628,58 @@
   {
    "want": "yes",
    "text": "Free parking and visa sponsorship available."
+  },
+  {
+   "want": "none",
+   "text": "Manage pay, benefits, relocation and visa sponsorship for staff."
+  },
+  {
+   "want": "none",
+   "text": "Lead on benefits, relocation and visa sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Knowledge of pension, relocation and visa sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Oversee relocation, visa sponsorship issued to hires."
+  },
+  {
+   "want": "none",
+   "text": "Maintain records required, visa sponsorship issued and leavers."
+  },
+  {
+   "want": "yes",
+   "text": "Please note visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "For this role visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "London, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "International applicants welcome, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "Excellent career progression, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "You will build APIs\nVisa sponsorship available\nPension"
+  },
+  {
+   "want": "yes",
+   "text": "You will build APIs\n• Visa sponsorship available\n• Pension"
+  },
+  {
+   "want": "yes",
+   "text": "<ul><li>You will build APIs</li><li>Visa sponsorship available</li><li>Pension</li></ul>"
   }
  ]
 }

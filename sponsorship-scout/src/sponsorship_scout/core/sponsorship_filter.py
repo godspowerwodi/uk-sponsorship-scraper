@@ -754,7 +754,7 @@ _STRONG_NON_LIST_DELIM_RE = re.compile(
     re.IGNORECASE,
 )
 _EMPLOYER_ANNOUNCEMENT_RE = re.compile(
-    r"\b(?:(?:we\s+(?:are|['’]re)\s+)?(?:happy|pleased|delighted|glad|proud|excited)\s+(?:to\s+(?:inform|advise|confirm|let|announce|share|say|note)\b|that\b)|(?:please\s+)?(?:note|be\s+advised|be\s+aware)\s+that\b|(?:good|great)\s+news\b|we\s+(?:can\s+|would\s+like\s+to\s+)?(?:confirm|advise|inform\s+you|announce|share|note|say)(?:\s+that)?\b)",
+    r"\b(?:(?:we\s+(?:are|['’]re)\s+)?(?:happy|pleased|delighted|glad|proud|excited)\s+(?:to\s+(?:inform|advise|confirm|let|announce|share|say|note)\b|that\b)|please\s+(?:note|be\s+advised|be\s+aware)(?:\s+that)?\b|(?:note|be\s+advised|be\s+aware)\s+that\b|(?:good|great)\s+news\b|we\s+(?:can\s+|would\s+like\s+to\s+)?(?:confirm|advise|inform\s+you|announce|share|note|say)(?:\s+that)?\b)",
     re.IGNORECASE,
 )
 _EMPLOYER_CAUSAL_SO_GOVERNOR_RE = re.compile(
@@ -770,7 +770,7 @@ _ROLE_RELATIVE_CLAUSE_GOVERNOR_RE = re.compile(
     re.IGNORECASE,
 )
 _FRONTED_ADJUNCT_OR_CONDITIONAL_RE = re.compile(
-    r"^\s*(?:(?:if|where)\s+(?:required|needed|applicable|necessary)|for\s+the\s+right\s+(?:candidate|person|applicant)|in\s+addition|additionally|furthermore|moreover|plus|also)\s+(?:full\s+|uk\s+|skilled\s+worker\s+(?:\(\s*tier\s*2\s*\)\s+)?|health\s+(?:and|&)\s+care(?:\s+worker)?\s+|tier\s*2\s+|work\s+|employer\s+|company\s+|a\s+|an\s+){0,4}$",
+    r"^\s*(?:(?:if|where)\s+(?:required|needed|applicable|necessary)|for\s+(?:the\s+right\s+(?:candidate|person|applicant)|(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity)|(?:eligible|qualified|suitable|international|overseas)\s+(?:candidates?|applicants?))|in\s+addition|additionally|furthermore|moreover|plus|also)\s+(?:full\s+|uk\s+|skilled\s+worker\s+(?:\(\s*tier\s*2\s*\)\s+)?|health\s+(?:and|&)\s+care(?:\s+worker)?\s+|tier\s*2\s+|work\s+|employer\s+|company\s+|a\s+|an\s+){0,4}$",
     re.IGNORECASE,
 )
 _PURE_SPONSOR_MODIFIERS_ONLY_RE = re.compile(
@@ -781,12 +781,28 @@ _BARE_PHRASE_BENEFIT_LEAD_RE = re.compile(
     r"^\s*(?:(?:fully\s+managed\s+|full\s+|generous\s+|competitive\s+|free\s+|private\s+)?(?:relocation(?:\s+(?:help|support|assistance|package))?|salary|pension|benefits?|perks?|package|parking|healthcare|health\s+insurance|life\s+insurance|flexible\s+working|hybrid\s+working|bonus|equity|training)\s+(?:and|&|with|\+)\s+)+(?:full\s+|uk\s+|skilled\s+worker\s+(?:\(\s*tier\s*2\s*\)\s+)?|health\s+(?:and|&)\s+care(?:\s+worker)?\s+|work\s+|employer\s+|company\s+|a\s+|an\s+)*$",
     re.IGNORECASE,
 )
-_BARE_LIST_HEAD_BENEFIT_OR_PAY_RE = re.compile(
-    r"\b(?:benefits?|perks?|package|rewards?|salary|pay|£\d|what\s+we\s+offer|we\s+offer|competitive|pension|bonus|holiday|annual\s+leave|remote|hybrid|full[-\s]?time|part[-\s]?time|permanent|location|relocation|parking|healthcare)\b",
+_BARE_SEG_BENEFIT_HEADING_RE = re.compile(
+    r"^\s*(?:our\s+|your\s+|key\s+|great\s+|excellent\s+|employee\s+|staff\s+|company\s+)?(?:benefits?|perks?|package|rewards?|compensation|what\s+we\s+offer|we\s+offer|on\s+offer|why\s+join\s+us|the\s+package|salary\s*(?:&|and)\s*benefits?)\s*$",
     re.IGNORECASE,
 )
-_BARE_LIST_HEAD_COMPLETED_REQ_RE = re.compile(
-    r"\b(?:required|essential|desirable|preferred|provided|offered|included|available|covered|monday\s+to\s+friday|hours?\s+per\s+week)\b",
+_BARE_SEG_PAY_RE = re.compile(
+    r"^\s*(?:we\s+offer\s+(?:a\s+|an\s+)?)?(?:(?:competitive|generous|attractive|excellent|great|negotiable|market[-\s]?rate|starting|base|basic|annual)\s+){0,2}(?:salary|pay(?:\s+rate)?|remuneration|package)(?:\s*(?:up\s+to|from|circa|c\.?|of)?\s*£\d[\d,.\sk£–-]*(?:\s*(?:per\s+(?:annum|year|hour|day)|p\.?a\.?|pa|ph|\/yr|\/hr|pro\s+rata|basic|base))?)?\s*$|^\s*(?:up\s+to\s+|from\s+|circa\s+|c\.?\s*)?£\d[\d,.\sk£–-]*(?:\s*(?:per\s+(?:annum|year|hour|day)|p\.?a\.?|pa|ph|\/yr|\/hr|pro\s+rata|basic|base))?\s*$",
+    re.IGNORECASE,
+)
+_BARE_SEG_PERK_OR_PATTERN_RE = re.compile(
+    r"^\s*(?:we\s+offer\s+(?:a\s+|an\s+)?)?(?:(?:generous|competitive|great|excellent|full|fully\s+(?:funded|managed)|free|private|flexible|hybrid|remote|permanent|full[-\s]?time|part[-\s]?time|enhanced|strong|clear|\d{1,2}\+?)\s+){0,2}(?:pension(?:\s+scheme)?|holidays?|days?\s+(?:annual\s+leave|holiday)|annual\s+leave|remote(?:\s+working)?|hybrid(?:\s+working)?|on[-\s]?site|full[-\s]?time|part[-\s]?time|permanent|fixed[-\s]?term|parking|healthcare|health\s+insurance|life\s+insurance|bonus(?:\s+scheme)?|equity|relocation(?:\s+(?:support|package|assistance|help))?|career\s+progression|progression|training|development|hours?\s+per\s+week|monday\s+to\s+friday)\s*$",
+    re.IGNORECASE,
+)
+_BARE_SEG_LOCATION_OR_ADJUNCT_RE = re.compile(
+    r"^\s*(?:london|central\s+london|greater\s+london|city\s+of\s+london|manchester|birmingham|leeds|glasgow|edinburgh|bristol|cambridge|oxford|liverpool|sheffield|newcastle|nottingham|cardiff|belfast|reading|brighton|southampton|coventry|leicester|aberdeen|dundee|york|bath|exeter|norwich|milton\s+keynes|guildford|watford|slough|croydon|uk|united\s+kingdom|england|scotland|wales|northern\s+ireland|uk[-\s]?wide|hybrid|remote|for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity)|for\s+(?:the\s+right|eligible|qualified|suitable|international|overseas)\s+(?:candidate|person|applicant)s?|(?:if|where)\s+(?:required|needed|applicable|necessary)|in\s+addition|additionally|furthermore|moreover|plus|also)\s*$",
+    re.IGNORECASE,
+)
+_BARE_SEG_WELCOME_RE = re.compile(
+    r"^\s*(?:(?:international|overseas|global)\s+)?(?:applicants?|candidates?|graduates?)\s+(?:are\s+)?welcome\s*$",
+    re.IGNORECASE,
+)
+_BARE_SEG_CANDIDATE_REQ_RE = re.compile(
+    r"^\s*(?:(?:proven|strong|relevant|prior|previous|solid|extensive|minimum|uk)\s+)?(?:experience|knowledge|degree|qualifications?|background|skills?|proficiency|fluency|registration|pin|gmc|nmc|hcpc|qts)\b[^,;:]{0,55}\b(?:required|essential|desirable|preferred)\s*$",
     re.IGNORECASE,
 )
 _BARE_ELIGIBLE_SUBJECT_LEAD_RE = re.compile(
@@ -875,22 +891,39 @@ def _is_allowed_finite_clause_prefix(cat1_prefix: str) -> bool:
     return False
 
 
+def _is_allowed_bare_list_segment(seg: str) -> bool:
+    s = str(seg or "").strip()
+    if not s:
+        return True
+    if _BARE_SEG_BENEFIT_HEADING_RE.search(s):
+        return True
+    if _BARE_SEG_PAY_RE.search(s):
+        return True
+    if _BARE_SEG_PERK_OR_PATTERN_RE.search(s):
+        return True
+    if _BARE_SEG_LOCATION_OR_ADJUNCT_RE.search(s):
+        return True
+    if _BARE_SEG_WELCOME_RE.search(s):
+        return True
+    if _BARE_SEG_CANDIDATE_REQ_RE.search(s):
+        return True
+    return False
+
+
 def _is_allowed_bare_phrase_prefix(full_prefix_before_match: str, match_text: str) -> bool:
     span = full_prefix_before_match
     for dm in _STRONG_NON_LIST_DELIM_RE.finditer(full_prefix_before_match):
         span = full_prefix_before_match[dm.end():]
+    parts = re.split(r"(?:,(?!\d{3}\b)|:)", span)
     tail = span
-    first_m = re.search(r"[,:]", span)
-    if first_m:
-        list_head = span[: first_m.start()].strip()
-        last_delim = max(span.rfind(","), span.rfind(":"))
-        tail = span[last_delim + 1:]
-        head_is_positive = bool(
-            _BARE_LIST_HEAD_BENEFIT_OR_PAY_RE.search(list_head)
-            or (_BARE_LIST_HEAD_COMPLETED_REQ_RE.search(list_head) and not _ACTIVE_YOU_DUTY_PREFIX_RE.search(list_head))
-        )
-        if not head_is_positive:
+    if len(parts) > 1:
+        head_segments = parts[:-1]
+        tail = parts[-1]
+        if not any(s.strip() for s in head_segments):
             return False
+        for seg in head_segments:
+            if not _is_allowed_bare_list_segment(seg):
+                return False
     if _PURE_SPONSOR_MODIFIERS_ONLY_RE.search(tail):
         return True
     if _EXISTENTIAL_OR_POSSESSIVE_SPONSOR_RE.search(tail):
@@ -1164,11 +1197,19 @@ def html_to_line_preserved_text(raw: Any) -> str:
     return s.strip()
 
 
+_LEADING_BULLET_MARKER_RE = re.compile(r"^(?:[•●○▪▫▸▹▻►✓✔➤➢*]+|-(?!\d)|[–—])\s+")
+
+
 def split_wording_sentences(raw_text: Any) -> List[str]:
     line_text = html_to_line_preserved_text(raw_text)
     if not line_text:
         return []
-    return [part.strip() for part in _SENTENCE_SPLIT_RE.split(line_text) if part and part.strip()]
+    out: List[str] = []
+    for part in _SENTENCE_SPLIT_RE.split(line_text):
+        cleaned = _LEADING_BULLET_MARKER_RE.sub("", (part or "").strip()).strip()
+        if cleaned:
+            out.append(cleaned)
+    return out
 
 
 def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None) -> Dict[str, str]:
