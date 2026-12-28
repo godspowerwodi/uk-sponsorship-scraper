@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_387_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 387)
+    def test_all_407_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 407)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -309,7 +309,47 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 res = read_sponsorship_wording(sentence)
                 self.assertEqual(res["signal"], "yes", f"Employer-governed offer '{sentence}' MUST return 'yes'")
                 checked += 1
-        self.assertGreaterEqual(checked, 1510)
+        # Shape 14: Held-out duty verbs × comma/colon lists × bare sponsorship phrases (6 × 3 × 3 = 54 combos -> NEVER "yes")
+        for verb in ("Coordinate", "Oversee", "Track", "Supervise", "Handle", "You will manage"):
+            for head in ("onboarding, ", "payroll, ", "the employee lifecycle: onboarding, "):
+                for phrase in (
+                    "relocation and visa sponsorship for new hires.",
+                    "visa sponsorship provided to staff.",
+                    "certificates of sponsorship issued to hires.",
+                ):
+                    sentence = f"{verb} {head}{phrase}"
+                    res = read_sponsorship_wording(sentence)
+                    self.assertNotEqual(res["signal"], "yes", f"Comma/colon list duty '{sentence}' MUST NEVER return 'yes'")
+                    checked += 1
+
+        # Shape 15: "We " + non-announcement verbs × subordinators × finite sponsorship clauses (5 × 3 × 2 = 30 combos -> NEVER "yes")
+        for verb in ("advise clients", "audit", "help clients understand", "teach teams", "explain to clients"):
+            for sub in ("when", "whether", "if"):
+                for tail in ("visa sponsorship is available.", "visa sponsorship is provided."):
+                    sentence = f"We {verb} {sub} {tail}"
+                    res = read_sponsorship_wording(sentence)
+                    self.assertNotEqual(res["signal"], "yes", f"We-subordinate advisory '{sentence}' MUST NEVER return 'yes'")
+                    checked += 1
+
+        # Shape 16: Existential, adjunct & visa-route-name offers (8 × 2 - 2 = 14 combos -> MUST return "yes")
+        for lead in (
+            "There is",
+            "We have",
+            "For the right candidate",
+            "In addition",
+            "Health and Care Worker",
+            "Skilled Worker (Tier 2)",
+            "Employer",
+            "Company",
+        ):
+            for tail in ("visa sponsorship is available.", "visa sponsorship available."):
+                if lead in ("There is", "We have") and " is " in tail:
+                    continue
+                sentence = f"{lead} {tail}"
+                res = read_sponsorship_wording(sentence)
+                self.assertEqual(res["signal"], "yes", f"Existential/route offer '{sentence}' MUST return 'yes'")
+                checked += 1
+        self.assertGreaterEqual(checked, 1600)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}
