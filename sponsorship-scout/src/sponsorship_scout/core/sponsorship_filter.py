@@ -805,6 +805,10 @@ _BARE_AVAIL_DUTY_VERB_START_RE = re.compile(
     r"^\s*(?:manage|managing|oversee|overseeing|coordinate|coordinating|co-ordinate|co-ordinating|lead\s+on|leading\s+on|administer|administering|audit|auditing|review|reviewing|track|tracking|supervise|supervising|handle|handling|process|processing|maintain|maintaining|advise|advising|deliver|delivering|monitor|monitoring|report\s+on|reporting\s+on|reconcile|reconciling|inspect|inspecting|evaluate|evaluating|document|documenting|ensure|ensuring|check|checking|verify|verifying)\b",
     re.IGNORECASE,
 )
+_ROLE_NOUN_WITH_DUTY_PREDICATE_RE = re.compile(
+    r"\b(?:advis(?:er|or)s?|officers?|managers?|co-?ordinators?|specialists?|administrators?|assistants?|partners?|leads?|executives?|analysts?|consultants?|directors?|heads?|post\s*holders?|role\s*holders?|job\s*holders?|incumbents?|recruiters?|generalists?|representatives?|clerks?|supervisors?|associates?|practitioners?|solicitors?|lawyers?|paralegals?|clients?|the\s+(?:hr|human\s+resources|people|immigration|global\s+mobility|compliance)\s+team)\s+(?:will|would|shall|must|is\s+responsible|are\s+responsible|manages?|oversees?|coordinates?|co-ordinates?|handles?|processes?|administers?|audits?|tracks?|reviews?|maintains?|advises?|supports?|issues?|provides?|arranges?)\b",
+    re.IGNORECASE,
+)
 _BARE_ELIGIBLE_SUBJECT_LEAD_RE = re.compile(
     r"^\s*(?:(?:this|the)\s+(?:(?:full[-\s]?time|part[-\s]?time|permanent|fixed[-\s]?term|london|uk)\s+)?(?:role|post|position|vacancy|job|opportunity)|(?:this|it)\s+is\s+(?:a|an)\s+(?:[a-z0-9+-]+\s+){0,2}(?:role|post|position|vacancy|job|opportunity)\s+(?:that|which)|you|successful\s+(?:candidates?|applicants?)|the\s+(?:successful\s+)?(?:candidate|applicant)|candidates?|applicants?)\s+(?:is|are|will\s+be|can\s+be)\s+(?:also\s+)?$",
     re.IGNORECASE,
@@ -918,7 +922,7 @@ def _is_allowed_predicative_avail_segment(seg: str) -> bool:
         return False
     if _ZERO_THAT_DIRECTIVE_RE.search(s):
         return False
-    if _ROLE_NOUN_SUBJECT_RE.search(s) and not _EMPLOYER_OR_BENEFIT_SUBJECT_RE.search(s):
+    if _ROLE_NOUN_WITH_DUTY_PREDICATE_RE.search(s) and not _EMPLOYER_OR_BENEFIT_SUBJECT_RE.search(s):
         return False
     if _DUTY_HEADING_OR_FRAME_RE.search(s) and not re.search(r"\b(?:required|essential|desirable|preferred)\s*$", s, re.IGNORECASE):
         return False
@@ -1207,7 +1211,7 @@ _CONDITIONAL_SPONSORSHIP_DISCLAIMER_RE = re.compile(
 )
 
 _FORM_HTML_TAG_RE = re.compile(r"<[^>]+>")
-_HTML_BLOCK_BREAK_RE = re.compile(r"<\s*(?:br|/p|/div|/li|/tr|/h[1-6])\b[^>]*>", re.IGNORECASE)
+_HTML_BLOCK_BREAK_RE = re.compile(r"<\s*(?:br|/p|/div|/li|/tr|/td|/th|/h[1-6])\b[^>]*>", re.IGNORECASE)
 _SENTENCE_SPLIT_RE = re.compile(
     r"(?<=[.!?])\s+(?!(?:yes|no)(?:\s*(?:[,./)]|or\s+no\b)|\s*$))|\n+",
     re.IGNORECASE,
@@ -1231,11 +1235,19 @@ def html_to_line_preserved_text(raw: Any) -> str:
 
 _LEADING_BULLET_MARKER_RE = re.compile(r"^(?:[•●○▪▫▸▹▻►✓✔➤➢*]+|-(?!\d)|[–—])\s+")
 _DUTY_SECTION_HEADING_RE = re.compile(
-    r"^(?:(?:main|key|core|primary|your|the|role|job|day[-\s]to[-\s]day)\s+){0,2}(?:duties|responsibilities|accountabilities|tasks|deliverables|what\s+you(?:'ll|\s+will)\s+(?:do|be\s+doing)|role\s+responsibilities|key\s+duties|main\s+duties(?:\s+of\s+the\s+job)?)\s*:?$",
+    r"^(?:(?:main|key|core|primary|your|the|role|job|day[-\s]to[-\s]day)\s+){0,3}(?:duties|responsibilities|accountabilities|tasks|deliverables|what\s+you(?:'ll|\s+will)\s+(?:do|be\s+doing)|role\s+responsibilities|key\s+duties|main\s+duties(?:\s+of\s+the\s+job)?)(?:\s+(?:will\s+|may\s+)?includ(?:e|es|ing))?\s*:?$",
     re.IGNORECASE,
 )
-_BENEFIT_OR_NEUTRAL_SECTION_HEADING_RE = re.compile(
-    r"^(?:(?:our|your|key|great|excellent|employee|staff|company)\s+)?(?:benefits?|perks?|package|rewards?|compensation|what\s+we\s+offer|we\s+offer|on\s+offer|why\s+join\s+us|salary\s*(?:&|and)\s*benefits?|visa\s+sponsorship|sponsorship|right\s+to\s+work|how\s+to\s+apply|about\s+us|about\s+the\s+company|company\s+overview|location|summary|overview|role\s+overview|requirements|essential\s+criteria|person\s+specification|qualifications|about\s+you|who\s+you\s+are)\s*:?$",
+_SPONSORSHIP_LABEL_ONLY_LINE_RE = re.compile(
+    r"^(?:(?:uk|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2|work)\s+)?(?:visa\s+)?sponsorship(?:\s+(?:available|offered|provided|status|eligibility|options?))?\s*:?$",
+    re.IGNORECASE,
+)
+_LABEL_NEG_ANSWER_START_RE = re.compile(
+    r"^(?:no(?:\s*$|[.!?,;–—-]\s*$|[\s.!?,;–—-]+(?:sponsorship|visa|work|we\b|this\b|for\b|currently|at\s+this|unfortunately|not\b|available|offered|provided|cos\b|certificate|unable|ineligible))|none\b|n/a\b|false\b|unavailable\b|not\s+(?:available|offered|provided|applicable|eligible|possible|supported)\b|unable\b|ineligible\b)",
+    re.IGNORECASE,
+)
+_LABEL_POS_ANSWER_START_RE = re.compile(
+    r"^(?:yes\b|true\b|available\b|offered\b|provided\b|supported\b|eligible\b)",
     re.IGNORECASE,
 )
 _BARE_KV_LINE_ANSWER_RE = re.compile(
@@ -1256,49 +1268,117 @@ _SENTENCE_SPLIT_LINE_RE = re.compile(
 )
 
 
-def split_wording_sentences(raw_text: Any) -> List[str]:
-    line_text = html_to_line_preserved_text(raw_text)
-    if not line_text:
+def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
+    raw = str(raw_text or "")
+    if not raw:
         return []
-    raw_lines = [line.strip() for line in re.split(r"\n+", line_text) if line and line.strip()]
-    rejoined: List[str] = []
-    for curr in raw_lines:
+    if "<" in raw:
+        with_markers = re.sub(r"<\s*h[1-6]\b[^>]*>", "\n\n\x01H\x01", raw, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*/h[1-6]\s*>", "\n\n", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*li\b[^>]*>", "\n\x01B\x01", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*/li\s*>", "\n", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*/(?:p|div|section|article|ul|ol)\s*>", "\n\n", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*(?:br|/tr|/td|/th)\b[^>]*>", "\n", with_markers, flags=re.IGNORECASE)
+        with_markers = _FORM_HTML_TAG_RE.sub(" ", with_markers)
+    else:
+        with_markers = raw
+    normalized = with_markers.replace("\r\n", "\n").replace("\r", "\n").replace("’", "'").replace("‘", "'")
+    normalized = re.sub(r"[ \t\f\v]+", " ", normalized)
+    normalized = re.sub(r"\n[ \t]+", "\n", normalized)
+
+    raw_items: List[Dict[str, Any]] = []
+    blank_since_prev = False
+    for raw_line in normalized.split("\n"):
+        trimmed = raw_line.strip()
+        if not trimmed:
+            if raw_items:
+                blank_since_prev = True
+            continue
+        text = trimmed
+        is_html_heading = False
+        is_html_bullet = False
+        if "\x01H\x01" in text:
+            is_html_heading = True
+            text = text.replace("\x01H\x01", "").strip()
+        if "\x01B\x01" in text:
+            is_html_bullet = True
+            text = text.replace("\x01B\x01", "").strip()
+        if not text:
+            continue
+        is_bullet = is_html_bullet or bool(_LEADING_BULLET_MARKER_RE.search(text))
+        raw_items.append({
+            "text": text,
+            "is_html_heading": is_html_heading,
+            "is_bullet": is_bullet,
+            "preceded_by_blank_line": blank_since_prev,
+        })
+        blank_since_prev = False
+
+    rejoined: List[Dict[str, Any]] = []
+    for curr in raw_items:
         if rejoined:
             prev = rejoined[-1]
-            prev_plain = _LEADING_BULLET_MARKER_RE.sub("", prev).strip()
-            is_em_dash_cont = bool(
-                re.match(r"^[—–]\s+", curr)
-                and (_INCOMPLETE_LINE_END_RE.search(prev) or (len(re.findall(r"[—–]", prev)) % 2 == 1))
-            )
-            curr_is_bullet = (not is_em_dash_cont) and bool(_LEADING_BULLET_MARKER_RE.search(curr))
-            if prev.endswith(":") and not curr_is_bullet and _BARE_KV_LINE_ANSWER_RE.search(curr):
-                rejoined[-1] = f"{prev} {curr}"
+            prev_plain = _LEADING_BULLET_MARKER_RE.sub("", prev["text"]).strip()
+            curr_plain = _LEADING_BULLET_MARKER_RE.sub("", curr["text"]).strip()
+            if _SPONSORSHIP_LABEL_ONLY_LINE_RE.search(prev_plain) and (
+                _LABEL_NEG_ANSWER_START_RE.search(curr_plain) or _LABEL_POS_ANSWER_START_RE.search(curr_plain)
+            ):
+                prev["text"] = f"{prev['text'].rstrip().rstrip(':').rstrip()}: {curr_plain}"
+                prev["is_html_heading"] = False
                 continue
             if (
-                not curr_is_bullet
-                and not re.search(r"[.!?:;]\s*$", prev)
+                prev["text"].endswith(":")
+                and not curr["is_bullet"]
+                and not curr["is_html_heading"]
+                and _BARE_KV_LINE_ANSWER_RE.search(curr_plain)
+            ):
+                prev["text"] = f"{prev['text']} {curr_plain}"
+                continue
+            is_em_dash_cont = bool(
+                re.match(r"^[—–]\s+", curr["text"])
+                and (_INCOMPLETE_LINE_END_RE.search(prev["text"]) or (len(re.findall(r"[—–]", prev["text"])) % 2 == 1))
+            )
+            curr_blocks_join = (
+                curr["is_html_heading"]
+                or ((not is_em_dash_cont) and curr["is_bullet"])
+                or curr["preceded_by_blank_line"]
+            )
+            if (
+                not prev["is_html_heading"]
+                and not curr_blocks_join
+                and not re.search(r"[.!?:;]\s*$", prev["text"])
                 and not _DUTY_SECTION_HEADING_RE.search(prev_plain)
-                and not _BENEFIT_OR_NEUTRAL_SECTION_HEADING_RE.search(prev_plain)
-                and not _DUTY_SECTION_HEADING_RE.search(curr)
-                and not _BENEFIT_OR_NEUTRAL_SECTION_HEADING_RE.search(curr)
+                and not _DUTY_SECTION_HEADING_RE.search(curr_plain)
                 and (
                     is_em_dash_cont
-                    or bool(re.match(r"^(?:[a-z]|[0-9]+(?![.)]))", curr))
-                    or bool(_INCOMPLETE_LINE_END_RE.search(prev))
-                    or bool(_NEGATED_CONTINUATION_START_RE.search(curr))
+                    or bool(re.match(r"^(?:[a-z]|[0-9]+(?![.)]))", curr_plain))
+                    or bool(_INCOMPLETE_LINE_END_RE.search(prev["text"]))
+                    or bool(_NEGATED_CONTINUATION_START_RE.search(curr_plain))
                 )
             ):
-                rejoined[-1] = f"{prev} {curr}"
+                prev["text"] = f"{prev['text']} {curr['text']}"
                 continue
-        rejoined.append(curr)
+        rejoined.append(dict(curr))
 
-    out: List[str] = []
-    for line in rejoined:
-        for part in _SENTENCE_SPLIT_LINE_RE.split(line):
+    out: List[Dict[str, Any]] = []
+    for item in rejoined:
+        first = True
+        for part in _SENTENCE_SPLIT_LINE_RE.split(item["text"]):
             cleaned = _LEADING_BULLET_MARKER_RE.sub("", (part or "").strip()).strip()
-            if cleaned:
-                out.append(cleaned)
+            if not cleaned:
+                continue
+            out.append({
+                "text": cleaned,
+                "is_html_heading": item["is_html_heading"] if first else False,
+                "is_bullet": item["is_bullet"] if first else False,
+                "preceded_by_blank_line": item["preceded_by_blank_line"] if first else False,
+            })
+            first = False
     return out
+
+
+def split_wording_sentences(raw_text: Any) -> List[str]:
+    return [item["text"] for item in _extract_structured_wording_items(raw_text)]
 
 
 def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None) -> Dict[str, str]:
@@ -1310,23 +1390,34 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
         return {"signal": "none", "sentence": ""}
 
     is_junior_band_title = has_separate_title and bool(_JUNIOR_NHS_BAND_RE.search(title_str))
-    sentences = split_wording_sentences(combined)
+    items = _extract_structured_wording_items(combined)
+    sentences = [x["text"] for x in items]
     yes_sentence = ""
     yes_idx = -1
     prev_had_immigration_context = False
     consumed_faq_answer_idx = -1
     in_duty_section = False
 
-    for i, s in enumerate(sentences):
+    for i, item in enumerate(items):
         if i == consumed_faq_answer_idx:
             continue
-        if len(s) <= 90:
+        s = item["text"]
+        prev_was_bullet = items[i - 1]["is_bullet"] if i > 0 else False
+        next_is_bullet = items[i + 1]["is_bullet"] if i + 1 < len(items) else False
+        if len(s) <= 95 and not item["is_bullet"]:
             if _DUTY_SECTION_HEADING_RE.search(s):
                 in_duty_section = True
-            elif _BENEFIT_OR_NEUTRAL_SECTION_HEADING_RE.search(s) or (
-                s.endswith(":") and len(s) <= 60 and not re.search(r"[.!?]", s)
-            ):
-                in_duty_section = False
+            elif in_duty_section and not _IMMIGRATION_CONTEXT_RE.search(s):
+                word_count = len(s.split())
+                looks_like_heading = (
+                    item["is_html_heading"]
+                    or ((s.endswith(":") or s.endswith("?")) and len(s) <= 80)
+                    or (prev_was_bullet and len(s) <= 75 and not re.search(r"[.!;]", s) and word_count <= 9)
+                    or (next_is_bullet and len(s) <= 75 and not re.search(r"[.!;]", s) and word_count <= 9)
+                    or (item["preceded_by_blank_line"] and len(s) <= 75 and not re.search(r"[.!;]", s) and word_count <= 9)
+                )
+                if looks_like_heading:
+                    in_duty_section = False
         if not _IMMIGRATION_CONTEXT_RE.search(s):
             if prev_had_immigration_context and _REFUSAL_CROSS_SENTENCE_ROLE_RE.search(_strip_parenthetical_inserts(s)):
                 return {"signal": "no", "sentence": s}
@@ -2131,10 +2222,11 @@ def evaluate_sponsorship_verdict(job: Dict[str, Any]) -> Dict[str, Any]:
     salary = str(job.get("salary") or "").strip()
     url = str(job.get("url") or "").strip()
     url_low = url.lower()
-    line_preserved_desc = html_to_line_preserved_text(job.get("desc_plain") or job.get("description") or "")
+    raw_desc_source = str(job.get("desc_plain") or job.get("description") or "")
+    line_preserved_desc = html_to_line_preserved_text(raw_desc_source)
     plain_desc = re.sub(r"\s+", " ", line_preserved_desc).strip()
     full_text = f"{clean_title}\n{line_preserved_desc}".strip()
-    sentences = split_wording_sentences(full_text)
+    sentences = split_wording_sentences(f"{clean_title}\n{raw_desc_source}")
 
     pay = estimate_effective_annual_pay(
         salary=salary,
@@ -2146,7 +2238,7 @@ def evaluate_sponsorship_verdict(job: Dict[str, Any]) -> Dict[str, Any]:
     annual_min = int(pay.get("annual_min") or 0)
     soc_info = evaluate_soc_going_rate(clean_title, annual_est, as_of)
 
-    wording = read_sponsorship_wording(clean_title, line_preserved_desc)
+    wording = read_sponsorship_wording(clean_title, raw_desc_source)
     explicit_no = wording["signal"] == "no"
     has_analyzable_desc = len(plain_desc) >= 40
     is_structured_confirmed_source = "teaching-vacancies.service.gov.uk" in url_low

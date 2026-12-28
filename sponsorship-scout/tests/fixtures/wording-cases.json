@@ -1744,6 +1744,66 @@
   {
    "want": "none",
    "text": "Knowledge required, visa sponsorship issued."
+  },
+  {
+   "want": "yes",
+   "text": "<h3>Responsibilities</h3><ul><li>Build APIs</li></ul><h3>Benefits &amp; Perks</h3><ul><li>Visa sponsorship provided</li></ul>"
+  },
+  {
+   "want": "yes",
+   "text": "Responsibilities\n- Build APIs\nWhat's in it for you?\n- Visa sponsorship provided"
+  },
+  {
+   "want": "yes",
+   "text": "Responsibilities\n- Build APIs\nIn return\n- Relocation and visa sponsorship"
+  },
+  {
+   "want": "none",
+   "text": "Duties include\n- Certificates of sponsorship issued\n- Payroll"
+  },
+  {
+   "want": "none",
+   "text": "Main responsibilities include:\n- Relocation and visa sponsorship"
+  },
+  {
+   "want": "none",
+   "text": "Your responsibilities will include:\n- Visa sponsorship provided to staff"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship:\nNot available for this role"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship available\nNo"
+  },
+  {
+   "want": "no",
+   "text": "<tr><td>Visa sponsorship available</td><td>No</td></tr>"
+  },
+  {
+   "want": "no",
+   "text": "Visa sponsorship:\n- No"
+  },
+  {
+   "want": "no",
+   "text": "<h3>Visa sponsorship</h3><p>Not available for this role.</p>"
+  },
+  {
+   "want": "yes",
+   "text": "Client Manager, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "Marketing Manager, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "HR Officer, London, visa sponsorship available"
+  },
+  {
+   "want": "yes",
+   "text": "Solicitor, visa sponsorship available."
   }
  ]
 }
