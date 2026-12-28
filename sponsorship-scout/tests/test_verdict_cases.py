@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_451_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 451)
+    def test_all_485_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 485)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -396,6 +396,13 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         for h in (
             "Duties:\n- ",
             "Duties include\n- ",
+            "Duties and responsibilities:\n- ",
+            "Duties & responsibilities:\n- ",
+            "Key duties and responsibilities:\n- ",
+            "Roles and responsibilities:\n- ",
+            "Responsibilities of the role:\n- ",
+            "Detailed job description and main responsibilities\n- ",
+            "In this role, you will:\n- ",
             "Main responsibilities include:\n- ",
             "Your responsibilities will include:\n- ",
             "Responsibilities:\n• ",
@@ -462,6 +469,12 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "Solicitor",
             "Project Director",
             "Senior Analyst",
+            "Managing Director",
+            "Process Engineer",
+            "Audit Manager",
+            "Document Controller",
+            "Track Engineer",
+            "Enhanced DBS check",
         ):
             sentence = f"{lead}, visa sponsorship available."
             res = read_sponsorship_wording(sentence)
@@ -470,13 +483,28 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         for role_duty in (
             "The HR Manager will oversee payroll, visa sponsorship available.",
             "The HR Advisor manages onboarding, visa sponsorship available.",
+            "The HR Manager will oversee payroll and benefits, visa sponsorship available.",
+            "The HR Advisor manages employee benefits, visa sponsorship available.",
+            "The HR Manager will support our team, visa sponsorship available.",
+            "The HR Advisor also manages onboarding, visa sponsorship available.",
+            "The People Partner leads on onboarding, visa sponsorship available.",
         ):
             self.assertNotEqual(read_sponsorship_wording(role_duty)["signal"], "yes")
             checked += 1
 
-        # Shape 20 (B3): Split sponsorship label × separator × refusal answer matrix (5 × 4 × 5 = 100 combos -> ALL "no")
-        for lbl in ("Visa sponsorship", "Visa sponsorship:", "Visa sponsorship available", "Sponsorship", "Skilled Worker sponsorship:"):
-            for ans in ("No", "No.", "Not available", "Not available for this role.", "Unavailable"):
+        # Shape 20 (B3): Split sponsorship label × separator × refusal/positive answer matrix + HTML entity safety
+        for lbl in (
+            "Visa sponsorship",
+            "Visa sponsorship:",
+            "Visa sponsorship available",
+            "Visa sponsorship is available",
+            "Certificate of Sponsorship",
+            "Certificate of Sponsorship available",
+            "Visa sponsorship status",
+            "Sponsorship",
+            "Skilled Worker sponsorship:",
+        ):
+            for ans in ("No", "No.", "Not available", "Not available for this role.", "Unavailable", "Ineligible", "Not possible", "Unfortunately, no."):
                 for doc in (
                     f"{lbl}\n{ans}",
                     f"{lbl}\n- {ans}",
@@ -486,9 +514,22 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     res = read_sponsorship_wording(doc)
                     self.assertEqual(res["signal"], "no", f"Split label refusal '{doc}' MUST return 'no', got {res}")
                     checked += 1
+        for pos_ans in ("Yes", "True", "Available", "Offered", "Provided", "Supported", "Eligible"):
+            self.assertEqual(read_sponsorship_wording(f"<tr><td>Visa sponsorship</td><td>{pos_ans}</td></tr>")["signal"], "yes")
+            self.assertEqual(read_sponsorship_wording(f"Visa sponsorship\n{pos_ans}")["signal"], "yes")
+            checked += 2
+        for ent_ref in (
+            "<p>We don&#39;t offer visa sponsorship.</p>",
+            "<p>We can&#39;t offer visa sponsorship.</p>",
+            "<p>We won&#39;t offer visa sponsorship.</p>",
+            "<p>We don&rsquo;t offer visa sponsorship.</p>",
+            "<tr><td>Visa&nbsp;sponsorship</td><td>No</td></tr>",
+        ):
+            self.assertEqual(read_sponsorship_wording(ent_ref)["signal"], "no")
+            checked += 1
         self.assertEqual(read_sponsorship_wording("Visa sponsorship available\nNo weekend work")["signal"], "yes")
         self.assertEqual(read_sponsorship_wording("Visa sponsorship available\nNo agency calls")["signal"], "yes")
-        self.assertGreaterEqual(checked, 4700)
+        self.assertGreaterEqual(checked, 5100)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}

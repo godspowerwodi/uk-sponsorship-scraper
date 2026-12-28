@@ -278,12 +278,14 @@ def parse_salary_info(salary_str: str) -> Tuple[str, int]:
 
 
 def clean_desc_plain(raw_desc: Any) -> str:
-    text = html.unescape(str(raw_desc or ""))
+    text = str(raw_desc or "")
     text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
     text = re.sub(r"<li\b[^>]*>", "\n• ", text, flags=re.I)
-    text = re.sub(r"</(?:li|td|th)>", "\n", text, flags=re.I)
-    text = re.sub(r"</(p|div|h[1-6]|tr|ul|ol|section|article)>", "\n\n", text, flags=re.I)
+    text = re.sub(r"</li\s*>", "\n", text, flags=re.I)
+    text = re.sub(r"</?(?:tr|td|th)\b[^>]*>", "\n", text, flags=re.I)
+    text = re.sub(r"</?(?:p|div|h[1-6]|ul|ol|section|article|table)\b[^>]*>", "\n\n", text, flags=re.I)
     text = HTML_TAG_RE.sub(" ", text)
+    text = html.unescape(text)
     text = strip_scraped_chrome_plain(text)
     lines = text.splitlines()
     idx = 0

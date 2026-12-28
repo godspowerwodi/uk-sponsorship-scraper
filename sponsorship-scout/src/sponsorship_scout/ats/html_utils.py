@@ -243,6 +243,15 @@ def sanitize_jd_html(
                 el.decompose()
                 continue
 
+    # Preserve cell boundaries between adjacent <td>/<th> cells in a <tr> before bottom-up unwrapping
+    for tr in list(soup.find_all("tr")):
+        cells = [
+            ch for ch in tr.children
+            if isinstance(ch, Tag) and (ch.name or "").lower() in ("td", "th") and ch.get_text(" ", strip=True)
+        ]
+        for idx_c in range(len(cells) - 1):
+            cells[idx_c].insert_after(soup.new_tag("br"))
+
     # Walk tags bottom-up so inner elements are normalized before outer wrappers
     for tag in reversed(list(soup.find_all(True))):
         if tag.parent is None:

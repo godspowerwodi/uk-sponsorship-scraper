@@ -1804,6 +1804,142 @@
   {
    "want": "yes",
    "text": "Solicitor, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "Benefits:\n- Visa sponsorship available\n- No work on weekends"
+  },
+  {
+   "want": "yes",
+   "text": "Benefits:\n• Visa sponsorship offered\n• No work on bank holidays"
+  },
+  {
+   "want": "yes",
+   "text": "Benefits:\n- Visa sponsorship available\n- No sponsorship fees or clawbacks"
+  },
+  {
+   "want": "yes",
+   "text": "Benefits:\n- Visa sponsorship provided\n- No visa costs to the candidate"
+  },
+  {
+   "want": "yes",
+   "text": "Benefits:\n- Visa sponsorship available\n- None of the usual corporate red tape"
+  },
+  {
+   "want": "yes",
+   "text": "Benefits:\n- Visa sponsorship available\n- Not available for 100% remote working"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship\nYes\nNo agencies - under no circumstances will agency CVs be accepted."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship:\nYes\nsubject to DBS check"
+  },
+  {
+   "want": "no",
+   "text": "<tr><td>Visa sponsorship is available</td><td>No</td></tr>"
+  },
+  {
+   "want": "no",
+   "text": "<tr><td>Certificate of Sponsorship available</td><td>No</td></tr>"
+  },
+  {
+   "want": "no",
+   "text": "<tr><td>Visa sponsorship supported</td><td>No</td></tr>"
+  },
+  {
+   "want": "no",
+   "text": "<h3>Visa sponsorship is available</h3><p>No</p>"
+  },
+  {
+   "want": "no",
+   "text": "<tr><td>Visa sponsorship status</td><td>No</td></tr>"
+  },
+  {
+   "want": "no",
+   "text": "<tr><td>Visa sponsorship</td><td>Ineligible</td></tr>"
+  },
+  {
+   "want": "no",
+   "text": "<h3>Visa sponsorship</h3><p>Unfortunately, no.</p>"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship\nAvailable"
+  },
+  {
+   "want": "yes",
+   "text": "<tr><td>Visa sponsorship</td><td>Offered</td></tr>"
+  },
+  {
+   "want": "yes",
+   "text": "<h3>Visa sponsorship</h3><p>Available for eligible candidates.</p>"
+  },
+  {
+   "want": "no",
+   "text": "<p>We don&#39;t offer visa sponsorship.</p>"
+  },
+  {
+   "want": "no",
+   "text": "<p>We can&#39;t offer visa sponsorship.</p>"
+  },
+  {
+   "want": "no",
+   "text": "<p>We don&rsquo;t offer visa sponsorship.</p>"
+  },
+  {
+   "want": "no",
+   "text": "<tr><td>Visa&nbsp;sponsorship</td><td>No</td></tr>"
+  },
+  {
+   "want": "none",
+   "text": "<h3>Responsibilities</h3><ul><li>Manage UK payroll and HR systems. Liaise with external payroll vendors</li><li>Certificates of sponsorship issued</li></ul>"
+  },
+  {
+   "want": "none",
+   "text": "<h3>Responsibilities</h3><p>Manage UK payroll and pension administration</p><p>Certificates of sponsorship issued</p>"
+  },
+  {
+   "want": "yes",
+   "text": "<h3>Responsibilities</h3><ul><li>Build APIs</li></ul><h3>Visa Sponsorship</h3><ul><li>Skilled Worker visa sponsorship available</li></ul>"
+  },
+  {
+   "want": "yes",
+   "text": "<h3>Responsibilities</h3><ul><li>Build APIs</li></ul><h3>Sponsorship &amp; Relocation</h3><p>Relocation and visa sponsorship.</p>"
+  },
+  {
+   "want": "no",
+   "text": "<div>Job details:<table><tr><td>Visa sponsorship available</td><td>No</td></tr></table></div>"
+  },
+  {
+   "want": "none",
+   "text": "Duties and responsibilities:\n- Certificates of sponsorship issued\n- Payroll"
+  },
+  {
+   "want": "none",
+   "text": "Detailed job description and main responsibilities\n- Certificates of sponsorship issued\n- Payroll"
+  },
+  {
+   "want": "none",
+   "text": "In this role, you will:\n- Certificates of sponsorship issued\n- Payroll"
+  },
+  {
+   "want": "yes",
+   "text": "Managing Director, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "Enhanced DBS check, visa sponsorship available."
+  },
+  {
+   "want": "none",
+   "text": "The HR Manager will oversee payroll and benefits, visa sponsorship available."
+  },
+  {
+   "want": "none",
+   "text": "The People Partner leads on onboarding, visa sponsorship available."
   }
  ]
 }
