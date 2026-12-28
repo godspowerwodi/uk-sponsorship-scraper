@@ -65,7 +65,7 @@ TSL_LEAVING_2026_CODES = {
 }
 
 _OVERHEAD_LINE_WORKER_RE = re.compile(
-    r"\b(?:overhead\s+line(?:s\s*m[ae]n|\s+workers?|\s+technicians?|\s+fitters?|\s+installers?|\s+operativ(?:e|es))|overhead\s+linesm[ae]n|linesm[ae]n|ohl\s+(?:linesm[ae]n|workers?|fitters?|technicians?|installers?))\b",
+    r"\b(?:overhead\s+lines?(?:\s*m[ae]n|\s+(?:workers?|technicians?|fitters?|installers?|operativ(?:e|es)))|linesm[ae]n|ohl\s+(?:linesm[ae]n|workers?|fitters?|technicians?|installers?))\b",
     re.IGNORECASE,
 )
 
@@ -332,7 +332,7 @@ SOC_RULES: List[Dict[str, Any]] = [
     {"soc": "3116", "name": "Planning, process and production technicians", "tier": "tsl", "onTsl": True, "rate": 34800, "lowerRate": 28700, "rx": re.compile(r"\b(?:process\s+technicians?|production\s+technicians?|planning\s+technicians?)\b", re.I)},
     {"soc": "3120", "name": "CAD, drawing and architectural technicians", "tier": "tsl", "onTsl": True, "rate": 33800, "lowerRate": 28700, "rx": re.compile(r"\b(?:cad\s+technicians?|architectural\s+technicians?|architectural\s+technologists?|bim\s+technicians?|draughtsm[ae]n)\b", re.I)},
     {"soc": "3512", "name": "Ship and hovercraft officers", "tier": "tsl", "onTsl": True, "rate": 58300, "lowerRate": 39100, "rx": re.compile(r"\b(?:ship['’]?s?\s+officers?|deck\s+officers?|marine\s+engineer\s+officers?|hovercraft\s+officers?)\b", re.I)},
-    {"soc": "5249", "name": "Electrical and electronic trades not elsewhere classified.", "tier": "tsl", "onTsl": True, "rate": 45800, "lowerRate": 35600, "rx": re.compile(r"\b(?:overhead\s+line(?:s\s*m[ae]n|\s+workers?|\s+technicians?|\s+fitters?|\s+installers?|\s+operativ(?:e|es))|overhead\s+linesm[ae]n|linesm[ae]n|ohl\s+(?:linesm[ae]n|workers?|fitters?|technicians?|installers?)|(?:broadcast|railway\s+signal(?:ling)?)\s+(?:and\s+communications?\s+)?(?:technicians?|workers?|installers?|maintainers?)|signal\s+workers?)\b", re.I)},
+    {"soc": "5249", "name": "Electrical and electronic trades not elsewhere classified.", "tier": "tsl", "onTsl": True, "rate": 45800, "lowerRate": 35600, "rx": re.compile(r"\b(?:overhead\s+lines?(?:\s*m[ae]n|\s+(?:workers?|technicians?|fitters?|installers?|operativ(?:e|es)))|linesm[ae]n|ohl\s+(?:linesm[ae]n|workers?|fitters?|technicians?|installers?)|(?:broadcast|railway\s+signal(?:ling)?)\s+(?:and\s+communications?\s+)?(?:technicians?|workers?|installers?|maintainers?)|signal\s+workers?)\b", re.I)},
     {"soc": "5231", "name": "Vehicle technicians, mechanics and electricians", "tier": "tsl", "onTsl": True, "rate": 35500, "lowerRate": 27900, "rx": re.compile(r"\b(?:vehicle\s+(?:technicians?|mechanics?|electricians?)|auto\s+electricians?|motor\s+mechanics?|hgv\s+(?:technicians?|mechanics?)|mot\s+testers?|motorcycle\s+technicians?|motorsport\s+technicians?|roadside\s+assistance\s+technicians?)\b", re.I)},
     {"soc": "5232", "name": "Vehicle body builders and repairers", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 27600, "rx": re.compile(r"\b(?:vehicle\s+body\s+(?:builders?|repairers?|technicians?)|panel\s+beaters?(?!\s+sheet\s+metal)|auto\s+body\s+repairers?)\b", re.I)},
     {"soc": "5233", "name": "Vehicle paint technicians", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 29600, "rx": re.compile(r"\b(?:vehicle\s+paint\s+(?:technicians?|sprayers?)|car\s+paint\s+sprayers?|automotive\s+paint\s+technicians?)\b", re.I)},
@@ -351,7 +351,7 @@ SOC_RULES: List[Dict[str, Any]] = [
     {"soc": "5313", "name": "Bricklayers", "tier": "isl", "onIsl": True, "rate": 33400, "lowerRate": 25600, "rx": re.compile(r"\b(?:bricklayers?)\b", re.I)},
     {"soc": "5314", "name": "Roofers, roof tilers and slaters", "tier": "isl", "onIsl": True, "rate": 33400, "lowerRate": 25300, "rx": re.compile(r"\b(?:roofers?|roof\s+tilers?|slaters?)\b", re.I)},
     {"soc": "5315", "name": "Plumbers and heating and ventilating installers and repairers", "tier": "tsl", "onTsl": True, "rate": 38100, "lowerRate": 31400, "rx": re.compile(r"\b(?:plumbers?|heating\s+(?:&|and)\s+ventilating\s+(?:installers?|engineers?)|hvac\s+(?:installers?|fitters?|technicians?)|gas\s+heating\s+installers?)\b", re.I)},
-    {"soc": "5316", "name": "Carpenters and joiners", "tier": "isl", "onIsl": True, "rate": 33400, "lowerRate": 27800, "rx": re.compile(r"\b(?:carpenters?|bench\s+joiners?|site\s+joiners?|shopfitting\s+joiners?|architectural\s+joiners?|(?<!new\s)(?<!graduate\s)joiners?(?!\s+(?:programme|program|onboarding|induction|cohort|scheme|welcome|training)))\b", re.I)},
+    {"soc": "5316", "name": "Carpenters and joiners", "tier": "isl", "onIsl": True, "rate": 33400, "lowerRate": 27800, "rx": re.compile(r"\b(?:carpenters?|bench\s+joiners?|site\s+joiners?|shopfitting\s+joiners?|architectural\s+joiners?|(?<!new\s)(?<!graduate\s)joiners?(?!\s*,?\s*movers?\b)(?!\s+(?:programme|program|onboarding|induction|cohort|scheme|welcome|training)))\b", re.I)},
     {"soc": "5311", "name": "Steel erectors", "tier": "tsl", "onTsl": True, "rate": 35000, "lowerRate": 29500, "rx": re.compile(r"\b(?:steel\s+erectors?|structural\s+steel\s+erectors?)\b", re.I)},
     {"soc": "5319", "name": "Construction and building trades not elsewhere classified.", "tier": "tsl", "onTsl": True, "onIsl": True, "rate": 33400, "lowerRate": 27300, "rx": re.compile(r"\b(?:building\s+envelope(?:\s+(?:specialists?|installers?|technicians?))?|curtain\s+wall(?:ing)?\s+(?:installers?|fixers?|specialists?)|(?:cladding|facade|façade|rainscreen)\s+(?:installers?|specialists?|fixers?|cladders?)|steel\s+fixers?|fence\s+erectors?|underpinners?|industrial\s+climbers?|commercial\s+divers?|rov\s+operators?|remotely\s+operated\s+vehicle\s+operators?|general\s+builders?)\b", re.I)},
     {"soc": "5321", "name": "Plasterers", "tier": "medium_transitional", "rate": 34200, "lowerRate": 29500, "rx": re.compile(r"\b(?:plasterers?|dry\s*liners?)\b", re.I)},
@@ -375,7 +375,7 @@ SOC_RULES: List[Dict[str, Any]] = [
     {"soc": "1134", "name": "Purchasing managers and directors", "tier": "higher_skilled", "rate": 54700, "lowerRate": 42500, "rx": re.compile(r"\b(?:supply\s+chain\s+managers?|procurement\s+managers?|purchasing\s+managers?|head\s+of\s+(?:procurement|supply\s+chain))\b", re.I)},
     {"soc": "1243", "name": "Managers in logistics", "tier": "tsl", "onTsl": True, "rate": 44900, "lowerRate": 37300, "rx": re.compile(r"\b(?:logistics\s+managers?|managers?\s+in\s+logistics|distribution\s+centre\s+managers?|transport\s+(?:&|and)\s+logistics\s+managers?|freight\s+operations?\s+managers?)\b", re.I)},
     {"soc": "1258", "name": "Directors in consultancy services", "tier": "tsl", "onTsl": True, "rate": 70100, "lowerRate": 44600, "rx": re.compile(r"\b(?:(?:design|environmental|management|surveying)\s+consultancy\s+directors?|directors?\s+in\s+consultancy\s+services)\b", re.I)},
-    {"soc": "3412", "name": "Authors, writers and translators", "tier": "tsl", "onTsl": True, "rate": 36100, "lowerRate": 29800, "rx": re.compile(r"\b(?:copywriters?|translators?|interpreters?|literary\s+editors?|script\s+writers?)\b", re.I)},
+    {"soc": "3412", "name": "Authors, writers and translators", "tier": "tsl", "onTsl": True, "rate": 36100, "lowerRate": 29800, "rx": re.compile(r"\b(?:copywriters?|translators?|(?<!compiler and )(?<!compiler )interpreters?(?!\s+(?:engineers?|developers?))|literary\s+editors?|script\s+writers?)\b", re.I)},
     {"soc": "3414", "name": "Dancers and choreographers", "tier": "tsl", "onTsl": True, "onIsl": True, "rate": 33400, "lowerRate": 28500, "rx": re.compile(r"\b(?:choreographers?|professional\s+dancers?|ballet\s+dancers?|contemporary\s+dancers?)\b", re.I)},
     {"soc": "3417", "name": "Photographers, audio-visual and broadcasting equipment operators", "tier": "tsl", "onTsl": True, "rate": 33400, "lowerRate": 25400, "rx": re.compile(r"\b(?:photographers?|videographers?|camera\s+operators?|audio[-\s]?visual\s+(?:technicians?|operators?)|av\s+technicians?|sound\s+engineers?|lighting\s+technicians?)\b", re.I)},
     {"soc": "3422", "name": "Clothing, fashion and accessories designers", "tier": "tsl", "onTsl": True, "rate": 36500, "lowerRate": 29100, "rx": re.compile(r"\b(?:fashion\s+designers?|clothing\s+designers?|textile\s+designers?|footwear\s+designers?|jewellery\s+designers?)\b", re.I)},
@@ -467,21 +467,6 @@ _QUESTION_PROMPT_RE = re.compile(
     re.IGNORECASE,
 )
 
-_NEGATION_WORD_RE = re.compile(
-    r"\b(?:not|no|cannot|can't|don't|doesn't|won't|isn't|aren't|unable|never|without|unavailable|ineligible|nor)\b",
-    re.IGNORECASE,
-)
-
-_BENIGN_NO_PREFIX_RE = re.compile(
-    r"\b(?:no\s+(?:agencies|agency|recruiters?|experience|prior\s+experience|cold\s+calling|cost|costs|fee|fees|charge|charges|deadline|deadlines|closing\s+date|obligation|hidden\s+costs?|strings?\s+attached|two\s+days)|at\s+no\s+cost(?:\s+to\s+(?:you|candidates?|applicants?))?|free\s+of\s+charge|(?:will|shall|would)\s+not\s+be\s+charged(?:\s+any\s+(?:fees?|costs?))?|(?:do|does|will)\s+not\s+charge(?:\s+(?:you|candidates?|applicants?))?(?:\s+any\s+(?:fees?|costs?))?|(?:do|does)\s+not\s+discriminate|without\s+discrimination)\b",
-    re.IGNORECASE,
-)
-
-_APPLICANT_NEED_MASK_RE = re.compile(
-    r"\b(?:(?:who|that)\s+(?:currently\s+|already\s+)?(?:do\s+not|don't)|(?:if|where|when|should)\s+(?:you|candidates?|applicants?)\s+(?:currently\s+|already\s+)?(?:do\s+not|don't)|for\s+(?:candidates?|applicants?|those|people|individuals?)\s+who\s+(?:currently\s+|already\s+)?(?:do\s+not|don't))\s+(?:currently\s+|already\s+)?(?:have|hold|possess)\s+(?:the\s+|an?\s+|any\s+)?(?:existing\s+|current\s+|valid\s+|permanent\s+|unrestricted\s+|uk\s+){0,3}(?:right[\s-]+to[\s-]+work|visas?|work\s+permits?|leave\s+to\s+remain)(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?(?![^,;.!?]*\b(?:will\s+not|won't|cannot|can't|unable|not\s+(?:be\s+)?(?:considered|accepted|eligible|shortlisted|able)|ineligible)\b)|\b(?:candidates?|applicants?|individuals?|those|people|talent)\s+without\s+(?:the\s+|an?\s+|any\s+)?(?:existing\s+|current\s+|valid\s+|uk\s+){0,2}(?:right[\s-]+to[\s-]+work|visas?)(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?(?![^,;.!?]*\b(?:will\s+not|won't|cannot|can't|unable|not\s+(?:be\s+)?(?:considered|accepted|eligible|shortlisted|able)|ineligible)\b)",
-    re.IGNORECASE,
-)
-
 _FAQ_NO_COST_RE = re.compile(
     r"\bno,?\s+(?:the\s+company|we|cost|fee|fees|charge|charges|problem|issue)\b",
     re.IGNORECASE,
@@ -497,8 +482,51 @@ _NO_KEY_VALUE_RE = re.compile(
     re.IGNORECASE,
 )
 
+_REFUSAL_NOT_A_SPONSOR_RE = re.compile(
+    r"\b(?:(?:are|is|am)\s+not\s+a\s+(?:uk\s+|home\s+office\s+)?(?:licensed\s+|registered\s+)?sponsor|(?:do\s+not|don't|does\s+not|doesn't|cannot|can't)\s+(?:currently\s+)?(?:hold|have)\s+(?:a\s+|an\s+|the\s+)?(?:uk\s+|home\s+office\s+|skilled\s+worker\s+)?(?:sponsor(?:ship)?\s+licen[cs]e|(?:ability|capacity|permission)\s+to\s+sponsor))\b",
+    re.IGNORECASE,
+)
+
+_REFUSAL_DIRECT_SPONSOR_VERB_RE = re.compile(
+    r"(?:\b(?:cannot|can't|will\s+not|won't|would\s+not|wouldn't|do\s+not|don't|does\s+not|doesn't|unable\s+to|(?:are|is|am|was|were)\s+not\s+(?:currently\s+|presently\s+)?(?:able|in\s+a\s+position|looking|planning)\s+to|not\s+(?:currently\s+|presently\s+)?(?:able|in\s+a\s+position|looking|planning)\s+to|(?:are|is|am|was|were)\s+not\s+(?:currently\s+)?|never|no\s+longer)|['’](?:re|s|m)\s+not(?:\s+(?:currently\s+|presently\s+)?(?:able|in\s+a\s+position|looking|planning)\s+to)?)\s*(?:currently\s+|presently\s+)?sponsor(?:ing)?\b",
+    re.IGNORECASE,
+)
+
+_REFUSAL_OFFER_VERB_WITH_VISA_OBJ_RE = re.compile(
+    r"(?:\b(?:cannot|can't|will\s+not|won't|would\s+not|wouldn't|do\s+not|don't|does\s+not|doesn't|(?:are|is|am|was|were)\s+not|aren't|isn't|wasn't|weren't|unable\s+to|never|no\s+longer|not)|['’](?:re|s|m)\s+not)\s+(?:currently\s+|presently\s+|unfortunately\s+|regrettably\s+|be\s+)*(?:able\s+to\s+|in\s+a\s+position\s+to\s+|looking\s+to\s+|planning\s+to\s+)?(?:offer\w*|provid\w*|support\w*|grant\w*|issu\w*|includ\w*|attract\w*|facilitat\w*|extend\w*|arrange\w*|qualif\w*\s+for|eligib\w*\s+for|suitab\w*\s+for|open\s+to|availab\w*\s+(?:for|to))\s+(?:any\s+|a\s+|an\s+|uk\s+|work\s+|employment\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|relocation\s+(?:or|and)\s+|relocation\s*,\s*|accommodation\s*,\s*(?:or\s+)?|accommodation\s+(?:or|and)\s+){0,5}(?:visas?|work\s+visas?|(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|(?:candidates?|applicants?|individuals?|people|those)\s+(?:who\s+)?(?:currently\s+|now\s+|or\s+in\s+the\s+future\s+)*(?:require|requiring|need|needing|seek|seeking)\s+(?:a\s+|uk\s+|visa\s+|work\s+|skilled\s+worker\s+){0,2}(?:visas?|sponsorship|certificates?\s+of\s+sponsorship))\b",
+    re.IGNORECASE,
+)
+
+_REFUSAL_HIRING_VISA_CANDIDATES_RE = re.compile(
+    r"(?:(?:\b(?:cannot|can't|will\s+not|won't|do\s+not|don't|does\s+not|doesn't|(?:are|is|am|was|were)\s+not|aren't|isn't|unable\s+to|no\s+longer|not)|['’](?:re|s|m)\s+not)\s+(?:currently\s+|presently\s+|able\s+to\s+|in\s+a\s+position\s+to\s+)*(?:consider\w*|accept\w*|hir\w*|recruit\w*|shortlist\w*|progress\w*|proceed\w*|interview\w*|employ\w*)\s+(?:any\s+|applications?\s+from\s+)?(?:overseas\s+|international\s+)?(?:candidates?|applicants?|individuals?|people|those)?[^.?!;\n]{0,75}\b(?:(?:require|requiring|need|needing|seek|seeking)\b[^.?!;\n]{0,45}\b(?:visas?|sponsorship|certificates?\s+of\s+sponsorship)|who\s+do\s+not\s+(?:already\s+)?(?:have|hold)\s+(?:a\s+|the\s+)?(?:valid\s+|existing\s+)?(?:right|permit|permission)\s+to\s+work)|\b(?:(?:applicants?|candidates?|applications?|individuals?|people|those|anyone)\b[^.?!;\n]{0,75}\b(?:require|requiring|need|needing|seek|seeking|who\s+do\s+not\s+(?:already\s+)?(?:have|hold))\b[^.?!;\n]{0,50}\b(?:visas?|sponsorship|certificates?\s+of\s+sponsorship|right[\s-]+to[\s-]+work)|(?:if|where)\s+you\s+(?:currently\s+|now\s+|or\s+in\s+the\s+future\s+)*(?:require|need)\s+(?:a\s+|uk\s+|work\s+|skilled\s+worker\s+)?(?:visas?|sponsorship|certificates?\s+of\s+sponsorship))[^.?!;\n]{0,50}\b(?:will\s+not|won't|cannot|can't|(?:are|is)\s+not|aren't|isn't|unable\s+to)\s+(?:be\s+)?(?:considered|accepted|eligible|shortlisted|progressed|proceed\w*|supported|sponsored|able)\b)",
+    re.IGNORECASE,
+)
+
+_REFUSAL_SUBJECT_SPONSORSHIP_RE = re.compile(
+    r"\b(?:(?:uk|work|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2|employment)\s+)?(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|work\s+visas?)\s+(?:for\s+this\s+(?:role|post|position|vacancy|job)\s+)?(?:is\s+|are\s+|will\s+|can\s+|would\s+)?(?:currently\s+|presently\s+|unfortunately\s+|regrettably\s+)*(?:not\b(?!\s+(?:required|needed|necessary|mandatory)\b)|isn't\b|aren't\b|cannot\b|can't\b|will\s+not\b|won't\b|never\b|no\s+longer\b|unavailable\b)",
+    re.IGNORECASE,
+)
+
+_REFUSAL_NO_OR_WITHOUT_NOUN_RE = re.compile(
+    r"\b(?:no|without(?:\s+(?:requiring|needing|the\s+need\s+for))?)\s+(?:any\s+|current\s+or\s+future\s+|current\s+|future\s+|uk\s+|employer\s+|company\s+|work\s+|skilled\s+worker\s+|tier\s*2\s+|relocation\s+(?:or|and)\s+){0,4}(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|work\s+visas?)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_explicit_sponsorship_refusal(sentence: str) -> bool:
+    return bool(
+        _NO_KEY_VALUE_RE.search(sentence)
+        or _REFUSAL_NOT_A_SPONSOR_RE.search(sentence)
+        or _REFUSAL_DIRECT_SPONSOR_VERB_RE.search(sentence)
+        or _REFUSAL_OFFER_VERB_WITH_VISA_OBJ_RE.search(sentence)
+        or _REFUSAL_HIRING_VISA_CANDIDATES_RE.search(sentence)
+        or _REFUSAL_SUBJECT_SPONSORSHIP_RE.search(sentence)
+        or _REFUSAL_NO_OR_WITHOUT_NOUN_RE.search(sentence)
+    )
+
+
 _POSITIVE_OFFER_RE = re.compile(
-    r"\b(?:offer\w*|provid\w*|available|support\w*|sponsor(?:s|ing)?\s+(?:visas?|your|the\s+right|skilled|health\s+(?:and|&)\s+care|tier\s*2|you|candidates?|applicants?|international|overseas)|eligible|included?|able\s+to\s+sponsor|happy\s+to\s+sponsor|pleased\s+to\s+sponsor|will\s+sponsor|can\s+sponsor|welcome\s+applicants|issue\w*)\b",
+    r"\b(?:(?:offer\w*|provid\w*|issu\w*|grant\w*|includ\w*|arrange\w*|facilitat\w*)\s+(?:full\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|a\s+|an\s+){0,4}(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|skilled\s+worker\s+visas?|work\s+visas?)|(?:(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship)\s+(?:can\s+be\s+|will\s+be\s+|is\s+|are\s+)?(?:offered|provided|available|included|supported|arranged|issued)|support\w*\s+(?:your\s+|a\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|work\s+){0,3}(?:visa|sponsorship)\b|sponsor(?:s|ing)?\s+(?:visas?|your\b|the\s+right\b|skilled\b|health\s+(?:and|&)\s+care|tier\s*2|you\b|candidates?|applicants?|international|overseas)|(?:able|happy|pleased|willing|ready)\s+to\s+sponsor\b|(?:can|will)\s+sponsor\b|eligible\s+for\s+(?:a\s+|uk\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|work\s+|visa\s+){0,3}sponsorship|welcome\s+(?:applications?\s+from\s+)?(?:applicants?|candidates?)\s+(?:who\s+)?(?:require|requiring|need|needing)\s+(?:uk\s+|skilled\s+worker\s+|visa\s+)?sponsorship)\b",
     re.IGNORECASE,
 )
 
@@ -511,16 +539,6 @@ _NHS_BAND_2_TO_4_SENTENCE_RE = re.compile(r"\bbands?\s*[234]\b", re.IGNORECASE)
 _JUNIOR_NHS_BAND_RE = re.compile(r"\bband\s*[234]\b", re.IGNORECASE)
 _NHS_WELCOME_BOILERPLATE_RE = re.compile(r"\bapplications?\s+from\s+job\s*seekers?\s+who\s+require\b", re.IGNORECASE)
 _NO_NEED_REASSURANCE_RE = re.compile(r"\b(?:do\s+not\s+need\s+to|don't\s+need\s+to|no\s+need\s+to)\b", re.IGNORECASE)
-
-_CLAUSE_SPLIT_RE = re.compile(
-    r"(?:;\s*|\s+[-–—]\s+|(?:\s+|,\s*)\b(?:but|however|although|though|while|whereas|provided(?:\s+that)?)\b\s*|(?:\s+|,\s*)\b(?:if|when|where|unless)\s+(?=(?:you|candidates?|applicants?|a\s+candidate)\b)|(?:\s+|,\s*)\band\s+(?=(?:we|you|they|there|it|this\s+(?:role|post|position|vacancy)|the\s+(?:company|trust|employer|organisation|organization)|do\s+not|does\s+not|will\s+not|cannot|can't|don't|won't|unable)\b)|,\s+(?=(?:we|you|they|it|there|this\s+(?:role|post|position|job|vacancy)|the\s+(?:company|trust|organisation|organization|employer|firm|role|post|position)|(?:uk\s+|skilled\s+worker\s+)?(?:visa\s+)?sponsorship|certificates?\s+of\s+sponsorship|applicants?|candidates?|relocation\s+(?:is|can|will|cannot|isn't|won't))\b))",
-    re.IGNORECASE,
-)
-
-_CONDITIONAL_NEED_CLAUSE_RE = re.compile(
-    r"^\s*(?:if|where|should|when|for\s+(?:candidates?|applicants?|those)\s+who)\b(?![^,;.!?]*\b(?:will\s+not|won't|cannot|can't|unable|not\s+(?:be\s+)?(?:considered|accepted|eligible|shortlisted|able)|ineligible)\b).*\b(?:do\s+not|don't|without)\s+(?:currently\s+|already\s+)?(?:have|hold|possess)\b",
-    re.IGNORECASE,
-)
 
 _CONDITIONAL_SPONSORSHIP_DISCLAIMER_RE = re.compile(
     r"\b(?:"
@@ -595,40 +613,14 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
             if not yes_sentence:
                 yes_sentence = s
             continue
-        if _NO_KEY_VALUE_RE.search(s):
-            return {"signal": "no", "sentence": s}
         if "?" in s and _FAQ_NO_COST_RE.search(s):
             if not yes_sentence:
                 yes_sentence = s
             continue
+        if _is_explicit_sponsorship_refusal(s):
+            return {"signal": "no", "sentence": s}
         if _NO_NEED_REASSURANCE_RE.search(s):
             continue
-
-        cleaned_for_neg = _APPLICANT_NEED_MASK_RE.sub(" ", _BENIGN_NO_PREFIX_RE.sub(" ", s))
-        clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(cleaned_for_neg) if c and c.strip()]
-        has_neg_imm = False
-        has_pos_imm = False
-        has_any_non_cond_neg = False
-
-        for clause in clauses:
-            has_imm = bool(_IMMIGRATION_CONTEXT_RE.search(clause))
-            has_neg = bool(_NEGATION_WORD_RE.search(clause))
-            is_cond_need = bool(_CONDITIONAL_NEED_CLAUSE_RE.search(clause))
-            if has_neg and not is_cond_need:
-                has_any_non_cond_neg = True
-                if has_imm:
-                    has_neg_imm = True
-            elif has_imm and not has_neg and _POSITIVE_OFFER_RE.search(clause):
-                has_pos_imm = True
-
-        if has_neg_imm:
-            return {"signal": "no", "sentence": s}
-        if has_pos_imm:
-            if not yes_sentence:
-                yes_sentence = s
-            continue
-        if has_any_non_cond_neg:
-            return {"signal": "no", "sentence": s}
         if _POSITIVE_OFFER_RE.search(s):
             if not yes_sentence:
                 yes_sentence = s
@@ -1130,10 +1122,15 @@ def estimate_effective_annual_pay(salary: str = "", salary_max: int = 0, title: 
     title_str = str(title or "")
     desc_str = str(description or "")
     clean_sal_str, stripped_non_guaranteed = strip_non_guaranteed_pay_tokens(sal_str)
-    clean_desc_str, _ = strip_non_guaranteed_pay_tokens(desc_str)
+    hourly_sal = _extract_hourly_rate(clean_sal_str, False)
+    if hourly_sal:
+        hourly = hourly_sal
+    elif re.search(r"\b(?:per\s+hour|an\s+hour|/\s*h(?:ou)?r\b|p/h\b|ph\b)", desc_str, re.IGNORECASE):
+        clean_desc_str, _ = strip_non_guaranteed_pay_tokens(desc_str)
+        hourly = _extract_hourly_rate(clean_desc_str, True)
+    else:
+        hourly = None
     combined = f"{title_str}\n{sal_str}\n{desc_str}"
-
-    hourly = _extract_hourly_rate(clean_sal_str, False) or _extract_hourly_rate(clean_desc_str, True)
     weekly_hours = _extract_contracted_weekly_hours(f"{sal_str} {title_str}") or _extract_contracted_weekly_hours(desc_str)
     is_part_time = bool(
         (weekly_hours is not None and weekly_hours < 35.0)
@@ -1153,9 +1150,13 @@ def estimate_effective_annual_pay(salary: str = "", salary_max: int = 0, title: 
             "hours_used": hours_used,
             "is_part_time": is_part_time,
             "stripped_non_guaranteed": stripped_non_guaranteed,
+            "only_non_guaranteed_pay": False,
+            "unstripped_max_annual": 0,
         }
 
     parsed_vals = _extract_annual_salary_numbers(clean_sal_str)
+    raw_sal_vals = _extract_annual_salary_numbers(sal_str) if (stripped_non_guaranteed and not parsed_vals) else []
+    unstripped_max_annual = max(raw_sal_vals) if raw_sal_vals else 0
     annual = 0
     annual_min = 0
     if parsed_vals:
@@ -1179,6 +1180,8 @@ def estimate_effective_annual_pay(salary: str = "", salary_max: int = 0, title: 
                 "hours_used": weekly_hours,
                 "is_part_time": True,
                 "stripped_non_guaranteed": stripped_non_guaranteed,
+                "only_non_guaranteed_pay": False,
+                "unstripped_max_annual": 0,
             }
         return {
             "annual_estimate": annual,
@@ -1189,6 +1192,8 @@ def estimate_effective_annual_pay(salary: str = "", salary_max: int = 0, title: 
             "hours_used": weekly_hours or 37.5,
             "is_part_time": is_part_time,
             "stripped_non_guaranteed": stripped_non_guaranteed,
+            "only_non_guaranteed_pay": False,
+            "unstripped_max_annual": 0,
         }
 
     return {
@@ -1200,6 +1205,8 @@ def estimate_effective_annual_pay(salary: str = "", salary_max: int = 0, title: 
         "hours_used": weekly_hours or 37.5,
         "is_part_time": is_part_time,
         "stripped_non_guaranteed": stripped_non_guaranteed,
+        "only_non_guaranteed_pay": bool(stripped_non_guaranteed and unstripped_max_annual > 0),
+        "unstripped_max_annual": unstripped_max_annual,
     }
 
 
@@ -1408,6 +1415,31 @@ def evaluate_sponsorship_verdict(job: Dict[str, Any]) -> Dict[str, Any]:
             reasons.append(
                 f"Salary range starts at £{annual_min:,}/yr, below the £{target_full_rate:,} sponsorship threshold — eligibility depends on your final offer"
             )
+    elif pay.get("only_non_guaranteed_pay") and int(pay.get("unstripped_max_annual") or 0) > 0:
+        unstripped_max = int(pay["unstripped_max_annual"])
+        is_national_scale = bool(soc_info and soc_info.get("nationalPayScale"))
+        general_floor = 33400 if (soc_info and soc_info.get("islDiscountActive")) else 41700
+        if soc_info and not is_national_scale and int(soc_info.get("bindingRate") or 0) > 0:
+            target_full_rate = int(soc_info["bindingRate"])
+        elif exempt_floor:
+            target_full_rate = 25000
+        else:
+            target_full_rate = general_floor
+
+        if not is_national_scale and unstripped_max < 25000:
+            verdict = "ruled_out"
+            reasons.append(f"Listed pay (£{unstripped_max:,}/yr) is below the £25,000 UKVI statutory minimum")
+        elif not is_national_scale:
+            if verdict != "ruled_out":
+                verdict = "unlikely"
+            if unstripped_max < target_full_rate:
+                reasons.append(
+                    f"Listed pay (£{unstripped_max:,}/yr) is below the £{target_full_rate:,} sponsorship threshold and guaranteed basic pay is unclear"
+                )
+            else:
+                reasons.append(
+                    "Advert quotes OTE / bonus / commission without confirming guaranteed basic salary — verify basic pay meets the visa threshold"
+                )
 
     # --- 3. May Not Sponsor (caution) signals ---
     if verdict != "ruled_out":

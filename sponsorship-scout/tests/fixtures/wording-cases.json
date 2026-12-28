@@ -180,6 +180,62 @@
   {
    "want": "no",
    "text": "We are a licensed sponsor and cannot sponsor this role."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship is available for candidates who do not currently live in the UK."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship is available to applicants who are not UK nationals."
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship to candidates who do not already have permission to work in the UK."
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship, no weekend work required."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship is available, so please do not hesitate to get in touch."
+  },
+  {
+   "want": "yes",
+   "text": "We provide visa sponsorship without charge."
+  },
+  {
+   "want": "none",
+   "text": "As a licensed sponsor, we never charge candidates."
+  },
+  {
+   "want": "none",
+   "text": "We are a registered sponsor and do not accept CVs from agencies."
+  },
+  {
+   "want": "yes",
+   "text": "We can sponsor Skilled Worker visas even if you have not previously worked in the UK."
+  },
+  {
+   "want": "yes",
+   "text": "Certificate of Sponsorship provided, with no upper age cap or degree subject restriction."
+  },
+  {
+   "want": "none",
+   "text": "As a Home Office licensed sponsor, we support flexible hybrid working and do not micromanage."
+  },
+  {
+   "want": "no",
+   "text": "Although there is no closing date, we cannot offer Skilled Worker visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We do not accept CVs from agencies and are unable to provide visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "If you need visa sponsorship, we will not be able to progress your application."
   }
  ]
 }

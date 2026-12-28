@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_45_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 45)
+    def test_all_59_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 59)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -167,6 +167,19 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We provide visa sponsorship at no cost to you."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We do not offer visa sponsorship to candidates who do not have the right to work in the UK."}, "as_of": "2027-01-02"},
             {"job": {"title": "New Joiners Programme Lead", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "desc_plain": "Onboarding programme."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Joiners, Movers and Leavers Analyst", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "desc_plain": "IAM governance."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Overhead Lines Worker", "company": "GridCo", "salary": "£55,000", "salary_max": 55000, "desc_plain": "HV lines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Compiler and Interpreter Engineer", "company": "Acme", "salary": "£75,000", "salary_max": 75000, "desc_plain": "LLVM & runtimes."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Visa sponsorship is available for candidates who do not currently live in the UK."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We offer visa sponsorship, no weekend work required."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We provide visa sponsorship without charge."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "As a licensed sponsor, we never charge candidates."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We are a registered sponsor and do not accept CVs from agencies."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£24,000 bonus and pension", "salary_max": 0, "desc_plain": "Build pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£23,500 commission", "salary_max": 0, "desc_plain": "Build pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£28,000 bonus scheme", "salary_max": 0, "desc_plain": "Build pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£28,000 - £32,000 bonus", "salary_max": 0, "desc_plain": "Build pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "OTE £70,000", "salary_max": 0, "desc_plain": "Build pipelines."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
