@@ -1,0 +1,187 @@
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+TESTS_DIR = Path(__file__).resolve().parent
+REPO_ROOT = TESTS_DIR.parent.parent
+SRC_DIR = TESTS_DIR.parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from sponsorship_scout.core.sponsorship_filter import (  # noqa: E402
+    SOC_RULES,
+    TSL_2027_CODES,
+    TSL_LEAVING_2026_CODES,
+    VERDICT_LABELS,
+    effective_occupation_status,
+    estimate_effective_annual_pay,
+    evaluate_sponsorship_verdict,
+    match_soc_for_title,
+    read_sponsorship_wording,
+)
+
+
+class VerdictAndShortageParityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        fixtures = TESTS_DIR / "fixtures"
+        cls.label_cases = json.loads((fixtures / "label-cases.json").read_text(encoding="utf-8"))["cases"]
+        cls.wording_cases = json.loads((fixtures / "wording-cases.json").read_text(encoding="utf-8"))["cases"]
+        cls.shortage_2027 = json.loads((fixtures / "shortage-list-2027.json").read_text(encoding="utf-8"))
+
+    def test_owner_4_tier_classification_labels(self) -> None:
+        self.assertEqual(VERDICT_LABELS["confirmed"], "Sponsorship Confirmed")
+        self.assertEqual(VERDICT_LABELS["likely"], "Can Sponsor")
+        self.assertEqual(VERDICT_LABELS["unlikely"], "May Not Sponsor")
+        self.assertEqual(VERDICT_LABELS["ruled_out"], "No Sponsorship")
+
+    def test_all_73_label_cases(self) -> None:
+        self.assertEqual(len(self.label_cases), 73)
+        for c in self.label_cases:
+            res = evaluate_sponsorship_verdict({**c["job"], "as_of": c.get("as_of") or "2026-12-28"})
+            self.assertIn(
+                res["verdict"],
+                c["expect"],
+                f"Case {c['id']} expected {c['expect']}, got {res['verdict']} ({res['verdict_reasons']})",
+            )
+            self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
+
+    def test_all_30_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 30)
+        for c in self.wording_cases:
+            res = read_sponsorship_wording(c["text"])
+            self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
+
+    def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
+        on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}
+        off_2027 = {x["soc"] for x in self.shortage_2027["leaves_list_after_2026_12_31"]}
+        self.assertEqual(len(on_2027), 28)
+        self.assertEqual(len(off_2027), 32)
+        self.assertEqual(TSL_2027_CODES, on_2027)
+        self.assertEqual(TSL_LEAVING_2026_CODES, off_2027)
+
+        # SOC 3213 national_pay_scale=True + tier=medium_transitional MUST remain closed!
+        soc_3213 = {"soc": "3213", "name": "Medical and dental technicians", "tier": "medium_transitional", "national_pay_scale": True, "health": True}
+        self.assertEqual(effective_occupation_status(soc_3213, "", "2027-01-02")["status"], "closed_transitional_only")
+
+        # SOC 3133 DBA stays open vs SOC 3131 Systems Admin leaves on 2027-01-02
+        self.assertEqual(match_soc_for_title("Database Administrator", "2027-01-02")["soc"], "3133")
+        self.assertTrue(match_soc_for_title("Database Administrator", "2027-01-02")["openForNewCoS"])
+        self.assertEqual(match_soc_for_title("Systems Administrator", "2027-01-02")["soc"], "3131")
+        self.assertFalse(match_soc_for_title("Systems Administrator", "2027-01-02")["openForNewCoS"])
+
+        # SOC 5249 & 5319 title limits
+        occ_5249 = {"soc": "5249", "name": "Electrical and electronic trades not elsewhere classified.", "tier": "tsl", "on_tsl": True}
+        self.assertEqual(effective_occupation_status(occ_5249, "Overhead Line Worker", "2027-01-02")["status"], "open_tsl")
+        self.assertEqual(effective_occupation_status(occ_5249, "Electronics Repairer", "2027-01-02")["status"], "restricted_tsl_title")
+
+        occ_5319 = {"soc": "5319", "name": "Construction and building trades not elsewhere classified.", "tier": "tsl", "on_tsl": True}
+        self.assertEqual(effective_occupation_status(occ_5319, "Curtain Wall Installer", "2027-01-02")["status"], "open_tsl")
+        self.assertEqual(effective_occupation_status(occ_5319, "General Builder", "2027-01-02")["status"], "restricted_tsl_title")
+
+        # SOC 4159 negative guards
+        self.assertEqual(match_soc_for_title("Administrator")["soc"], "4159")
+        self.assertIsNone(match_soc_for_title("Salesforce Administrator"))
+        self.assertIsNone(match_soc_for_title("Linux Administrator"))
+        self.assertIsNone(match_soc_for_title("Fund Administrator"))
+
+    def test_ote_unknown_routes_and_rtw_alternatives(self) -> None:
+        rev_ote = evaluate_sponsorship_verdict({
+            "title": "Data Engineer",
+            "company": "Example Ltd",
+            "salary": "OTE £70,000 (£30,000 basic)",
+            "salary_max": 70000,
+            "desc_plain": "Build data pipelines.",
+        })
+        self.assertEqual(rev_ote["effective_salary_annual"], 30000)
+        self.assertEqual(rev_ote["verdict"], "unlikely")
+
+        bonus_hr = estimate_effective_annual_pay(
+            salary="Competitive + bonus scheme",
+            title="Senior Care Worker",
+            description="Annual bonus scheme. £14.00 per hour, 37.5 hours per week.",
+        )
+        self.assertEqual(bonus_hr["source"], "hourly")
+        self.assertEqual(bonus_hr["annual_estimate"], round(14 * 37.5 * 52))
+
+        for vr in ("Unknown", "", None, "N/A"):
+            v = evaluate_sponsorship_verdict({
+                "title": "Senior Software Engineer",
+                "company": "Acme",
+                "salary": "£75,000",
+                "salary_max": 75000,
+                "visa_routes": vr,
+                "desc_plain": "Build backend systems.",
+            })
+            self.assertEqual(v["verdict"], "likely")
+
+        rtw_ok = evaluate_sponsorship_verdict({
+            "title": "Senior Software Engineer",
+            "company": "Acme",
+            "salary": "£75,000",
+            "salary_max": 75000,
+            "desc_plain": "Applicants must already have the right to work in the UK, or we can sponsor a Skilled Worker visa.",
+        })
+        self.assertEqual(rtw_ok["verdict"], "confirmed")
+
+        rtw_bad = evaluate_sponsorship_verdict({
+            "title": "Senior Software Engineer",
+            "company": "Acme",
+            "salary": "£75,000",
+            "salary_max": 75000,
+            "desc_plain": "Applicants must already have the right to work in the UK or hold a valid visa.",
+        })
+        self.assertEqual(rtw_bad["verdict"], "ruled_out")
+
+    def test_cross_process_node_python_1_to_1_parity(self) -> None:
+        web_verdict_js = REPO_ROOT.parent / "sponsorshipscout-web" / "functions" / "_shared" / "sponsorship-verdict.js"
+        node_bin = shutil.which("node")
+        if not node_bin or not web_verdict_js.exists():
+            self.skipTest("Sibling sponsorshipscout-web repo or node binary not present in CI")
+
+        extra_jobs = [
+            {"job": {"title": "Database Administrator", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "visa_routes": "Unknown", "desc_plain": "Manage Postgres clusters."}, "as_of": "2027-01-02"},
+            {"job": {"title": "OTE £70,000 (£30,000 basic) Data Engineer", "company": "Acme", "salary": "OTE £70,000 (£30,000 basic)", "salary_max": 70000, "desc_plain": "Data pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Night Senior Carer", "company": "Barchester Healthcare", "salary": "£14.20 per hour", "desc_plain": "36 hours per week in care home."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Overhead Line Worker", "company": "GridCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "High voltage lines."}, "as_of": "2027-01-02"},
+        ]
+        all_inputs = [
+            {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
+            for c in [*self.label_cases, *extra_jobs]
+        ]
+
+        js_script = (
+            f"import {{ evaluateSponsorshipVerdict }} from 'file:///{web_verdict_js.as_posix()}';\n"
+            f"import {{ SOC_RULES }} from 'file:///{(web_verdict_js.parent / 'soc-matcher.js').as_posix()}';\n"
+            "let raw = '';\n"
+            "for await (const chunk of process.stdin) raw += chunk;\n"
+            "const items = JSON.parse(raw);\n"
+            "const results = items.map((j) => evaluateSponsorshipVerdict(j));\n"
+            "process.stdout.write(JSON.stringify({ ruleCount: SOC_RULES.length, results }));\n"
+        )
+        proc = subprocess.run(
+            [node_bin, "--input-type=module", "-e", js_script],
+            input=json.dumps(all_inputs),
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        payload = json.loads(proc.stdout)
+        self.assertEqual(len(SOC_RULES), payload["ruleCount"], "JS and Python SOC_RULES count must match 1:1")
+
+        for idx, (inp, js_res) in enumerate(zip(all_inputs, payload["results"])):
+            py_res = evaluate_sponsorship_verdict(inp)
+            self.assertEqual(py_res["verdict"], js_res["verdict"], f"Parity mismatch #{idx} ({inp['title']}): py={py_res} vs js={js_res}")
+            self.assertEqual(py_res["verdict_label"], js_res["verdict_label"])
+            self.assertEqual(py_res["in_uk_only"], js_res["in_uk_only"])
+            self.assertEqual(py_res["effective_salary_annual"], js_res["effective_salary_annual"])
+            self.assertEqual(py_res["sponsorship_confirmed"], js_res["sponsorship_confirmed_effective"])
+
+
+if __name__ == "__main__":
+    unittest.main()

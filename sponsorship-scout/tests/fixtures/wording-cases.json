@@ -1,0 +1,125 @@
+{
+ "about": "Extra wording checks. want: yes = clear offer, no = clear refusal, none = neither.",
+ "cases": [
+  {
+   "want": "no",
+   "text": "Unfortunately, this post does not attract sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "Please be aware that the Trust will not sponsor candidates for this role."
+  },
+  {
+   "want": "no",
+   "text": "Sponsorship is not on offer for this vacancy."
+  },
+  {
+   "want": "no",
+   "text": "We do not have the ability to sponsor visas for this position."
+  },
+  {
+   "want": "no",
+   "text": "Applicants who need a visa to work in the UK will not be considered."
+  },
+  {
+   "want": "no",
+   "text": "This role is not suitable for candidates needing a Certificate of Sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We're not in a position to offer visa sponsorship right now."
+  },
+  {
+   "want": "no",
+   "text": "No visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "Applications from candidates who require sponsorship cannot be accepted."
+  },
+  {
+   "want": "no",
+   "text": "The company does not provide work visas."
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship offered for the right person."
+  },
+  {
+   "want": "yes",
+   "text": "We're happy to sponsor visas."
+  },
+  {
+   "want": "yes",
+   "text": "We will provide a Certificate of Sponsorship for successful applicants."
+  },
+  {
+   "want": "yes",
+   "text": "Full visa sponsorship provided."
+  },
+  {
+   "want": "yes",
+   "text": "Sponsorship is available for this position."
+  },
+  {
+   "want": "yes",
+   "text": "We can support your Skilled Worker visa application."
+  },
+  {
+   "want": "yes",
+   "text": "This post is eligible for sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Relocation help and visa sponsorship included."
+  },
+  {
+   "want": "none",
+   "text": "Manage sponsorship deals with sports clubs."
+  },
+  {
+   "want": "none",
+   "text": "You will act as executive sponsor for the programme."
+  },
+  {
+   "want": "none",
+   "text": "Will you require visa sponsorship? Yes or no."
+  },
+  {
+   "want": "none",
+   "text": "We sponsor a local football team and offer free lunches."
+  },
+  {
+   "want": "none",
+   "text": "Experience advising clients on visa applications."
+  },
+  {
+   "want": "none",
+   "text": "We cannot reply to every applicant."
+  },
+  {
+   "want": "none",
+   "text": "The Trust may be able to provide visa sponsorship for certain roles."
+  },
+  {
+   "want": "none",
+   "text": "Sponsorship is not guaranteed and is decided case by case."
+  },
+  {
+   "want": "none",
+   "text": "This post may be eligible for sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "This role does not include sponsorship for a Skilled Worker visa."
+  },
+  {
+   "want": "yes",
+   "text": "This role is eligible for sponsorship under the Skilled Worker route."
+  },
+  {
+   "want": "yes",
+   "text": "We can sponsor visas."
+  }
+ ]
+}

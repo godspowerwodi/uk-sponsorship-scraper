@@ -1,0 +1,1271 @@
+{
+ "about": "Expected sponsorship labels. A case passes when the verdict is one of \"expect\". \"as_of\" is the date the rules should be applied for.",
+ "cases": [
+  {
+   "id": "refusal-01",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We are not a licensed sponsor."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-02",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We are unable to offer visa sponsorship."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-03",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Sponsorship cannot be provided for this role."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-04",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Unfortunately sponsorship isn’t available for this role."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-05",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We don't offer visa sponsorship."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-06",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We won't sponsor visas."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-07",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We are not able to provide sponsorship at this time."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-08",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. No sponsorship available."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-09",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. This role does not offer sponsorship."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-10",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. This position does not qualify for visa sponsorship."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-11",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship is not something we can offer."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-12",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. You must have the right to work in the UK. Sponsorship is not provided."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-13",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. You must have the right to work in the UK as we are not in a position to sponsor."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-14",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We cannot consider applicants who need sponsorship."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-15",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Applicants requiring sponsorship will not be considered."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-16",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Candidates must have the right to work in the UK without sponsorship."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-17",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Please note we do not hold a sponsor licence."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-18",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Sponsorship is unfortunately not available."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-19",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We cannot sponsor visas."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-20",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. This vacancy is not open to applicants requiring a Skilled Worker visa."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-21",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship is not currently available."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-22",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship: No"
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "refusal-23",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We are not currently hiring individuals for this position who now or in the future require sponsorship for employment visa status."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": "Same refusal as a live advert labelled Can Sponsor on 27 Dec 2026 (Lincoln International)"
+  },
+  {
+   "id": "refusal-title",
+   "group": "refusal",
+   "job": {
+    "title": "Staff Nurse 22.5 hours (NO SPONSORSHIP)",
+    "company": "Oakhaven Hospice",
+    "salary": "Depends on experience",
+    "salary_max": 0,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Hospice nurse role."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": "Live advert labelled Can Sponsor on 27 Dec 2026"
+  },
+  {
+   "id": "offer-01",
+   "group": "offer",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We offer visa sponsorship."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-02",
+   "group": "offer",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We can offer sponsorship to the right candidate."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-03",
+   "group": "offer",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We welcome applicants who need visa sponsorship."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-04",
+   "group": "offer",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Skilled Worker visa sponsorship can be provided."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-05",
+   "group": "offer",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We are a licensed sponsor and will sponsor the right candidate."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-06",
+   "group": "offer",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship: Yes"
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-07",
+   "group": "offer",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship available: Yes"
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-08",
+   "group": "offer",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. This role is eligible for sponsorship under the Skilled Worker route."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-09",
+   "group": "offer",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We are able to sponsor Skilled Worker visas for this role."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-10",
+   "group": "offer",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Sponsorship support: We sponsor visas to help exceptional talent join our team."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": "Same wording as a live advert not marked Confirmed on 27 Dec 2026 (Reflection AI)"
+  },
+  {
+   "id": "offer-unrelated-no-01",
+   "group": "offer-unrelated-no",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship is available. We cannot offer feedback to unsuccessful candidates."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": "The negative is about something else"
+  },
+  {
+   "id": "offer-unrelated-no-02",
+   "group": "offer-unrelated-no",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We are happy to sponsor your visa. This role is not eligible for remote working."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": "The negative is about something else"
+  },
+  {
+   "id": "offer-unrelated-no-03",
+   "group": "offer-unrelated-no",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship is available. We do not provide relocation support."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": "The negative is about something else"
+  },
+  {
+   "id": "offer-unrelated-no-04",
+   "group": "offer-unrelated-no",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship is available. We will not provide interview expenses."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": "The negative is about something else"
+  },
+  {
+   "id": "offer-unrelated-no-05",
+   "group": "offer-unrelated-no",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Do I have to pay for visa sponsorship? No, the company covers the fees and we can sponsor visas."
+   },
+   "expect": [
+    "confirmed"
+   ],
+   "why": "The negative is about something else"
+  },
+  {
+   "id": "neutral-01",
+   "group": "neutral",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We sponsor local charities. We cannot offer feedback to all applicants."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "Says nothing about whether this job can be sponsored"
+  },
+  {
+   "id": "neutral-02",
+   "group": "neutral",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Act as project sponsor. This role is not eligible for a car allowance."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "Says nothing about whether this job can be sponsored"
+  },
+  {
+   "id": "neutral-03",
+   "group": "neutral",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Report to the executive sponsor. We do not provide lunch."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "Says nothing about whether this job can be sponsored"
+  },
+  {
+   "id": "neutral-04",
+   "group": "neutral",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. SC clearance is not required."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "Says nothing about whether this job can be sponsored"
+  },
+  {
+   "id": "neutral-05",
+   "group": "neutral",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. You do not need to be a British citizen."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "Says nothing about whether this job can be sponsored"
+  },
+  {
+   "id": "neutral-06",
+   "group": "neutral",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Do you require sponsorship now or in the future? (Yes / No)"
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "Says nothing about whether this job can be sponsored"
+  },
+  {
+   "id": "neutral-nhs",
+   "group": "neutral",
+   "job": {
+    "title": "Staff Nurse Band 5",
+    "company": "Example NHS Foundation Trust",
+    "salary": "£32,073 to £39,043 a year",
+    "salary_max": 39043,
+    "visa_routes": "Skilled Worker",
+    "url": "https://www.jobs.nhs.uk/candidate/jobadvert/X",
+    "desc_plain": "Build and support our services with a friendly team. Applications from job seekers who require current Skilled worker sponsorship to work in the UK are welcome and will be considered alongside all other applications."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "Standard NHS text on most adverts. It welcomes applications but does not promise sponsorship"
+  },
+  {
+   "id": "neutral-nhs-band",
+   "group": "neutral",
+   "job": {
+    "title": "Staff Nurse - Band 5",
+    "company": "Example NHS Trust",
+    "salary": "£32,073 to £39,043 a year",
+    "salary_max": 39043,
+    "visa_routes": "Skilled Worker",
+    "url": "https://www.jobs.nhs.uk/candidate/jobadvert/X",
+    "desc_plain": "Build and support our services with a friendly team. Band 2, Band 3 and Band 4 roles are not eligible for sponsorship."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "The refusal is about other bands"
+  },
+  {
+   "id": "offer-conflict-pay",
+   "group": "offer-conflict",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£18,000",
+    "salary_max": 18000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship is available."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-conflict-clearance",
+   "group": "offer-conflict",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship is available. You must hold DV clearance and be a sole British national."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-conflict-in-country",
+   "group": "offer-conflict",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship is available only to people already in the UK on a Skilled Worker visa."
+   },
+   "expect": [
+    "unlikely"
+   ],
+   "why": ""
+  },
+  {
+   "id": "offer-conflict-abroad",
+   "group": "offer-conflict",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. We offer visa sponsorship for roles in our Berlin office. UK applicants must already have the right to work."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "right-to-work-full",
+   "group": "right-to-work",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. You must have full right to work in the UK."
+   },
+   "expect": [
+    "unlikely"
+   ],
+   "why": "Not a clear refusal, so caution rather than exclude"
+  },
+  {
+   "id": "right-to-work-working-uk",
+   "group": "right-to-work",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Must currently be working in the UK."
+   },
+   "expect": [
+    "unlikely"
+   ],
+   "why": ""
+  },
+  {
+   "id": "pay-range",
+   "group": "pay",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£35,000 - £60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely"
+   ],
+   "why": "The range starts below the going rate. Say it depends on the offer"
+  },
+  {
+   "id": "pay-ote",
+   "group": "pay",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£30,000 + commission, OTE £70,000",
+    "salary_max": 70000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely"
+   ],
+   "why": "Commission is not guaranteed pay"
+  },
+  {
+   "id": "pay-bank-suffix",
+   "group": "pay",
+   "job": {
+    "title": "Chef - Bank",
+    "company": "Barchester Healthcare",
+    "salary": "£17.37 an hour",
+    "salary_max": 33872,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely"
+   ],
+   "why": "Bank is missed when a salary follows the title"
+  },
+  {
+   "id": "licence-route",
+   "group": "licence",
+   "job": {
+    "title": "Software Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Charity Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": "Employer has no Skilled Worker route"
+  },
+  {
+   "id": "title-underscore",
+   "group": "title",
+   "job": {
+    "title": "UK_Catering Assistant",
+    "company": "Aramark",
+    "salary": "",
+    "salary_max": 0,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": "Live advert labelled Can Sponsor. The underscore stops the title rule matching"
+  },
+  {
+   "id": "title-elementary-offer",
+   "group": "title",
+   "job": {
+    "title": "Kitchen Porter",
+    "company": "Example Ltd",
+    "salary": "£23,000",
+    "salary_max": 23000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Visa sponsorship is available."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": ""
+  },
+  {
+   "id": "occupation-01",
+   "group": "occupation",
+   "job": {
+    "title": "IT Support Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": "3132 leaves the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-02",
+   "group": "occupation",
+   "job": {
+    "title": "IT Operations Technician",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": "3131 leaves the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-03",
+   "group": "occupation",
+   "job": {
+    "title": "HR Officer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": "3571 leaves the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-04",
+   "group": "occupation",
+   "job": {
+    "title": "Data Analyst",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "3544 stays on the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-05",
+   "group": "occupation",
+   "job": {
+    "title": "Electrician",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "5241 stays on the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-06",
+   "group": "occupation",
+   "job": {
+    "title": "Plumber",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "5315 stays on the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-07",
+   "group": "occupation",
+   "job": {
+    "title": "Carpenter",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "5316 joins the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-08",
+   "group": "occupation",
+   "job": {
+    "title": "Bricklayer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "5313 joins the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-09",
+   "group": "occupation",
+   "job": {
+    "title": "Chef",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": "5434 is not on the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-10",
+   "group": "occupation",
+   "job": {
+    "title": "Hairdresser",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": "6221 is not on the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-11",
+   "group": "occupation",
+   "job": {
+    "title": "Teaching Assistant",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": "Not degree level and not on the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-12",
+   "group": "occupation",
+   "job": {
+    "title": "Administrator",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "unlikely",
+    "ruled_out"
+   ],
+   "why": "Not degree level and not on the list",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "occupation-13",
+   "group": "occupation",
+   "job": {
+    "title": "Software Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team."
+   },
+   "expect": [
+    "likely"
+   ],
+   "why": "Degree level",
+   "as_of": "2027-01-02"
+  },
+  {
+   "id": "refusal-live-1",
+   "group": "refusal",
+   "job": {
+    "title": "Data Engineer",
+    "company": "Example Ltd",
+    "salary": "£60,000",
+    "salary_max": 60000,
+    "visa_routes": "Skilled Worker",
+    "url": "https://example.com/job",
+    "desc_plain": "Build and support our services with a friendly team. Please confirm you can work in the UK, as this role does not include sponsorship for a Skilled Worker visa."
+   },
+   "expect": [
+    "ruled_out"
+   ],
+   "why": "Based on a live advert that showed Can Sponsor on 27 Dec 2026."
+  }
+ ]
+}
