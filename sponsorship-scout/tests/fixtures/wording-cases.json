@@ -2824,6 +2824,82 @@
     {
       "text": "&lt;font&gt;Visa sponsorship available&lt;/font&gt;: No",
       "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No.1 rated care provider",
+      "want": "yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No. 1 employer in the UK",
+      "want": "yes"
+    },
+    {
+      "text": "Benefits:\n- Visa sponsorship provided\n- No.1 rated care home group\n- Pension",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No.1 rated care provider</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo.1 rated care provider",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship - No.1 rated care provider",
+      "want": "yes"
+    },
+    {
+      "text": "<p>Visa sponsorship available</p><p>Never worked in care before? Full training given.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "<p>Visa sponsorship available</p><p>Not yet in the UK? We can help you relocate.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNever a dull day",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship - never a dull moment",
+      "want": "yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available, sorry",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available. British passport needed",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Cannot be offered for this role",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No for this role",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unfortunately we cannot",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No-longer available",
+      "want": "no"
+    },
+    {
+      "text": "Visa required, sponsorship: Yes",
+      "want": "none"
+    },
+    {
+      "text": "Visa needed, sponsorship: Yes",
+      "want": "none"
+    },
+    {
+      "text": "<p>x &lt;b. We cannot offer visa sponsorship. y&gt; z</p>",
+      "want": "no"
     }
   ]
 }

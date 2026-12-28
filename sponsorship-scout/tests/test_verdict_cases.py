@@ -56,8 +56,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_706_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 706)
+    def test_all_725_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 725)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -148,6 +148,32 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     text = f"{label}\n{lead}{tail}"
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "no", f"Lead-in newline refusal '{text}' got {res}")
+
+        # INV-B: Positive reassurance & benefit lines MUST stay "yes" across newline, bullet, <li>, <td>, and <h3><p>
+        positive_next_lines = (
+            "No.1 rated care provider",
+            "No. 1 employer in the UK",
+            "No work on weekends",
+            "No visa fees",
+            "No sponsorship fees",
+            "No-fee sponsorship",
+            "Never worked in care before? Full training given.",
+            "Not yet in the UK? We can help you relocate.",
+            "Not currently in the UK? We can help you relocate.",
+            "Never a dull day",
+            "Pension and 28 days holiday",
+        )
+        for label in ("Visa sponsorship available", "Visa sponsorship provided"):
+            for line in positive_next_lines:
+                for layout, text in (
+                    ("newline", f"{label}\n{line}"),
+                    ("bullet", f"- {label}\n- {line}"),
+                    ("li", f"<ul><li>{label}</li><li>{line}</li></ul>"),
+                    ("td", f"<table><tr><td>{label}</td><td>{line}</td></tr></table>"),
+                    ("h3p", f"<h3>{label}</h3><p>{line}</p>"),
+                ):
+                    res = read_sponsorship_wording("Software Engineer", text)
+                    self.assertEqual(res["signal"], "yes", f"INV-B [{layout}] '{text}' must remain 'yes', got {res}")
 
         # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
         perf_probes = [
