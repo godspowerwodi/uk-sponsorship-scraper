@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_297_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 297)
+    def test_all_312_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 312)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -140,7 +140,26 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 res = read_sponsorship_wording(sentence)
                 self.assertEqual(res["signal"], "no", f"Elliptical role refusal '{sentence}' MUST return 'no'")
                 checked += 1
-        self.assertGreaterEqual(checked, 1030)
+        # Shape 6: Combinatoric HR/compliance job-duty fuzz (9 × 4 × 3 × 2 = 216 combos -> NEVER "yes")
+        for lead in (
+            "",
+            "Duties include ",
+            "Key responsibilities include ",
+            "Your role will include ",
+            "Experience of ",
+            "Knowledge of ",
+            "You will advise managers and ",
+            "You will be responsible for ",
+            "The HR team ",
+        ):
+            for verb in ("issuing ", "providing ", "arranging ", "sponsoring "):
+                for obj in ("certificates of sponsorship", "visa sponsorship", "candidates"):
+                    for tail in (" to new starters.", " and right to work advice."):
+                        sentence = f"{lead}{verb}{obj}{tail}".strip()
+                        res = read_sponsorship_wording(sentence)
+                        self.assertNotEqual(res["signal"], "yes", f"Job-duty sentence '{sentence}' MUST NEVER return 'yes'")
+                        checked += 1
+        self.assertGreaterEqual(checked, 1240)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}

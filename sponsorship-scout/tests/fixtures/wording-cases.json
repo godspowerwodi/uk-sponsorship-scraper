@@ -1188,6 +1188,66 @@
   {
    "want": "yes",
    "text": "Is sponsorship available for this role?\nYes"
+  },
+  {
+   "want": "none",
+   "text": "Duties include issuing certificates of sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Key responsibilities include providing visa sponsorship and right to work advice."
+  },
+  {
+   "want": "none",
+   "text": "Your role will include issuing certificates of sponsorship to new starters."
+  },
+  {
+   "want": "none",
+   "text": "Issuing Certificates of Sponsorship and maintaining the SMS."
+  },
+  {
+   "want": "none",
+   "text": "Experience of issuing certificates of sponsorship is desirable."
+  },
+  {
+   "want": "none",
+   "text": "Knowledge of the Skilled Worker route and sponsoring candidates."
+  },
+  {
+   "want": "none",
+   "text": "You will advise managers and arrange visa sponsorship for new starters."
+  },
+  {
+   "want": "none",
+   "text": "Provide visa sponsorship and right to work advice to managers."
+  },
+  {
+   "want": "none",
+   "text": "We are looking for an HR advisor to issue certificates of sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship to employees."
+  },
+  {
+   "want": "yes",
+   "text": "We can offer visa sponsorship to international staff."
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship support to staff joining from overseas."
+  },
+  {
+   "want": "yes",
+   "text": "We are responsible for our people and offer visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "Benefits include full visa sponsorship."
+  },
+  {
+   "want": "no",
+   "text": "We offer visa sponsorship. This does not apply to this role."
   }
  ]
 }
