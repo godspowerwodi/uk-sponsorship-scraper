@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -18,9 +19,13 @@ from sponsorship_scout.core.sponsorship_filter import (  # noqa: E402
     TSL_2027_CODES,
     TSL_LEAVING_2026_CODES,
     VERDICT_LABELS,
+    _BULLET_KV_NEG_ANSWER_RE,
+    _LABEL_NEG_ANSWER_START_RE,
+    _decode_basic_html_entities,
     effective_occupation_status,
     estimate_effective_annual_pay,
     evaluate_sponsorship_verdict,
+    get_verdict_rules_version,
     match_soc_for_title,
     read_sponsorship_wording,
 )
@@ -51,11 +56,76 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_500_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 500)
+    def test_all_597_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 597)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
+
+    def test_rev4_version_merge_invariant_surrogate_and_linear_perf(self) -> None:
+        self.assertEqual(get_verdict_rules_version("2026-12-28"), "v7:pre2027")
+        self.assertEqual(get_verdict_rules_version("2027-01-02"), "v7:2027tsl")
+
+        # SURR-1: Surrogate & null codepoints decode to U+FFFD and UTF-8 encode without UnicodeEncodeError
+        for raw_ent in ("&#55357;", "&#0;"):
+            decoded = _decode_basic_html_entities(raw_ent)
+            self.assertEqual(decoded, "\uFFFD")
+            self.assertEqual(decoded.encode("utf-8"), b"\xef\xbf\xbd")
+
+        # INV-A: Every mergeable negative answer yields "no" when merged under a sponsorship label
+        merge_answers = [
+            "No", "No.", "No!", "No, sorry", "No, apologies", "No, unfortunately", "No, regrettably", "No, sadly",
+            "No - UK only", "No - UK applicants only", "No - UK residents only", "No - UK citizens only",
+            "No, right to work required", "No, existing right to work required", "No, current right to work required",
+            "No - right to work in the UK required", "No - existing right to work in the UK is required",
+            "No, applicants must have right to work", "No, candidates must hold right to work",
+            "No, we cannot sponsor", "No, we do not offer sponsorship", "No, this role is not eligible",
+            "None", "None.", "None at this time", "None at present", "None at the moment",
+            "None currently", "None presently", "None right now", "None available", "None offered",
+            "None provided", "None for this role", "None for the role",
+            "N/A", "False", "Unavailable", "Ineligible",
+            "Not at this time", "Not at present", "Not at the moment",
+            "Not currently", "Not presently", "Not currently available", "Not presently available",
+            "Not currently offered", "Not currently provided", "Not currently supported",
+            "Not currently eligible", "Not currently possible", "Not currently sponsoring",
+            "Not available", "Not offered", "Not provided", "Not supported",
+            "Not eligible", "Not applicable", "Not included", "Not possible", "Not on offer",
+            "Not for this role", "Not for the role", "Not for this post", "Not for this position",
+            "Currently unavailable", "Presently unavailable", "Currently ineligible", "Currently not available",
+            "Currently unable", "Currently unable to offer", "Currently unable to sponsor",
+            "Presently unable to provide", "Unable", "Unable.", "Unable to sponsor",
+            "Unable to offer", "Unable to provide.", "Unable to offer at this time",
+            "Unfortunately, no", "Regrettably, not at present", "Sadly, currently unable to offer",
+        ]
+        for ans in merge_answers:
+            self.assertIsNotNone(_LABEL_NEG_ANSWER_START_RE.search(ans), f"Must accept: {ans}")
+            for label in ("Visa sponsorship available", "Visa sponsorship"):
+                merged = read_sponsorship_wording("Software Engineer", f"{label}\n{ans}")
+                self.assertEqual(merged["signal"], "no", f"Non-bullet merged '{label}\\n{ans}' got {merged}")
+                if _BULLET_KV_NEG_ANSWER_RE.search(ans):
+                    bullet = read_sponsorship_wording("Software Engineer", f"- {label}\n- {ans}")
+                    self.assertEqual(bullet["signal"], "no", f"Bullet merged '- {label}\\n- {ans}' got {bullet}")
+
+        # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
+        perf_probes = [
+            ("entities", lambda n: "&amp;" * n + " We do not offer visa sponsorship."),
+            ("pounds_digit", lambda n: "£1 " * n + " visa"),
+            ("spaces", lambda n: "unable to offer" + " " * n + " visa"),
+            ("unable", lambda n: "Visa sponsorship: " + "unable to " * n + " visa"),
+            ("applicant_uk", lambda n: "Applicant requires " + "a uk " * n + " visa sponsorship: Yes"),
+        ]
+        for name, make in perf_probes:
+            read_sponsorship_wording("Software Engineer", make(100))
+            s1, s2 = make(500), make(5000)
+            t0 = time.perf_counter()
+            read_sponsorship_wording("Software Engineer", s1)
+            d1 = (time.perf_counter() - t0) * 1000.0
+            t1 = time.perf_counter()
+            read_sponsorship_wording("Software Engineer", s2)
+            d2 = (time.perf_counter() - t1) * 1000.0
+            ratio = d2 / max(d1, 0.1)
+            self.assertLess(d2, 500.0, f"Python PERF-1 [{name}] N=5000 took {d2:.1f}ms")
+            self.assertLess(ratio, 35.0, f"Python PERF-1 [{name}] non-linear ratio={ratio:.1f}x")
 
     def test_combinatoric_negated_offer_fuzz_invariant(self) -> None:
         negators = [
@@ -844,22 +914,29 @@ class VerdictAndShortageParityTests(unittest.TestCase):
 
         js_script = (
             f"import {{ evaluateSponsorshipVerdict }} from 'file:///{web_verdict_js.as_posix()}';\n"
+            f"import {{ readSponsorshipWording }} from 'file:///{(web_verdict_js.parent / 'job-signals.js').as_posix()}';\n"
             f"import {{ SOC_RULES }} from 'file:///{(web_verdict_js.parent / 'soc-matcher.js').as_posix()}';\n"
             "let raw = '';\n"
             "for await (const chunk of process.stdin) raw += chunk;\n"
-            "const items = JSON.parse(raw);\n"
+            "const { items, wordings } = JSON.parse(raw);\n"
             "const results = items.map((j) => evaluateSponsorshipVerdict(j));\n"
-            "process.stdout.write(JSON.stringify({ ruleCount: SOC_RULES.length, results }));\n"
+            "const wordingResults = wordings.map((w) => readSponsorshipWording(w).signal);\n"
+            "process.stdout.write(JSON.stringify({ ruleCount: SOC_RULES.length, results, wordingResults }));\n"
         )
+        wording_texts = [c["text"] for c in self.wording_cases]
         proc = subprocess.run(
             [node_bin, "--input-type=module", "-e", js_script],
-            input=json.dumps(all_inputs),
+            input=json.dumps({"items": all_inputs, "wordings": wording_texts}),
             text=True,
             capture_output=True,
             check=True,
         )
         payload = json.loads(proc.stdout)
         self.assertEqual(len(SOC_RULES), payload["ruleCount"], "JS and Python SOC_RULES count must match 1:1")
+
+        for idx, (txt, js_sig) in enumerate(zip(wording_texts, payload["wordingResults"])):
+            py_sig = read_sponsorship_wording(txt)["signal"]
+            self.assertEqual(py_sig, js_sig, f"Wording parity mismatch #{idx} ({txt!r}): py={py_sig} vs js={js_sig}")
 
         for idx, (inp, js_res) in enumerate(zip(all_inputs, payload["results"])):
             py_res = evaluate_sponsorship_verdict(inp)

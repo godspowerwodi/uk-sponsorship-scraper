@@ -178,7 +178,7 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
             allow_verdict_refresh=True,
         )
         self.assertEqual(res1["upserted"], 4)
-        self.assertEqual(res1["summary_verdict_version"], "v6:pre2027")
+        self.assertEqual(res1["summary_verdict_version"], "v7:pre2027")
         # Structured GOV.UK Teaching Vacancies row must keep confirmed verdict & sponsorship_confirmed=1 even with no visa wording in body
         gov_row = d1.query("SELECT verdict, sponsorship_confirmed FROM jobs WHERE id = 'job-gov-teach'")[0]
         self.assertEqual(gov_row["verdict"], "confirmed")
@@ -225,7 +225,7 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
         self.assertEqual(summary_partial["verdict_version"], "")
         self.assertEqual(summary_partial["stale_verdict_rows"], 3)
 
-        # 4) Complete remaining 3 narrow refreshes -> uk_summary.verdict_version stamps 'v6:2027tsl' & GOV.UK Teaching Vacancies stays confirmed!
+        # 4) Complete remaining 3 narrow refreshes -> uk_summary.verdict_version stamps 'v7:2027tsl' & GOV.UK Teaching Vacancies stays confirmed!
         res_done = sync_d1.run_sync(
             d1,
             raw_rows,
@@ -236,17 +236,17 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
         )
         self.assertEqual(res_done["narrow_refreshed"], 3)
         self.assertEqual(res_done["remaining_stale"], 0)
-        self.assertEqual(res_done["summary_verdict_version"], "v6:2027tsl")
+        self.assertEqual(res_done["summary_verdict_version"], "v7:2027tsl")
         self.assertEqual(d1.get_fts_touch_count(), 0)
 
         gov_after = d1.query("SELECT verdict, sponsorship_confirmed, verdict_version FROM jobs WHERE id = 'job-gov-teach'")[0]
         self.assertEqual(gov_after["verdict"], "confirmed")
         self.assertEqual(gov_after["sponsorship_confirmed"], 1)
-        self.assertEqual(gov_after["verdict_version"], "v6:2027tsl")
+        self.assertEqual(gov_after["verdict_version"], "v7:2027tsl")
 
         it_sup_after = d1.query("SELECT verdict, verdict_version FROM jobs WHERE id = 'job-it-sup'")[0]
         self.assertEqual(it_sup_after["verdict"], "unlikely")
-        self.assertEqual(it_sup_after["verdict_version"], "v6:2027tsl")
+        self.assertEqual(it_sup_after["verdict_version"], "v7:2027tsl")
         self.assertEqual(d1.query("SELECT COUNT(*) AS c FROM expired_job_stubs")[0]["c"], 0)
 
     def test_d1_dry_run_workflow_is_hardened_and_read_only(self):
