@@ -1336,6 +1336,74 @@
   {
    "want": "none",
    "text": "Managing cases where visa sponsorship is provided."
+  },
+  {
+   "want": "yes",
+   "text": "You will manage a team and visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "You will work Monday to Friday, visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "You will join a friendly team and visa sponsorship is available for this role."
+  },
+  {
+   "want": "yes",
+   "text": "Experience in Python required, visa sponsorship available."
+  },
+  {
+   "want": "yes",
+   "text": "Knowledge of Python is essential and visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "You must have a degree, visa sponsorship is available."
+  },
+  {
+   "want": "yes",
+   "text": "You will receive relocation and visa sponsorship."
+  },
+  {
+   "want": "yes",
+   "text": "The successful candidate will be offered visa sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "The HR Advisor will issue certificates of sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Duties: issue certificates of sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Main duties: issuing certificates of sponsorship, right to work checks."
+  },
+  {
+   "want": "none",
+   "text": "The role involves issuing certificates of sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "To issue certificates of sponsorship to new starters."
+  },
+  {
+   "want": "none",
+   "text": "Work with HR to provide visa sponsorship."
+  },
+  {
+   "want": "none",
+   "text": "Liaise with UKVI to arrange visa sponsorship for new starters."
+  },
+  {
+   "want": "none",
+   "text": "Ensure timely and accurate certificates of sponsorship are issued."
+  },
+  {
+   "want": "none",
+   "text": "Advise managers when visa sponsorship is available."
   }
  ]
 }

@@ -51,8 +51,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_334_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 334)
+    def test_all_351_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 351)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -203,7 +203,51 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 res = read_sponsorship_wording(sentence)
                 self.assertNotEqual(res["signal"], "yes", f"Passive compliance duty '{sentence}' MUST NEVER return 'yes'")
                 checked += 1
-        self.assertGreaterEqual(checked, 1350)
+        # Shape 9: Unrelated requirement/duty clause + finite offer clause (4 × 3 × 3 = 36 combos -> MUST return "yes")
+        for lead in (
+            "You will manage a team",
+            "You must have a degree",
+            "Experience in Python is required",
+            "Knowledge of SQL is essential",
+        ):
+            for join in (", ", " and ", ", and "):
+                for offer in (
+                    "visa sponsorship is available.",
+                    "full visa sponsorship is provided.",
+                    "we offer visa sponsorship for this role.",
+                ):
+                    sentence = f"{lead}{join}{offer}"
+                    res = read_sponsorship_wording(sentence)
+                    self.assertEqual(res["signal"], "yes", f"Unrelated-lead offer '{sentence}' MUST return 'yes'")
+                    checked += 1
+
+        # Shape 10: Role-noun subjects, Duties: headings, infinitives, work-with/liaise & advisory duties (51 combos -> NEVER "yes")
+        for lead in (
+            "The HR Advisor will ",
+            "The HR Manager will ",
+            "Duties: ",
+            "Responsibilities: ",
+            "To ",
+            "Work with HR to ",
+            "Liaise with UKVI to ",
+            "The role involves ",
+        ):
+            for verb in ("issue ", "provide ", "arrange "):
+                verb_form = (verb.strip()[:-1] + "ing ") if lead == "The role involves " else verb
+                for obj in ("certificates of sponsorship.", "visa sponsorship for new starters."):
+                    sentence = f"{lead}{verb_form}{obj}"
+                    res = read_sponsorship_wording(sentence)
+                    self.assertNotEqual(res["signal"], "yes", f"Admin duty '{sentence}' MUST NEVER return 'yes'")
+                    checked += 1
+        for adv in (
+            "Advise managers when visa sponsorship is available.",
+            "Guide line managers when visa sponsorship is offered.",
+            "Brief recruiters when certificates of sponsorship are issued.",
+        ):
+            res = read_sponsorship_wording(adv)
+            self.assertNotEqual(res["signal"], "yes", f"Advisory duty '{adv}' MUST NEVER return 'yes'")
+            checked += 1
+        self.assertGreaterEqual(checked, 1435)
 
     def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
         on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}

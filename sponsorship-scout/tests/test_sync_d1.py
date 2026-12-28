@@ -166,7 +166,7 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
             allow_verdict_refresh=True,
         )
         self.assertEqual(res1["upserted"], 3)
-        self.assertEqual(res1["summary_verdict_version"], "v2:pre2027")
+        self.assertEqual(res1["summary_verdict_version"], "v3:pre2027")
         # Live updates must NEVER populate expired_job_stubs
         self.assertEqual(d1.query("SELECT COUNT(*) AS c FROM expired_job_stubs")[0]["c"], 0)
 
@@ -209,7 +209,7 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
         self.assertEqual(summary_partial["verdict_version"], "")
         self.assertEqual(summary_partial["stale_verdict_rows"], 2)
 
-        # 4) Complete remaining 2 narrow refreshes -> uk_summary.verdict_version stamps 'v2:2027tsl' & IT Support is now 'unlikely'!
+        # 4) Complete remaining 2 narrow refreshes -> uk_summary.verdict_version stamps 'v3:2027tsl' & IT Support is now 'unlikely'!
         res_done = sync_d1.run_sync(
             d1,
             raw_rows,
@@ -220,12 +220,12 @@ class SyncD1MigrationAndRefreshTests(unittest.TestCase):
         )
         self.assertEqual(res_done["narrow_refreshed"], 2)
         self.assertEqual(res_done["remaining_stale"], 0)
-        self.assertEqual(res_done["summary_verdict_version"], "v2:2027tsl")
+        self.assertEqual(res_done["summary_verdict_version"], "v3:2027tsl")
         self.assertEqual(d1.get_fts_touch_count(), 0)
 
         it_sup_after = d1.query("SELECT verdict, verdict_version FROM jobs WHERE id = 'job-it-sup'")[0]
         self.assertEqual(it_sup_after["verdict"], "unlikely")
-        self.assertEqual(it_sup_after["verdict_version"], "v2:2027tsl")
+        self.assertEqual(it_sup_after["verdict_version"], "v3:2027tsl")
         self.assertEqual(d1.query("SELECT COUNT(*) AS c FROM expired_job_stubs")[0]["c"], 0)
 
 
