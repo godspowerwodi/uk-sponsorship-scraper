@@ -2388,6 +2388,54 @@
   {
    "want": "yes",
    "text": "- Visa sponsorship available\n- No visa fees"
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship – no degree required"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available – no previous experience needed"
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship – no prior UK experience required"
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship — no upfront costs"
+  },
+  {
+   "want": "yes",
+   "text": "We offer visa sponsorship — no hidden fees"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available — no weekend work"
+  },
+  {
+   "want": "yes",
+   "text": "Visa sponsorship available - no degree required"
+  },
+  {
+   "want": "no",
+   "text": "&#60;ul&#62;&#60;li&#62;Visa sponsorship available&#60;/li&#62;&#60;li&#62;No&#60;/li&#62;&#60;/ul&#62;"
+  },
+  {
+   "want": "no",
+   "text": "- Visa sponsorship available\n- Unfortunately not"
+  },
+  {
+   "want": "no",
+   "text": "- Visa sponsorship available\n- Not available for this role"
+  },
+  {
+   "want": "no",
+   "text": "- Visa sponsorship available\n- No, applicants must have the right to work in the UK"
+  },
+  {
+   "want": "no",
+   "text": "&lt;ul&gt;&lt;li&gt;&lt;p&gt;Visa sponsorship available&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;No&lt;/p&gt;&lt;/li&gt;&lt;/ul&gt;"
   }
  ]
 }
