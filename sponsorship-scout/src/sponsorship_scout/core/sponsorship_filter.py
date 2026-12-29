@@ -781,7 +781,7 @@ _ANY_NOT_OPEN_OVERSEAS_RE = re.compile(
     re.IGNORECASE,
 )
 _DIRECT_OVERSEAS_EXCLUSION_RE = re.compile(
-    r"\b(?:(?:not(?:\s+(?:currently|presently|usually|normally))?|(?:isn't|aren't|won't\s+be)(?:\s+(?:currently|presently))?)\s+(?:open|available)\s+to\s+(?:(?:applicants?|candidates?|people|individuals?|workers?|staff|nurses?|doctors?|teachers?|engineers?|students?|graduates?|professionals?|consultants?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))|foreign\s+(?:nationals?|citizens?|applicants?|candidates?|workers?)|non[-\s]?uk\s+(?:nationals?|citizens?|applicants?|candidates?|residents?|workers?)|(?:graduate|psw|post[-\s]?study\s+work|student|skilled\s+worker)\s+visa\s+holders?)|(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|are\s+(?:unable|not\s+able)\s+to|unable\s+to)\s+(?:accept|consider|entertain|process|progress|hire|recruit|employ)\s+(?:applications?\s+from\s+)?(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|visa\s+holders?|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)\b|(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|(?:for|at|currently|presently|unfortunately|regrettably|sadly)\b|$))|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|(?:for|at|currently|presently|unfortunately|regrettably|sadly)\b|$)))|(?:(?:are|is)\s+not|'re\s+not)\s+(?:accepting|considering|entertaining|hiring|recruiting)\s+(?:applications?\s+from\s+)?(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|visa\s+holders?|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)\b|(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|(?:for|at|currently|presently|unfortunately|regrettably|sadly)\b|$))|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|(?:for|at|currently|presently|unfortunately|regrettably|sadly)\b|$)))|(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)|(?:graduate|psw|post[-\s]?study\s+work|student|skilled\s+worker)\s+visa\s+holders?|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom)))\b[^,.;:\n]{0,35}\b(?:need\s+not\s+apply|(?:do\s+not|don't|cannot|can\s+not|can't|will\s+not|won't)\s+apply|(?:(?:are|is)\s+not|(?:will\s+not|won't|cannot|can\s+not|can't)\s+be)\s+(?:eligible|considered|accepted|shortlisted|progressed|hired|recruited|employed))\b|(?:overseas|international|non[-\s]?uk)\b[^.;:\n]{0,25},\s*need\s+not\s+apply\b)|(?:^|[.;:!?—–(\[]\s*)(?:(?:sorry|unfortunately|regrettably|sadly|please\s+note),?\s+)?no\s+(?:(?:overseas|international|non[-\s]?uk)\s+(?:applicants?|candidates?|applications?)|applications?\s+from\s+(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom)))(?:\s*,?\s*(?:please|sorry))?(?=\s*(?:[,.;:!?)—–-]|(?:,\s*(?:and|or)?|\/|\band\b|\bor\b)\s*(?:no\s+)?(?:(?:recruitment|employment|staffing)\s+)?(?:agenc(?:y|ies)|recruiters?|headhunters?|third[-\s]?part(?:y|ies))\b|$))",
+    r"\b(?:(?:not(?:\s+(?:currently|presently|usually|normally))?|(?:isn't|aren't|won't\s+be)(?:\s+(?:currently|presently))?)\s+(?:open|available)\s+to\s+(?:(?:applicants?|candidates?|people|individuals?|workers?|staff|nurses?|doctors?|teachers?|engineers?|students?|graduates?|professionals?|consultants?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))|foreign\s+(?:nationals?|citizens?|applicants?|candidates?|workers?)|non[-\s]?uk\s+(?:nationals?|citizens?|applicants?|candidates?|residents?|workers?)|(?:graduate|psw|post[-\s]?study\s+work|student|skilled\s+worker)\s+visa\s+holders?)|(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|are\s+(?:unable|not\s+able)\s+to|unable\s+to)\s+(?:accept|consider|entertain|process|progress|hire|recruit|employ)\s+(?:applications?\s+from\s+)?(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|visa\s+holders?|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)\b|(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|(?:for|at|currently|presently|unfortunately|regrettably|sadly)\b|$))|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|(?:for|at|currently|presently|unfortunately|regrettably|sadly)\b|$)))|(?:(?:are|is)\s+not|'re\s+not)\s+(?:accepting|considering|entertaining|hiring|recruiting)\s+(?:applications?\s+from\s+)?(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|visa\s+holders?|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)\b|(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|(?:for|at|currently|presently|unfortunately|regrettably|sadly)\b|$))|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|(?:for|at|currently|presently|unfortunately|regrettably|sadly)\b|$)))|(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)|(?:graduate|psw|post[-\s]?study\s+work|student|skilled\s+worker)\s+visa\s+holders?|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom)))\b[^,.;:\n]{0,35}\b(?:need\s+not\s+apply|(?:do\s+not|don't|cannot|can\s+not|can't|will\s+not|won't)\s+apply|(?:(?:are|is)\s+not|(?:will\s+not|won't|cannot|can\s+not|can't)\s+be)\s+(?:eligible|considered|accepted|shortlisted|progressed|hired|recruited|employed))\b|(?:overseas|international|non[-\s]?uk)\b[^.;:\n]{0,25},\s*need\s+not\s+apply\b)|(?:^|[.;:!?—–(\[]\s*)(?:(?:sorry|unfortunately|regrettably|regretfully|sadly|please\s+note),?\s+)?no\s+(?:(?:overseas|international|non[-\s]?uk)\s+(?:applicants?|candidates?|applications?)|applications?\s+from\s+(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom)))(?:\s*,?\s*(?:please|sorry))?(?=\s*(?:[,.;:!?)—–-]|(?:for|at|currently|presently|unfortunately|regrettably|sadly)\b|(?:,\s*(?:and|or)?|\/|\band\b|\bor\b)\s*(?:no\s+)?(?:(?:recruitment|employment|staffing|executive\s+search)\s+(?:agenc(?:y|ies)|consultants?|firms?)|agenc(?:y|ies)|recruiters?|headhunters?|third[-\s]?part(?:y|ies))\b|$))",
     re.IGNORECASE,
 )
 
@@ -802,11 +802,11 @@ _OVERSEAS_STRICT_OTHER_DISQUALIFIER_RE = re.compile(
     re.IGNORECASE,
 )
 _OVERSEAS_OTHER_ROLE_DISQUALIFIER_RE = re.compile(
-    r"\b(?:other|another|different|separate|some|most|certain|selected|internship|internships|placement|placements|programme|program|scheme|cohort|intake|glasgow|edinburgh|manchester|birmingham|leeds|bristol|cardiff|belfast|liverpool|sheffield|cambridge|oxford|newcastle|nottingham|brighton|reading|scotland|wales|northern\s+ireland|regional)\b",
+    r"\b(?:other|another|different|separate|some|most|certain|selected|internship|internships|apprenticeship|apprenticeships|placement|placements|programme|program|scheme|cohort|intake|glasgow|edinburgh|manchester|birmingham|leeds|bristol|cardiff|belfast|liverpool|sheffield|cambridge|oxford|newcastle|nottingham|brighton|reading|scotland|wales|northern\s+ireland|regional|us|usa|american|eu|european|global|international|overseas|dubai|singapore|australia|canada|india|germany|france|ireland|dublin|new\s+york|paris|berlin|amsterdam)\b",
     re.IGNORECASE,
 )
 _OVERSEAS_PLAIN_AFTER_RE = re.compile(
-    r"^(?:[,.;:!?—–)-]*|(?:[,;\s]*(?:for\s+(?:(?:this|these)\s+(?:[a-z0-9&/'-]+\s+){0,4}(?:roles?|posts?|positions?|vacanc(?:y|ies)|jobs?|opportunit(?:y|ies)|employment|appointments?|contracts?|sponsorship|visas?)(?:\s+in\s+[a-z][a-z\s-]{1,25})?|the\s+(?:roles?|posts?|positions?|vacanc(?:y|ies)|jobs?|opportunit(?:y|ies)|employment|appointments?)|employment|consideration|shortlisting|interview|apply(?:ing)?|sponsorship)|(?:,\s*(?:and|or)?|\/|\band\b|\bor\b)\s*(?:no\s+)?(?:(?:recruitment|employment|staffing)\s+)?(?:agenc(?:y|ies)|recruiters?|headhunters?|third[-\s]?part(?:y|ies))|at\s+(?:this\s+time|present|the\s+moment)|currently|presently|right\s+now|under\s+any\s+circumstances|unfortunately|regrettably|sadly|sorry|please)){1,3}[,.;:!?—–)-]*)$",
+    r"^(?:[,.;:!?—–)-]*|(?:[,;\s]*(?:for\s+(?:(?:this|these)\s+(?:[a-z0-9&/'-]+\s+){0,4}(?:roles?|posts?|positions?|vacanc(?:y|ies)|jobs?|opportunit(?:y|ies)|employment|appointments?|contracts?|sponsorship|visas?)(?:\s+in\s+[a-z][a-z\s-]{1,25})?|the\s+(?:roles?|posts?|positions?|vacanc(?:y|ies)|jobs?|opportunit(?:y|ies)|employment|appointments?)|employment|consideration|shortlisting|interview|apply(?:ing)?|sponsorship)|(?:,\s*(?:and|or)?|\/|\band\b|\bor\b)\s*(?:no\s+)?(?:(?:recruitment|employment|staffing|executive\s+search)\s+(?:agenc(?:y|ies)|consultants?|firms?)|agenc(?:y|ies)|recruiters?|headhunters?|third[-\s]?part(?:y|ies))|at\s+(?:this\s+time|present|the\s+moment)|currently|presently|right\s+now|under\s+any\s+circumstances|unfortunately|regrettably|regretfully|sadly|sorry|please)){1,3}[,.;:!?—–)-]*)$",
     re.IGNORECASE,
 )
 _RECOGNISED_HARMLESS_OVERSEAS_QUALIFIER_RE = re.compile(
@@ -832,19 +832,19 @@ _OVERSEAS_NOT_OPEN_MATCH_RE = re.compile(
     re.IGNORECASE,
 )
 _OVERSEAS_ANAPHORIC_NOT_OPEN_START_RE = re.compile(
-    r"^(?:(?:however|but|yet|(?:al)?though|unfortunately|regrettably|sadly|sorry|currently|presently|please\s+note(?:\s+that)?),?\s+)*(?:(?:it|this|they|these)\s+)?(?:(?:is|are|will\s+be|can\s+be)\s+)?(?:(?:unfortunately|regrettably|sadly|sorry|currently|presently),?\s+)*(?:not(?:\s+(?:currently|presently|usually|normally))?|(?:isn't|aren't|won't\s+be)(?:\s+(?:currently|presently))?)\s+(?:open|available)\s+to\b",
+    r"^(?:(?:however|but|yet|(?:al)?though|unfortunately|regrettably|regretfully|sadly|sorry|currently|presently|also|therefore|please\s+note(?:\s+that)?),?\s+){0,2}(?:(?:it|this|they|these)\s+)?(?:(?:is|are|will\s+be|can\s+be)\s+)?(?:(?:unfortunately|regrettably|regretfully|sadly|sorry|currently|presently|therefore),?\s+)?(?:not(?:\s+(?:currently|presently|usually|normally))?|(?:isn't|aren't|won't\s+be)(?:\s+(?:currently|presently))?)\s+(?:open|available)\s+to\b",
     re.IGNORECASE,
 )
 _OVERSEAS_SUBJECT_COPULA_END_RE = re.compile(
-    r"\s+(?:is|are|will\s+be|can\s+be)(?:\s+(?:currently|presently|unfortunately|regrettably|sadly))?$",
+    r"\s+(?:is|are|will\s+be|can\s+be)(?:\s+(?:currently|presently|unfortunately|regrettably|regretfully|sadly|therefore|also))?$",
     re.IGNORECASE,
 )
 _OVERSEAS_BARE_ANAPHORIC_BEFORE_RE = re.compile(
-    r"^(?:(?:however|but|yet|(?:al)?though|unfortunately|regrettably|sadly|sorry|currently|presently|please\s+note(?:\s+that)?),?\s+)*(?:(?:it|this|they|these)\s*)?(?:is|are|will\s+be|can\s+be)?(?:\s+(?:currently|presently|unfortunately|regrettably|sadly))?$",
+    r"^(?:(?:however|but|yet|(?:al)?though|unfortunately|regrettably|regretfully|sadly|sorry|currently|presently|also|therefore|please\s+note(?:\s+that)?),?\s+){0,2}(?:(?:it|this|they|these)\s*)?(?:is|are|will\s+be|can\s+be)?(?:\s+(?:currently|presently|unfortunately|regrettably|regretfully|sadly|therefore|also))?$",
     re.IGNORECASE,
 )
 _OVERSEAS_TRAILING_ADVERB_RE = re.compile(
-    r"(?:^|[\s,:—–|/*•…-]+)(?:unfortunately|regrettably|sadly|sorry|currently|presently|please\s+note(?:\s+that)?|at\s+(?:this\s+time|present|the\s+moment))[\s,:]*$",
+    r"(?:^|[\s,:—–|/*•…-]+)(?:unfortunately|regrettably|regretfully|sadly|sorry|currently|presently|therefore|also|please\s+note(?:\s+that)?|at\s+(?:this\s+time|present|the\s+moment))[\s,:]*$",
     re.IGNORECASE,
 )
 _OVERSEAS_TRAILING_SEP_RE = re.compile(r"[:—–(\[,|/*•…-]+$")
@@ -853,13 +853,34 @@ _OVERSEAS_COORDINATED_PREDICATE_END_RE = re.compile(
     re.IGNORECASE,
 )
 _OVERSEAS_SUBJECT_LEADING_OPENER_RE = re.compile(
-    r"^(?:(?:unfortunately|regrettably|sadly|sorry|please\s+note(?:\s+that)?|note\s+that|nb|important|however|but|yet|(?:al)?though|and|plus|with|includes?|including|we\s+(?:also\s+)?(?:offer|provide|include|give))\b(?:\s*[,:—–-]\s*|\s+)|£\d[\d,.]*k?\s+)+",
+    r"^(?:(?:unfortunately|regrettably|regretfully|sadly|sorry|also|therefore|please\s+note(?:\s+that)?|note\s+that|nb|important|however|but|yet|(?:al)?though|and|plus|with|includes?|including|we\s+(?:also\s+)?(?:offer|provide|include|give))\b(?:\s*[,:—–-]\s*|\s+)|£\d[\d,.]*k?\s+)+",
     re.IGNORECASE,
 )
 _THIS_ROLE_OR_SPONSORSHIP_SUBJECT_RE = re.compile(
-    r"^(?:(?:this|the|these)\s+(?!other\b)(?:[a-z0-9&/'-]+\s+){0,5}(?:roles?|posts?|positions?|vacanc(?:y|ies)|jobs?|opportunit(?:y|ies)|employment|appointments?|contracts?)(?:\s+(?:itself|in\s+[a-z][a-z\s-]{1,25}))?|our\s+(?:role|post|position|vacancy|job|opportunity)|applications?(?:\s+for\s+(?:this|the|these)\s+(?:[a-z0-9&/'-]+\s+){0,3}(?:roles?|posts?|positions?|vacanc(?:y|ies)|jobs?))?|it|this|these|they|we|candidates?|applicants?|(?:(?:full|uk|work|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2|visa)\s+){0,3}(?:sponsorship|visas?|certificates?\s+of\s+sponsorship))$",
+    r"^(?:(?:this|the|these)\s+(?!other\b)(?:[a-z0-9&/'-]+\s+){0,5}(?:roles?|posts?|positions?|vacanc(?:y|ies)|jobs?|opportunit(?:y|ies)|employment|appointments?|contracts?)(?:\s+(?:itself|in\s+[a-z][a-z\s-]{1,25}))?|(?:role|post|position|vacancy|job|opportunity|roles|posts|positions|vacancies|jobs)|our\s+(?:role|post|position|vacancy|job|opportunity)|(?:the|our)\s+(?:company|employer|trust|organisation|organization|business|firm|team|university|council|service|practice|hospital|clinic|agency|group)|(?:eligibility|who\s+(?:can|should|may)\s+apply|requirements?|(?:candidate|applicant)\s+(?:eligibility|requirements?)|application\s+(?:criteria|eligibility|requirements?)|visa\s+(?:&|and)\s+sponsorship|sponsorship\s+(?:&|and)\s+visa)|applications?(?:\s+for\s+(?:this|the|these)\s+(?:[a-z0-9&/'-]+\s+){0,3}(?:roles?|posts?|positions?|vacanc(?:y|ies)|jobs?))?|it|this|these|they|we|candidates?|applicants?|(?:(?:full|uk|work|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2|visa)\s+){0,3}(?:sponsorship|visas?|certificates?\s+of\s+sponsorship))$",
     re.IGNORECASE,
 )
+_OVERSEAS_VERB_SUBJECT_MATCH_RE = re.compile(
+    r"^(?:(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|are\s+(?:unable|not\s+able)\s+to|unable\s+to)\s+(?:accept|consider|entertain|process|progress|hire|recruit|employ)\b|(?:(?:are|is)\s+not|'re\s+not)\s+(?:accepting|considering|entertaining|hiring|recruiting)\b)",
+    re.IGNORECASE,
+)
+_OVERSEAS_REASON_PREFIX_RE = re.compile(
+    r"^(?:(?:due\s+to|because\s+of|owing\s+to|following|under|in\s+line\s+with|in\s+accordance\s+with|per|as\s+per)\b|for\s+(?:immigration|legal|compliance|regulatory|security|vetting|licensing|home\s+office|ukvi|visa|sponsorship|contractual|operational|funding|payroll|tax)\s+(?:reasons?|purposes?|requirements?|rules?|regulations?|compliance|grounds?)\b|at\s+(?:this\s+time|present|the\s+moment)\b)",
+    re.IGNORECASE,
+)
+_OVERSEAS_SCOPE_PREP_PREFIX_RE = re.compile(
+    r"^(?:for|on|in|regarding|with\s+regard\s+to|in\s+respect\s+of|concerning|re:?)\s+",
+    re.IGNORECASE,
+)
+_OVERSEAS_TRAILING_EMPLOYER_SUBJ_RE = re.compile(
+    r"[,:]\s*(?:(?:unfortunately|regrettably|regretfully|sadly|currently|presently),?\s+)?(?:we|(?:the|our)\s+(?:company|employer|trust|organisation|organization|business|firm|team|university|council|service))$",
+    re.IGNORECASE,
+)
+_OVERSEAS_CONTRASTIVE_BREAK_RE = re.compile(r"(?:[;—–]|\b(?:but|however|yet|(?:al)?though)\b)", re.IGNORECASE)
+_LEADING_MATCH_SCOPE_DELIM_RE = re.compile(r"^\s*([;:—–])")
+_TRAILING_COLON_RE = re.compile(r":\s*$")
+_UPPER_NOT_OPEN_START_RE = re.compile(r"^Not\s+(?:currently\s+|presently\s+)?(?:open|available)\s+to\b")
+_META_PERIOD_ABBREV_END_RE = re.compile(r"\bp\.[amw]\.\s*$", re.IGNORECASE)
 _WORKING_ARRANGEMENT_SUBJECT_RE = re.compile(
     r"^(?:(?:the|a|an|our|any)\s+)?(?:(?:hybrid|remote|flexible|home|on[-\s]?site)\s+working|working\s+from\s+home)\.?$",
     re.IGNORECASE,
@@ -1001,15 +1022,66 @@ def _classify_not_open_subject(full_before: str, local_before: str, matched: str
     return _classify_subject_text(b, matched)
 
 
+def _get_last_overseas_break_token(full_before: str) -> str:
+    last_tok = ""
+    for m in _OVERSEAS_BEFORE_CLAUSE_BREAK_RE.finditer(str(full_before or "")):
+        last_tok = m.group(0)
+    return last_tok
+
+
+def _classify_overseas_scope_or_subject(full_before: str, local_before: str, matched: str = "") -> str:
+    if _OVERSEAS_NOT_OPEN_MATCH_RE.search(matched):
+        return _classify_not_open_subject(full_before, local_before, matched)
+    raw_local = str(local_before or "").strip()
+    b = _strip_trailing_adverbs_and_seps(raw_local.lstrip(",: \t\r\n").strip())
+    if _OVERSEAS_VERB_SUBJECT_MATCH_RE.search(matched):
+        if not b or _OVERSEAS_BARE_ANAPHORIC_BEFORE_RE.search(b):
+            prev_clause = _get_preceding_clause_before_break(full_before)
+            if prev_clause:
+                return _classify_prev_clause_subject(prev_clause, matched)
+            return "role"
+        if _OVERSEAS_REASON_PREFIX_RE.search(b):
+            return "role"
+        em = _OVERSEAS_TRAILING_EMPLOYER_SUBJ_RE.search(b)
+        if em:
+            scope_raw = _strip_trailing_adverbs_and_seps(b[: em.start()])
+            if not scope_raw or _OVERSEAS_REASON_PREFIX_RE.search(scope_raw):
+                return "role"
+            scope_core = _OVERSEAS_SCOPE_PREP_PREFIX_RE.sub("", scope_raw).strip()
+            if re.search(r"\b(?:visas?|sponsorship|immigration|right\s+to\s+work)\b", scope_core, re.IGNORECASE):
+                return "role"
+            return _classify_subject_text(scope_core, matched)
+        return _classify_subject_text(b, matched)
+    if _LEADING_MATCH_SCOPE_DELIM_RE.search(matched or "") and b:
+        if _OVERSEAS_REASON_PREFIX_RE.search(b):
+            return "role"
+        if _DIRECT_OVERSEAS_EXCLUSION_RE.search(b) or _OVERSEAS_CONDITIONAL_BEFORE_RE.search(b):
+            return "role"
+        return _classify_prev_clause_subject(b, matched)
+    if not b or _OVERSEAS_BARE_ANAPHORIC_BEFORE_RE.search(b):
+        last_break = _get_last_overseas_break_token(full_before)
+        if last_break and _OVERSEAS_CONTRASTIVE_BREAK_RE.search(last_break):
+            prev_clause = _get_preceding_clause_before_break(full_before)
+            if prev_clause and not _DIRECT_OVERSEAS_EXCLUSION_RE.search(prev_clause) and not _OVERSEAS_CONDITIONAL_BEFORE_RE.search(prev_clause):
+                return _classify_prev_clause_subject(prev_clause, matched)
+        return "role"
+    if _OVERSEAS_REASON_PREFIX_RE.search(b):
+        return "role"
+    if _TRAILING_COLON_RE.search(raw_local) or _OVERSEAS_SCOPE_PREP_PREFIX_RE.search(b):
+        scope_core = _strip_trailing_adverbs_and_seps(_OVERSEAS_SCOPE_PREP_PREFIX_RE.sub("", b).strip())
+        if scope_core:
+            return _classify_subject_text(scope_core, matched)
+    return "role"
+
+
 def _classify_overseas_match(full_str: str, before: str, matched: str, after: str) -> str:
     local_before = _get_local_overseas_before(before)
     local_after = _get_local_overseas_after(after)
-    if _OVERSEAS_NOT_OPEN_MATCH_RE.search(matched):
-        subj_cls = _classify_not_open_subject(before, local_before, matched)
-        if subj_cls == "harmless":
-            return "harmless"
-        if subj_cls == "none":
-            return "none"
+    subj_cls = _classify_overseas_scope_or_subject(before, local_before, matched)
+    if subj_cls == "harmless":
+        return "harmless"
+    if subj_cls == "none":
+        return "none"
     if (
         _OVERSEAS_RTW_OR_NATIONALITY_CONDITION_RE.search(matched)
         or _OVERSEAS_RTW_OR_NATIONALITY_CONDITION_RE.search(local_after)
@@ -1289,21 +1361,47 @@ def _extract_post_offer_tail_clauses(yes_s: str) -> List[Dict[str, Any]]:
             cleaned = re.sub(r"^\s*[,.;:/—–-]+", "", seg).strip()
             if not cleaned or len(cleaned) < 4:
                 continue
-            if _OVERSEAS_ANAPHORIC_NOT_OPEN_START_RE.search(cleaned) and j > 0:
+            is_anaph_not_open = bool(_OVERSEAS_ANAPHORIC_NOT_OPEN_START_RE.search(cleaned[:120]))
+            is_direct_overseas = (not is_anaph_not_open) and bool(_DIRECT_OVERSEAS_EXCLUSION_RE.search(cleaned))
+            if (is_anaph_not_open or is_direct_overseas) and j > 0:
                 prev_clean = re.sub(r"^\s*[,.;:/—–-]+", "", tail_segs[j - 1]).strip()
+                prev_starts_scope_prep = bool(_OVERSEAS_SCOPE_PREP_PREFIX_RE.search(prev_clean))
+                prev_core_base = (
+                    _OVERSEAS_SCOPE_PREP_PREFIX_RE.sub("", prev_clean)
+                    if (is_direct_overseas and prev_starts_scope_prep)
+                    else prev_clean
+                )
                 prev_core = _PREV_CLAUSE_PREDICATE_STRIP_RE.sub(
-                    "", _OVERSEAS_SUBJECT_LEADING_OPENER_RE.sub("", prev_clean)
+                    "", _OVERSEAS_SUBJECT_LEADING_OPENER_RE.sub("", prev_core_base)
                 ).strip()
+                blocked_by_prep = (
+                    bool(re.match(r"^(?:for|to|if)\b", prev_clean, re.IGNORECASE))
+                    if is_anaph_not_open
+                    else (
+                        bool(re.match(r"^(?:to|if)\b", prev_clean, re.IGNORECASE))
+                        or (
+                            prev_starts_scope_prep
+                            and bool(
+                                re.search(
+                                    r"\b(?:candidates?|applicants?|nurses?|doctors?|workers?|staff|employees?|graduates?|students?|people|individuals?)\b",
+                                    prev_core,
+                                    re.IGNORECASE,
+                                )
+                            )
+                        )
+                    )
+                )
                 if (
                     prev_clean
                     and prev_core
-                    and not re.match(r"^(?:for|to|if)\b", prev_clean, re.IGNORECASE)
+                    and not blocked_by_prep
                     and not re.search(r"\b(?:visas?|sponsorship|already\s+in\s+the\s+uk|switching)\b", prev_clean, re.IGNORECASE)
                     and not _NON_SUBJECT_METADATA_SEG_RE.search(prev_clean)
                     and not _NON_SUBJECT_METADATA_SEG_RE.search(prev_core)
                     and (_is_recognised_harmless_subject(prev_core, cleaned) or _classify_subject_text(prev_core, cleaned) == "none")
                 ):
-                    out.append({"clean": f"{prev_clean}; {cleaned}", "from_paren": False})
+                    stitched = f"{prev_clean}, {cleaned}" if prev_starts_scope_prep else f"{prev_clean}; {cleaned}"
+                    out.append({"clean": stitched, "from_paren": False})
                     continue
             stripped_lead = _LEADING_TAIL_CONJ_RE.sub("", cleaned).strip()
             candidate = (
@@ -2947,7 +3045,8 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
         with_markers = re.sub(r"<\s*li\b[^<>]*>", "\n\x01B\x01", with_markers, flags=re.IGNORECASE)
         with_markers = re.sub(r"<\s*/li\s*>", "\n", with_markers, flags=re.IGNORECASE)
         with_markers = re.sub(r"<\s*/?(?:p|div|section|article|ul|ol|dl|table)\b[^<>]*>", "\n\n", with_markers, flags=re.IGNORECASE)
-        with_markers = re.sub(r"<\s*(?:br|/?(?:dt|dd|tr|td|th))\b[^<>]*>", "\n", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*(?:dt|dd|td|th)\b[^<>]*>", "\n\x01C\x01", with_markers, flags=re.IGNORECASE)
+        with_markers = re.sub(r"<\s*(?:br|/(?:dt|dd|td|th)|/?tr)\b[^<>]*>", "\n", with_markers, flags=re.IGNORECASE)
         with_markers = _FORM_HTML_TAG_RE.sub(" ", with_markers)
     else:
         with_markers = raw
@@ -2967,12 +3066,16 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
         text = trimmed
         is_html_heading = False
         is_html_bullet = False
+        is_table_or_def_cell = False
         if "\x01H\x01" in text:
             is_html_heading = True
             text = text.replace("\x01H\x01", "").strip()
         if "\x01B\x01" in text:
             is_html_bullet = True
             text = text.replace("\x01B\x01", "").strip()
+        if "\x01C\x01" in text:
+            is_table_or_def_cell = True
+            text = text.replace("\x01C\x01", "").strip()
         if not text:
             continue
         is_bullet = is_html_bullet or bool(_LEADING_BULLET_MARKER_RE.search(text))
@@ -2980,6 +3083,7 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
             "text": text,
             "is_html_heading": is_html_heading,
             "is_html_bullet": is_html_bullet,
+            "is_table_or_def_cell": is_table_or_def_cell,
             "is_bullet": is_bullet,
             "preceded_by_blank_line": blank_since_prev,
             "is_kv_merged": False,
@@ -3129,6 +3233,8 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
             if (
                 not prev["is_kv_merged"]
                 and not prev["is_html_heading"]
+                and not prev["is_table_or_def_cell"]
+                and not curr["is_table_or_def_cell"]
                 and not curr_blocks_join
                 and not re.search(r"[.!?:;]\s*$", prev_tail)
                 and not (prev_short and _DUTY_SECTION_HEADING_RE.search(prev_plain))
@@ -3141,6 +3247,7 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
                     or bool(_INCOMPLETE_LINE_END_RE.search(prev_tail))
                     or (
                         not (prev_short and _SPONSORSHIP_LABEL_ONLY_LINE_RE.search(prev_plain) and _is_label_reassurance_next_line(curr_plain))
+                        and not _UPPER_NOT_OPEN_START_RE.search(curr_plain)
                         and bool(_NEGATED_CONTINUATION_START_RE.search(curr_plain))
                     )
                 )
@@ -3172,6 +3279,7 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
             out.append({
                 "text": cleaned,
                 "is_html_heading": item["is_html_heading"] if first else False,
+                "is_table_or_def_cell": item["is_table_or_def_cell"],
                 "is_bullet": item["is_bullet"],
                 "preceded_by_blank_line": item["preceded_by_blank_line"] if first else False,
                 "is_kv_merged": item["is_kv_merged"],
@@ -3416,22 +3524,39 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
                 )
             )
 
-        def _pair_short_label_candidate(label_line: str, next_line: str, is_bridge: bool) -> str:
-            if not is_bridge and _OVERSEAS_ANAPHORIC_NOT_OPEN_START_RE.search(next_line):
-                clean_label = re.sub(r":\s*$", "", str(label_line or "")).strip()
-                if clean_label and not _NON_SUBJECT_METADATA_SEG_RE.search(clean_label):
-                    return f"{clean_label}; {next_line}"
-            return next_line
+        def _is_short_unpunct_or_meta_abbrev(text: str) -> bool:
+            return len(text) <= 45 and (not re.search(r"[.!?]\s*$", text) or bool(_META_PERIOD_ABBREV_END_RE.search(text)))
 
-        type_a_candidates: List[str] = []
+        def _pair_short_label_candidate(label_item: Dict[str, Any], next_item: Dict[str, Any], is_bridge: bool) -> Dict[str, Any]:
+            next_line = next_item["text"]
+            if is_bridge or label_item["is_bullet"] or next_item["is_bullet"]:
+                return {"text": next_line, "force_none_if_harmless": False}
+            has_overseas = bool(
+                _OVERSEAS_ANAPHORIC_NOT_OPEN_START_RE.search(next_line[:120])
+                or _DIRECT_OVERSEAS_EXCLUSION_RE.search(next_line)
+                or _ANY_NOT_OPEN_OVERSEAS_RE.search(next_line)
+            )
+            if not has_overseas:
+                return {"text": next_line, "force_none_if_harmless": False}
+            clean_label = re.sub(r":\s*$", "", str(label_item["text"] or "")).strip()
+            if not clean_label or _NON_SUBJECT_METADATA_SEG_RE.search(clean_label):
+                return {"text": next_line, "force_none_if_harmless": False}
+            is_structural = bool(
+                label_item["is_html_heading"]
+                or (label_item["is_table_or_def_cell"] and next_item["is_table_or_def_cell"])
+                or label_item["text"].endswith(":")
+            )
+            return {"text": f"{clean_label}; {next_line}", "force_none_if_harmless": not is_structural}
+
+        type_a_candidates: List[Dict[str, Any]] = []
         if yes_idx + 1 < len(sentences):
-            type_a_candidates.append(sentences[yes_idx + 1])
+            type_a_candidates.append({"text": sentences[yes_idx + 1], "force_none_if_harmless": False})
         if yes_idx + 2 < len(sentences):
             if re.search(r";\s*$", sentences[yes_idx + 1]):
-                type_a_candidates.append(f"{sentences[yes_idx + 1]} {sentences[yes_idx + 2]}")
-                type_a_candidates.append(sentences[yes_idx + 2])
-            elif len(sentences[yes_idx + 1]) <= 45 and not re.search(r"[.!?]\s*$", sentences[yes_idx + 1]):
-                type_a_candidates.append(_pair_short_label_candidate(sentences[yes_idx + 1], sentences[yes_idx + 2], _is_intervening_bridge(yes_idx + 1)))
+                type_a_candidates.append({"text": f"{sentences[yes_idx + 1]} {sentences[yes_idx + 2]}", "force_none_if_harmless": False})
+                type_a_candidates.append({"text": sentences[yes_idx + 2], "force_none_if_harmless": False})
+            elif _is_short_unpunct_or_meta_abbrev(sentences[yes_idx + 1]):
+                type_a_candidates.append(_pair_short_label_candidate(items[yes_idx + 1], items[yes_idx + 2], _is_intervening_bridge(yes_idx + 1)))
         if is_in_uk_scoped_offer:
             look = yes_idx + 1
             while look < min(len(sentences), yes_idx + 4) and (
@@ -3439,15 +3564,16 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
                 or _is_in_uk_overseas_only_sponsor_refusal(sentences[look])
             ):
                 look += 1
-            if look > yes_idx + 1 and look < len(sentences) and sentences[look] not in type_a_candidates:
-                type_a_candidates.append(sentences[look])
+            if look > yes_idx + 1 and look < len(sentences) and not any(c["text"] == sentences[look] for c in type_a_candidates):
+                type_a_candidates.append({"text": sentences[look], "force_none_if_harmless": False})
         if _is_intervening_bridge(yes_idx + 1):
             if yes_idx + 2 < len(sentences):
-                type_a_candidates.append(sentences[yes_idx + 2])
+                type_a_candidates.append({"text": sentences[yes_idx + 2], "force_none_if_harmless": False})
             if _is_intervening_bridge(yes_idx + 2) and yes_idx + 3 < len(sentences):
-                type_a_candidates.append(sentences[yes_idx + 3])
+                type_a_candidates.append({"text": sentences[yes_idx + 3], "force_none_if_harmless": False})
         type_a_ambiguous_none = same_sentence_ambiguous
-        for cand in type_a_candidates:
+        for cand_obj in type_a_candidates:
+            cand = cand_obj["text"]
             if is_in_uk_scoped_offer and (
                 _is_in_uk_consistent_followup(cand) or _is_in_uk_overseas_only_sponsor_refusal(cand)
             ):
@@ -3456,21 +3582,21 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
             verdict = _eval_cross_sentence_nationality_exclusion(cand)
             if verdict == "no":
                 return {"signal": "no", "sentence": f"{sentences[yes_idx]} {cand}", "in_uk_scoped": False}
-            if verdict == "none":
+            if verdict == "none" or (verdict == "" and cand_obj["force_none_if_harmless"]):
                 type_a_ambiguous_none = True
 
-        bare_candidates: List[str] = []
+        bare_candidates: List[Dict[str, Any]] = []
         if is_bare_dash_or_colon_no:
             if yes_idx + 1 < len(sentences):
-                bare_candidates.append(sentences[yes_idx + 1])
+                bare_candidates.append({"text": sentences[yes_idx + 1], "force_none_if_harmless": False})
             if (
                 yes_idx + 2 < len(sentences)
                 and (
                     bool(re.match(r"^\d{1,4}[.:]?$", sentences[yes_idx + 1]))
-                    or (len(sentences[yes_idx + 1]) <= 45 and not re.search(r"[.!?]\s*$", sentences[yes_idx + 1]))
+                    or _is_short_unpunct_or_meta_abbrev(sentences[yes_idx + 1])
                 )
             ):
-                bare_candidates.append(_pair_short_label_candidate(sentences[yes_idx + 1], sentences[yes_idx + 2], _is_intervening_bridge(yes_idx + 1)))
+                bare_candidates.append(_pair_short_label_candidate(items[yes_idx + 1], items[yes_idx + 2], _is_intervening_bridge(yes_idx + 1)))
             if is_in_uk_scoped_offer:
                 look = yes_idx + 1
                 while look < min(len(sentences), yes_idx + 4) and (
@@ -3478,16 +3604,17 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
                     or _is_in_uk_overseas_only_sponsor_refusal(sentences[look])
                 ):
                     look += 1
-                if look > yes_idx + 1 and look < len(sentences) and sentences[look] not in bare_candidates:
-                    bare_candidates.append(sentences[look])
+                if look > yes_idx + 1 and look < len(sentences) and not any(c["text"] == sentences[look] for c in bare_candidates):
+                    bare_candidates.append({"text": sentences[look], "force_none_if_harmless": False})
         if is_bare_label_line and _is_intervening_bridge(yes_idx + 1):
-            bare_candidates.append(sentences[yes_idx + 1])
+            bare_candidates.append({"text": sentences[yes_idx + 1], "force_none_if_harmless": False})
             if yes_idx + 2 < len(sentences):
-                bare_candidates.append(sentences[yes_idx + 2])
+                bare_candidates.append({"text": sentences[yes_idx + 2], "force_none_if_harmless": False})
             if _is_intervening_bridge(yes_idx + 2) and yes_idx + 3 < len(sentences):
-                bare_candidates.append(sentences[yes_idx + 3])
+                bare_candidates.append({"text": sentences[yes_idx + 3], "force_none_if_harmless": False})
         bare_ambiguous_none = False
-        for cand in bare_candidates:
+        for cand_obj in bare_candidates:
+            cand = cand_obj["text"]
             if is_in_uk_scoped_offer and (
                 _is_in_uk_consistent_followup(cand) or _is_in_uk_overseas_only_sponsor_refusal(cand)
             ):
@@ -3496,11 +3623,12 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
             verdict = _eval_ambiguous_bare_label_restriction(cand)
             if verdict == "no":
                 return {"signal": "no", "sentence": f"{sentences[yes_idx]} {cand}", "in_uk_scoped": False}
-            if verdict == "none":
+            if verdict == "none" or (verdict == "" and cand_obj["force_none_if_harmless"]):
                 bare_ambiguous_none = True
         if type_a_ambiguous_none or bare_ambiguous_none:
             return {"signal": "none", "sentence": "", "in_uk_scoped": False}
-        for cand in bare_candidates:
+        for cand_obj in bare_candidates:
+            cand = cand_obj["text"]
             if is_in_uk_scoped_offer and (
                 _is_in_uk_consistent_followup(cand) or _is_in_uk_overseas_only_sponsor_refusal(cand)
             ):

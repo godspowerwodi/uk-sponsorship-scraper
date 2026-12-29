@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1731_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1731)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1731)
+    def test_all_1767_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1767)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1767)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1395,8 +1395,6 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 f"{perk} is offered but this is not available to overseas applicants",
                 f"{perk} is offered; however, it is not available to overseas applicants",
                 f"{perk} is only available to UK residents and not available to overseas applicants",
-                f"{perk}<br>Not available to overseas applicants",
-                f"{perk}\nNot available to overseas applicants",
             ):
                 for layout, desc in (
                     ("next-sent", f"We offer visa sponsorship for this role. {conn}."),
@@ -1404,18 +1402,41 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     ("li", f"<ul><li>Visa sponsorship provided</li><li>{conn}</li><li>Pension</li></ul>"),
                 ):
                     w = read_sponsorship_wording("Software Engineer", desc)
-                    self.assertEqual(w["signal"], "yes", f"Rev40 perk matrix [{layout}] {desc!r} -> {w}")
+                    self.assertEqual(w["signal"], "yes", f"Rev41 perk matrix [{layout}] {desc!r} -> {w}")
 
             for layout, desc in (
-                ("h3", f"<p>We offer visa sponsorship.</p><h3>{perk}</h3><p>Not available to overseas applicants.</p>"),
-                ("h3-adv", f"<p>We offer visa sponsorship.</p><h3>{perk}</h3><p>Unfortunately, not available to overseas applicants.</p>"),
-                ("h3-anaph", f"<p>We offer visa sponsorship.</p><h3>{perk}</h3><p>This is not available to overseas applicants.</p>"),
-                ("table", f"<table><tr><td>Visa sponsorship</td><td>Yes</td></tr><tr><td>{perk}</td><td>Not available to overseas applicants</td></tr></table>"),
-                ("p-colon", f"<p>We offer visa sponsorship.</p><p>{perk}:</p><p>Not available to overseas applicants.</p>"),
-                ("dl", f"<dl><dt>Visa sponsorship</dt><dd>Yes</dd><dt>{perk}</dt><dd>Not available to overseas applicants</dd></dl>"),
+                ("br-plain", f"We offer visa sponsorship for this role. {perk}<br>Not available to overseas applicants."),
+                ("nl-plain", f"We offer visa sponsorship for this role. {perk}\nNot available to overseas applicants."),
             ):
                 w = read_sponsorship_wording("Software Engineer", desc)
-                self.assertEqual(w["signal"], "yes", f"Rev40 B2 perk layout [{layout}] {desc!r} -> {w}")
+                self.assertEqual(w["signal"], "none", f"Rev41 ambiguous plain line [{layout}] {desc!r} -> {w}")
+
+            is_working_arr = "working" in perk.lower()
+            for layout, desc, want in (
+                ("h3", f"<p>We offer visa sponsorship.</p><h3>{perk}</h3><p>Not available to overseas applicants.</p>", "yes"),
+                ("h3-adv", f"<p>We offer visa sponsorship.</p><h3>{perk}</h3><p>Unfortunately, not available to overseas applicants.</p>", "yes"),
+                ("h3-anaph", f"<p>We offer visa sponsorship.</p><h3>{perk}</h3><p>This is not available to overseas applicants.</p>", "yes"),
+                ("h3-inelig", f"<p>We offer visa sponsorship.</p><h3>{perk}</h3><p>Overseas applicants are not eligible.</p>", "none" if is_working_arr else "yes"),
+                ("table", f"<table><tr><td>Visa sponsorship</td><td>Yes</td></tr><tr><td>{perk}</td><td>Not available to overseas applicants</td></tr></table>", "yes"),
+                ("table-inelig", f"<table><tr><td>Visa sponsorship</td><td>Yes</td></tr><tr><td>{perk}</td><td>Overseas applicants are not eligible</td></tr></table>", "none" if is_working_arr else "yes"),
+                ("p-colon", f"<p>We offer visa sponsorship.</p><p>{perk}:</p><p>Not available to overseas applicants.</p>", "yes"),
+                ("dl", f"<dl><dt>Visa sponsorship</dt><dd>Yes</dd><dt>{perk}</dt><dd>Not available to overseas applicants</dd></dl>", "yes"),
+            ):
+                w = read_sponsorship_wording("Software Engineer", desc)
+                self.assertEqual(w["signal"], want, f"Rev41 B2 perk layout [{layout}] {desc!r} -> {w}")
+
+        for perk_verb in (
+            "We offer visa sponsorship for this role. Relocation support: overseas applicants are not eligible.",
+            "We offer visa sponsorship for this role. We offer a welcome bonus, but overseas applicants are not eligible.",
+            "We offer visa sponsorship for this role. Relocation support: no overseas applicants.",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", perk_verb)["signal"], "yes", f"Rev41 multi-verb perk {perk_verb!r}")
+
+        for ambig_plain in (
+            "Visa sponsorship provided\nPension\nNot open to overseas applicants",
+            "<p>We offer visa sponsorship.</p><p>Pension</p><p>Not open to overseas applicants.</p>",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", ambig_plain)["signal"], "none", f"Rev41 ambiguous plain line {ambig_plain!r}")
 
         for wa_open in (
             "We offer visa sponsorship. Hybrid working \u2013 not open to overseas applicants.",
@@ -1457,8 +1478,10 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 f"{other_subj} {copula} available locally but {copula} not open to overseas applicants",
                 f"{other_subj} {copula} available locally; however, {anaph} not open to overseas applicants",
                 f"{other_subj} {copula} only available locally and not open to overseas applicants",
-                f"{other_subj}<br>Not open to overseas applicants",
-                f"{other_subj}\nNot open to overseas applicants",
+                f"{other_subj} cannot accept overseas applicants",
+                f"For {other_subj[0].lower()}{other_subj[1:]}, overseas applicants will not be considered",
+                f"{other_subj}: no overseas applicants",
+                f"{other_subj}: overseas applicants are not eligible",
             ):
                 for layout, desc in (
                     ("next-sent", f"We offer visa sponsorship for this role. {conn}."),
@@ -1466,20 +1489,25 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     ("li", f"<ul><li>Visa sponsorship provided</li><li>{conn}</li></ul>"),
                 ):
                     w = read_sponsorship_wording("Software Engineer", desc)
-                    self.assertEqual(w["signal"], "none", f"Rev40 other/unlisted matrix [{layout}] {desc!r} -> {w}")
+                    self.assertEqual(w["signal"], "none", f"Rev41 other/unlisted matrix [{layout}] {desc!r} -> {w}")
 
             for layout, desc in (
+                ("br-plain", f"We offer visa sponsorship for this role. {other_subj}<br>Not open to overseas applicants."),
+                ("nl-plain", f"We offer visa sponsorship for this role. {other_subj}\nNot open to overseas applicants."),
                 ("h3", f"<p>We offer visa sponsorship.</p><h3>{other_subj}</h3><p>Not open to overseas applicants.</p>"),
                 ("table", f"<table><tr><td>Visa sponsorship</td><td>Yes</td></tr><tr><td>{other_subj}</td><td>Not open to overseas applicants</td></tr></table>"),
                 ("p-colon", f"<p>We offer visa sponsorship.</p><p>{other_subj}:</p><p>Not open to overseas applicants.</p>"),
             ):
                 w = read_sponsorship_wording("Software Engineer", desc)
-                self.assertEqual(w["signal"], "none", f"Rev40 B2 other/unlisted layout [{layout}] {desc!r} -> {w}")
+                self.assertEqual(w["signal"], "none", f"Rev41 B2 other/unlisted layout [{layout}] {desc!r} -> {w}")
 
         for rev_other in (
             "We offer visa sponsorship for this role. Overseas applicants cannot be considered for our other roles.",
             "We offer visa sponsorship for this role. Overseas applicants cannot be considered for our Glasgow roles.",
             "We offer visa sponsorship for this role. International candidates will not be considered for the internship role.",
+            "We offer visa sponsorship for this role. Our apprenticeship scheme cannot accept overseas applicants.",
+            "We offer visa sponsorship for this role. Our US office is not accepting international applicants.",
+            "We offer visa sponsorship for this role. Glasgow roles: no overseas applicants.",
         ):
             v = evaluate_sponsorship_verdict({
                 "title": "Software Engineer",
@@ -1543,6 +1571,31 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             ("r40-meta-37-5-hours", "We offer visa sponsorship, 37.5 hours per week, not open to overseas applicants."),
             ("r40-meta-sheffield", "We offer visa sponsorship, Sheffield, not open to overseas applicants."),
             ("r40-for-this-role-in-glasgow", "We offer visa sponsorship for this role. We cannot accept overseas applicants for this role in Glasgow."),
+            # Rev 41 controls (Claude Opus R10 B1 sibling bullets & eligibility headings, B2 controls, non-blocking, Design & Idea R40)
+            ("r41-bullet-pension", "<ul><li>Visa sponsorship provided</li><li>Pension</li><li>Not open to overseas applicants</li></ul>"),
+            ("r41-bullet-parking", "<ul><li>Visa sponsorship provided</li><li>Free parking</li><li>Not open to overseas applicants</li></ul>"),
+            ("r41-bullet-car", "<ul><li>Visa sponsorship provided</li><li>Company car</li><li>Not open to overseas applicants</li></ul>"),
+            ("r41-dash-bullet-pension", "- Visa sponsorship provided\n- Pension\n- Not open to overseas applicants"),
+            ("r41-h3-who-can-apply", "<p>We offer visa sponsorship.</p><h3>Who can apply</h3><p>Not open to overseas applicants.</p>"),
+            ("r41-h3-eligibility", "<p>We offer visa sponsorship.</p><h3>Eligibility</h3><p>Not open to overseas applicants.</p>"),
+            ("r41-h3-requirements", "<p>We offer visa sponsorship.</p><h3>Requirements</h3><p>Not open to overseas applicants.</p>"),
+            ("r41-h3-who-can-apply-inelig", "<p>We offer visa sponsorship.</p><h3>Who can apply</h3><p>Overseas applicants are not eligible.</p>"),
+            ("r41-we-cannot-accept", "We offer visa sponsorship for this role. We cannot accept overseas applicants."),
+            ("r41-this-role-cannot-accept", "We offer visa sponsorship for this role. This role cannot accept overseas applicants."),
+            ("r41-for-this-role-not-considered", "We offer visa sponsorship for this role. For this role, overseas applicants will not be considered."),
+            ("r41-bare-role", "We offer visa sponsorship. Role not open to overseas applicants."),
+            ("r41-bare-vacancy", "We offer visa sponsorship. Vacancy not open to overseas applicants."),
+            ("r41-bare-position", "We offer visa sponsorship. Position not open to overseas applicants."),
+            ("r41-therefore", "We offer visa sponsorship. This vacancy is therefore not open to overseas applicants."),
+            ("r41-also", "We offer visa sponsorship. Also not open to overseas applicants."),
+            ("r41-regretfully", "We offer visa sponsorship. Regretfully not open to overseas applicants."),
+            ("r41-no-overseas-london", "We offer visa sponsorship. No overseas applicants for this role in London."),
+            ("r41-h3-50k-pa", "<p>We offer visa sponsorship.</p><h3>\u00a350,000 p.a.</h3><p>Not open to overseas applicants.</p>"),
+            ("r41-p-50k-pa", "<p>We offer visa sponsorship.</p><p>\u00a350,000 p.a.</p><p>Not open to overseas applicants.</p>"),
+            ("r41-td-50k-pa", "<table><tr><td>Visa sponsorship</td><td>Yes</td></tr><tr><td>\u00a350,000 p.a.</td><td>Not open to overseas applicants</td></tr></table>"),
+            ("r41-recruitment-consultants", "We offer visa sponsorship. No overseas applicants or recruitment consultants."),
+            ("r41-staffing-firms", "We offer visa sponsorship. No overseas applicants or staffing firms."),
+            ("r41-executive-search-firms", "We offer visa sponsorship. No overseas applicants or executive search firms."),
         ):
             v = evaluate_sponsorship_verdict({
                 "title": "Software Engineer",
@@ -1628,6 +1681,7 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             ("or_flood", lambda n: "Visa sponsorship available. " + ("UK citizens only" + " or x" * max(1, n // 5))[:n] + " visa"),
             ("leading_concessive_redos", lambda n: "Important " * max(1, n // 10) + "we offer visa sponsorship."),
             ("repetitive_overseas_linear", lambda n: "We offer visa sponsorship. " + "not open to overseas applicants for " * max(1, n // 36)),
+            ("adverb_flood_redos", lambda n: "We offer visa sponsorship, " + "unfortunately " * max(1, n // 14) + "x"),
         ]
         for name, make in perf_probes:
             read_sponsorship_wording("Software Engineer", make(100))
@@ -2465,6 +2519,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship. No overseas applicants or recruitment agencies."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship, \u00a350,000 per annum, not open to overseas applicants."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship, 37.5 hours per week, not open to overseas applicants."}, "as_of": "2027-01-02"},
+            # Rev 41 cross-process parity checks (sibling bullets, eligibility headings, all-verb subject/scope, p.a. metadata, recruitment consultants)
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "<ul><li>Visa sponsorship provided</li><li>Pension</li><li>Not open to overseas applicants</li></ul>"}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "<p>We offer visa sponsorship.</p><h3>Who can apply</h3><p>Not open to overseas applicants.</p>"}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. Our other roles cannot accept overseas applicants."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. We offer a welcome bonus, but overseas applicants are not eligible."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "<p>We offer visa sponsorship.</p><h3>Relocation support</h3><p>Overseas applicants are not eligible.</p>"}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "<p>We offer visa sponsorship.</p><h3>\u00a350,000 p.a.</h3><p>Not open to overseas applicants.</p>"}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship. No overseas applicants or recruitment consultants."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}

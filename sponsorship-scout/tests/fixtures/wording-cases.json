@@ -7067,11 +7067,11 @@
     },
     {
       "text": "We offer visa sponsorship for this role. Relocation support<br>Not available to overseas applicants.",
-      "want": "yes"
+      "want": "none"
     },
     {
       "text": "We offer visa sponsorship for this role. Relocation support\nNot available to overseas applicants.",
-      "want": "yes"
+      "want": "none"
     },
     {
       "text": "We offer visa sponsorship for this role. This role not open to overseas applicants.",
@@ -7159,6 +7159,150 @@
     },
     {
       "text": "We offer visa sponsorship for this role. We cannot accept overseas applicants for this role in Glasgow.",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship provided</li><li>Pension</li><li>Not open to overseas applicants</li></ul>",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship provided</li><li>Free parking</li><li>Not open to overseas applicants</li></ul>",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship provided</li><li>Company car</li><li>Not open to overseas applicants</li></ul>",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship provided\n- Pension\n- Not open to overseas applicants",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship provided\nPension\nNot open to overseas applicants",
+      "want": "none"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>Pension</p><p>Not open to overseas applicants.</p>",
+      "want": "none"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><h3>Who can apply</h3><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><h3>Eligibility</h3><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><h3>Requirements</h3><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Our other roles cannot accept overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. For our other roles, overseas applicants will not be considered.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Our apprenticeship scheme cannot accept overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Our US office is not accepting international applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Glasgow roles: no overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Relocation support: overseas applicants are not eligible.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. We offer a welcome bonus, but overseas applicants are not eligible.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><h3>Relocation support</h3><p>Overseas applicants are not eligible.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship</td><td>Yes</td></tr><tr><td>Relocation support</td><td>Overseas applicants are not eligible</td></tr></table>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. We cannot accept overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Overseas applicants are not eligible.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. This role cannot accept overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. For this role, overseas applicants will not be considered.",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><h3>Who can apply</h3><p>Overseas applicants are not eligible.</p>",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Role not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Vacancy not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Position not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. This vacancy is therefore not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Also not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Regretfully not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants for this role in London.",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><h3>£50,000 p.a.</h3><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>£50,000 p.a.</p><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship</td><td>Yes</td></tr><tr><td>£50,000 p.a.</td><td>Not open to overseas applicants</td></tr></table>",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants or recruitment consultants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants or staffing firms.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants or executive search firms.",
       "want": "no"
     }
   ]
