@@ -7576,6 +7576,150 @@
     {
       "text": "<p>We offer visa sponsorship.</p><h3>Who can apply for this exciting role?</h3><p>Not open to overseas applicants.</p>",
       "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident for the pension scheme administrator role.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident for pension administration work.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must hold a UK passport for bonus analyst roles.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident for grant funding reasons.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident for benefit fraud investigation work.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK applicants only for grant funding reasons.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK applicants only for pension administration work.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. You must be a UK resident for the pension scheme administrator role.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. UK applicants only for grant funding reasons.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident for the past 3 years.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident to join the employee savings club.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK applicants only for the employee savings club.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident to claim the welcome bonus.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident to join the pension scheme.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident to access the staff discount.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident to be eligible for the car scheme.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident to claim the sign-on bonus.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident to receive a company car.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. To get the bonus, you must be a UK resident.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. For the cycle to work scheme, you must be a UK resident.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. You must be a UK resident to claim the welcome bonus.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. For the cycle to work scheme, you must be a UK resident.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. To qualify for the bonus, you must already hold a UK passport.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Residency: you must be a UK resident.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Passport: you must hold a UK passport.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Security: applicants must be British citizens.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a British subject.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Applicants must be of British nationality.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK applicants only will be interviewed at our office.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK applicants only — questions? Contact hr@acme.co.uk.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Not open to overseas applicants; got questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Must be British (any questions? Email hr@example.com).",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. UK applicants only — questions? Contact hr@acme.co.uk.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Relocation support (UK residents only); questions? Email hr@acme.co.uk.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. For this role, you must be a UK resident to claim the reward.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. To apply for this role, you must be a UK resident to claim the reward.",
+      "want": "no"
     }
   ]
 }

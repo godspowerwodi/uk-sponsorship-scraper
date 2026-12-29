@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1835_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1835)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1835)
+    def test_all_1871_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1871)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1871)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1677,8 +1677,42 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "We offer visa sponsorship. The role is based in London. Full training is given. Applicants must be British Foo certified.",
             "We offer visa sponsorship for this role. To join the employee savings club, you must be a UK resident.",
             "We offer visa sponsorship. The role is based in London. Full training is given. To join the employee savings club, you must be a UK resident.",
+            "We offer visa sponsorship for this role. You must be a UK resident to join the employee savings club.",
+            "We offer visa sponsorship for this role. UK applicants only for the employee savings club.",
         ):
-            self.assertEqual(read_sponsorship_wording("Software Engineer", amb_desc)["signal"], "none", f"Rev43 ambiguous {amb_desc!r}")
+            self.assertEqual(read_sponsorship_wording("Software Engineer", amb_desc)["signal"], "none", f"Rev43-44 ambiguous {amb_desc!r}")
+
+        # Rev 44 combinatoric grid (Claude Opus R13 B1 & B2): verb x perk x word-order x near/far
+        r44_mid = " The role is based in London. Full training is given."
+        for verb in ("to claim", "to receive", "to access", "to get", "to join", "to qualify for", "to be eligible for", "for"):
+            cap_verb = verb[0].upper() + verb[1:]
+            for perk in ("the bonus", "the welcome bonus", "the sign-on bonus", "the pension scheme", "the staff discount", "the car scheme", "a company car", "the cycle to work scheme", "relocation support"):
+                for gap in ("", r44_mid):
+                    perk_first = f"We offer visa sponsorship.{gap} {cap_verb} {perk}, you must be a UK resident."
+                    restr_first = f"We offer visa sponsorship.{gap} You must be a UK resident {verb} {perk}."
+                    self.assertEqual(read_sponsorship_wording("Software Engineer", perk_first)["signal"], "yes", f"Rev44 perk-first: {perk_first!r}")
+                    self.assertEqual(read_sponsorship_wording("Software Engineer", restr_first)["signal"], "yes", f"Rev44 restr-first: {restr_first!r}")
+        for target in ("the pension scheme administrator role", "pension administration work", "bonus analyst roles", "grant funding reasons", "benefit fraud investigation work", "the relocation coordinator position", "the past 3 years"):
+            for gap in ("", r44_mid):
+                self.assertEqual(read_sponsorship_wording("Software Engineer", f"We offer visa sponsorship.{gap} You must be a UK resident for {target}.")["signal"], "no")
+                self.assertEqual(read_sponsorship_wording("Software Engineer", f"We offer visa sponsorship.{gap} UK applicants only for {target}.")["signal"], "no")
+        for ctrl in (
+            "We offer visa sponsorship for this role. Residency: you must be a UK resident.",
+            "We offer visa sponsorship for this role. Passport: you must hold a UK passport.",
+            "We offer visa sponsorship for this role. Security: applicants must be British citizens.",
+            "We offer visa sponsorship for this role. You must be a British subject.",
+            "We offer visa sponsorship for this role. Applicants must be of British nationality.",
+            "We offer visa sponsorship for this role. UK applicants only will be interviewed at our office.",
+            "We offer visa sponsorship for this role. UK applicants only \u2014 questions? Contact hr@acme.co.uk.",
+            "We offer visa sponsorship for this role. Not open to overseas applicants; got questions? Email us.",
+            "We offer visa sponsorship for this role. Must be British (any questions? Email hr@example.com).",
+            f"We offer visa sponsorship.{r44_mid} UK applicants only \u2014 questions? Contact hr@acme.co.uk.",
+            "We offer visa sponsorship for this role. For this role, you must be a UK resident to claim the reward.",
+            "We offer visa sponsorship for this role. To apply for this role, you must be a UK resident to claim the reward.",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", ctrl)["signal"], "no", f"Rev44 control: {ctrl!r}")
+        self.assertEqual(read_sponsorship_wording("Software Engineer", "We offer visa sponsorship for this role. Relocation support (UK residents only); questions? Email hr@acme.co.uk.")["signal"], "yes")
+        self.assertEqual(read_sponsorship_wording("Software Engineer", "We offer visa sponsorship for this role. To qualify for the bonus, you must already hold a UK passport.")["signal"], "yes")
 
         # Rev 42 B2 whole-advert bidirectional scan across 1-5 neutral filler sentences in BOTH orders
         fillers = [
@@ -2656,6 +2690,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. To join the employee savings club, you must be a UK resident."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship. Can overseas candidates apply? No, UK applicants only."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. We cannot hire overseas applicants as a risk to project delivery."}, "as_of": "2027-01-02"},
+            # Rev 44 cross-process parity checks (Claude Opus R13 B1/B2/non-blocking + Idea R43 pre-'?' & role-prefix precedence)
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. You must be a UK resident for the pension scheme administrator role."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. UK applicants only for grant funding reasons."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. You must be a UK resident to claim the welcome bonus."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. For the cycle to work scheme, you must be a UK resident."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. Residency: you must be a UK resident."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. UK applicants only \u2014 questions? Contact hr@acme.co.uk."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. For this role, you must be a UK resident to claim the reward."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
