@@ -734,13 +734,16 @@ _NATIONALITY_ONLY_SRC = (
     r"british\s+(?:only|applicants?\s+only|residents?\s+only|citizens?\s+only|nationals?\s+only|passports?\s+(?:only|required|needed|mandatory|essential))|"
     r"must\s+be\s+(?:a\s+)?(?:uk|british)\s+(?:citizen|national|resident)s?)\b"
 )
-_NEGATED_UK_OBJECT_SRC = (
-    r"(?:(?:a\s+)?(?:uk|british)(?:\s+(?:citizen|national|resident|passport\s+holder)s?)?\b|"
-    r"(?:(?:a|an)\s+)?(?:(?:valid|current|full|existing)\s+)?(?:uk|british)\s+(?:passport|work\s+permit)s?\b|"
+_NEGATED_UK_BE_OBJ_SRC = (
+    r"(?:(?:a\s+)?(?:uk|british)\s+(?:citizen|national|resident|passport\s+holder)s?|british)\b"
+)
+_NEGATED_UK_HAVE_OBJ_SRC = (
+    r"(?:(?:(?:a|an)\s+)?(?:(?:valid|current|full|existing)\s+)?(?:uk|british)\s+(?:passport|work\s+permit)s?\b|"
     r"(?:a\s+|the\s+|valid\s+|full\s+|current\s+|existing\s+)?right\s+to\s+work\b)"
 )
+_NEGATED_UK_VERB_OBJ_SRC = rf"(?:be\s+{_NEGATED_UK_BE_OBJ_SRC}|(?:have|hold|possess)\s+{_NEGATED_UK_HAVE_OBJ_SRC})"
 _NEGATED_UK_RESTRICTION_RE = re.compile(
-    rf"^\s*(?:(?:this|the)(?:\s+(?:role|post|position|vacancy|job|opportunity))?\s+is\s+not\s+(?:a\s+uk[-\s]+only\b|only\s+(?:open\s+to|for)\s+(?:uk|british)\b|(?:limited|restricted)\s+to\s+(?:uk|british)\b)|(?:we|applications?)\s+(?:are|is)\s+not\s+(?:limited|restricted)\s+to\s+(?:uk|british)\b|no\s+requirement\s+that\s+(?:you|applicants?|candidates?)\s+(?:must\s+)?be\s+(?:a\s+)?(?:uk|british)\b|(?:you|applicants?|candidates?)\s+(?:(?:do|does)\s+not|don't|doesn't)\s+(?:need|have)\s+to\s+(?:already\s+)?(?:be|have|hold|possess)\s+{_NEGATED_UK_OBJECT_SRC}|(?:you|applicants?|candidates?)\s+need\s+not\s+(?:already\s+)?(?:be|have|hold|possess)\s+{_NEGATED_UK_OBJECT_SRC}|there\s+is\s+no\s+need\s+(?:for\s+(?:you|applicants?|candidates?)\s+)?to\s+(?:already\s+)?(?:be|have|hold|possess)\s+{_NEGATED_UK_OBJECT_SRC})",
+    rf"^\s*(?:(?:this|the)(?:\s+(?:role|post|position|vacancy|job|opportunity))?\s+is\s+not\s+(?:a\s+uk[-\s]+only\b|only\s+(?:open\s+to|for)\s+(?:uk|british)\b|(?:limited|restricted)\s+to\s+(?:uk|british)\b)|(?:we|applications?)\s+(?:are|is)\s+not\s+(?:limited|restricted)\s+to\s+(?:uk|british)\b|no\s+requirement\s+that\s+(?:you|applicants?|candidates?)\s+(?:must\s+)?be\s+(?:a\s+)?(?:uk|british)\b|(?:you|applicants?|candidates?)\s+(?:(?:do|does)\s+not|don't|doesn't)\s+(?:need|have)\s+to\s+(?:already\s+)?{_NEGATED_UK_VERB_OBJ_SRC}|(?:you|applicants?|candidates?)\s+need\s+not\s+(?:already\s+)?{_NEGATED_UK_VERB_OBJ_SRC}|there\s+is\s+no\s+need\s+(?:for\s+(?:you|applicants?|candidates?)\s+)?to\s+(?:already\s+)?{_NEGATED_UK_VERB_OBJ_SRC})",
     re.IGNORECASE,
 )
 _SCOPED_CLEARANCE_ROLE_HARMLESS_RE = re.compile(
@@ -749,6 +752,10 @@ _SCOPED_CLEARANCE_ROLE_HARMLESS_RE = re.compile(
 )
 _LOCAL_HARMLESS_GOVERNOR_RE = re.compile(
     r"^\s*(?:your\s+(?:referees?|guarantors?)\s+must\s+(?:be\s+(?:a\s+)?(?:uk|british)\s+(?:citizen|national|resident)s?\b|be\s+(?:based|living|residing|located)\s+in\s+the\s+(?:uk|united\s+kingdom)\b)|relocation\s+support\s*(?:\(\s*uk[-\s]+only\s*\)|(?:is\s+)?(?:for\s+)?(?:uk[-\s]+only|uk[-\s]+residents?\s+only)\b)|(?:the\s+)?cycle\s+to\s+work(?:\s+scheme)?\s+(?:is\s+)?(?:available\s+to\s+|for\s+)?(?:uk[-\s]+(?:residents?|employees?|staff|based\s+staff)\s+only|uk[-\s]+only)\b|company\s+car\s*(?:\(\s*uk[-\s]+only\s*\)|(?:is\s+)?(?:for\s+)?uk[-\s]+only\b)|travel\s*(?:\(\s*uk[-\s]+only\s*\)|(?:is\s+)?(?:within\s+the\s+)?uk[-\s]+only\b)|location\s*:\s*(?:remote|hybrid|on[-\s]?site|uk|[a-z][a-z\s,/&-]{0,30})\s*\(\s*uk[-\s]+only\s*\)\s*\.?$|remote(?:\s+working)?\s*[\(-]\s*uk[-\s]+only\b|(?:uk\s+work\s+permits?|british\s+passports?)\s+required\b[^.;\n]{0,45}\b(?:are\s+paid\s+for\s+by\s+us|are\s+covered\s+by\s+us|we\s+(?:pay|cover|fund|reimburse))\b|(?:(?:this|the)\s+(?:role|post|position)\s+is\s+)?uk[-\s]+only\s*,?\s*(?:with\s+)?no\s+(?:overseas|international)\s+travel\b|(?:(?:this|it)\s+is\s+a\s+)?uk[-\s]+based\s+(?:role|office|team|position)\s+only\b)",
+    re.IGNORECASE,
+)
+_TRAILING_NATIONALITY_EXCLUSION_RE = re.compile(
+    r"(?:[,.;:—–-]\s*|\b(?:but|however|although|though|yet)\b,?\s*)(?:(?:uk|british)[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?|passport\s+holders?|based\s+(?:applicants?|candidates?|residents?|workers?|nationals?|citizens?))\s+only\b|only\s+(?:open\s+to\s+)?(?:uk|british)[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?|passport\s+holders?|workers?)\b|(?:uk|british)\s+(?:passports?|citizenship)\s+(?:only|(?:is\s+)?(?:required|needed|mandatory|essential))\b|not\s+open\s+to\s+(?:overseas|international)\b|(?:(?:all\s+|successful\s+)?(?:applicants?|candidates?)\s+|you\s+)?(?:must|need\s+to)\s+(?:be\s+(?:(?:a\s+)?(?:uk|british)\s+(?:citizen|national|resident)s?|british)\b|(?:already\s+)?(?:have|hold|possess)\s+(?:(?:a|an)\s+)?(?:(?:valid|current|full|existing)\s+)?(?:uk|british)\s+(?:passport|work\s+permit)s?\b))",
     re.IGNORECASE,
 )
 _TRAILING_APPLICANT_EXCLUSION_RE = re.compile(
@@ -768,7 +775,7 @@ _ANY_SPONSOR_OR_VISA_MENTION_RE = re.compile(
     re.IGNORECASE,
 )
 _NEGATED_EXCLUSION_FRAME_RE = re.compile(
-    r"\b(?:not\s+(?:open\s+to|eligible|available|accepting|considering)|need\s+not\s+apply|(?:do\s+not|don't|cannot|can\s+not|can't|will\s+not|won't)\s+(?:apply|sponsor|offer|provide|accept|consider)|nobody|no[-\s]one|excluding|without\s+(?:a\s+)?(?:visa|sponsorship)|no\s+(?:visas?|sponsorship)\b)",
+    r"\b(?:not\s+(?:open\s+to|eligible|available|accepting|considering)\b[^.;\n]{0,45}\b(?:visas?|sponsorship|sponsor\w*|overseas|international)|(?:visas?|sponsorship|sponsor\w*|overseas|international)\b[^,.;:\n]{0,35}\b(?:need\s+not\s+apply|(?:do\s+not|don't)\s+apply|not\s+(?:eligible|open|accepted|considered))|(?:nobody|no[-\s]one|excluding)\b[^.;\n]{0,45}\b(?:visas?|sponsorship|sponsor\w*)|without\s+(?:a\s+)?(?:visa|sponsorship)\b|no\s+(?:visas?|sponsorship)\b)",
     re.IGNORECASE,
 )
 _PRE_ALT_NEG_RELATIVE_RE = re.compile(
@@ -831,13 +838,14 @@ def _classify_restriction_sponsor_mention(text: str) -> str:
         return "negated_mention"
     if _NEGATED_EXCLUSION_FRAME_RE.search(cleaned):
         return "negated_mention"
-    if _has_unnegated_positive_offer(s):
-        return "positive_yes"
-    parts = re.split(r",?\s*\b(?:or|but|however|unless|otherwise)\b", s, flags=re.IGNORECASE)
-    for part in parts[1:]:
-        p = part.strip()
-        if p and _has_unnegated_positive_offer(p):
+    if _POSITIVE_OFFER_RE.search(s):
+        if _has_unnegated_positive_offer(s):
             return "positive_yes"
+        parts = re.split(r",?\s*\b(?:or|but|however|unless|otherwise)\b", s, flags=re.IGNORECASE)
+        for part in parts[1:]:
+            p = part.strip()
+            if p and _POSITIVE_OFFER_RE.search(p) and _has_unnegated_positive_offer(p):
+                return "positive_yes"
     m = _SPONSOR_OR_UNLESS_ALT_RE.search(s)
     if m and not _PRE_ALT_NEG_RELATIVE_RE.search(s[: m.start()]):
         return "positive_yes"
@@ -879,7 +887,7 @@ def _eval_cross_sentence_nationality_exclusion(text: str) -> str:
     if m:
         after_match = core[m.end():]
     else:
-        tm = _TRAILING_APPLICANT_EXCLUSION_RE.search(core)
+        tm = _TRAILING_NATIONALITY_EXCLUSION_RE.search(core)
         if not tm or tm.start() == 0:
             return ""
         if _PRE_MATCH_NEGATION_RE.search(core[max(0, tm.start() - 40): tm.start()]):
@@ -960,7 +968,7 @@ _RESTRICTIVE_UK_RTW_RE = re.compile(
 )
 _STRICT_PREEXISTING_RTW_RE = re.compile(_STRICT_PREEXISTING_RTW_SRC, re.IGNORECASE)
 _START_DATE_RTW_RE = re.compile(
-    r"\b(?:before\s+(?:your\s+)?start(?:ing)?|prior\s+to\s+start(?:ing)?|on\s+day\s+one|upon\s+start|at\s+start)\b",
+    r"\b(?:(?:before|by|prior\s+to|upon|at)\s+(?:your\s+)?start(?:\s+date|ing)?|before\s+you\s+start|on\s+day\s+one)\b",
     re.IGNORECASE,
 )
 

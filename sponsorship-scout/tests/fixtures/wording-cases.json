@@ -5200,6 +5200,126 @@
     {
       "text": "Visa sponsorship available - No visa fees. UK driving licence required and candidates must be based in the UK.",
       "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. Before you start, you must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>Before you start, you must have the right to work in the UK.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>We offer visa sponsorship.</li><li>Before you start, you must have the right to work in the UK.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. By your start date, you must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>By your start date, you must have the right to work in the UK.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>We offer visa sponsorship.</li><li>By your start date, you must have the right to work in the UK.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. On day one, you must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>On day one, you must have the right to work in the UK.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>We offer visa sponsorship.</li><li>On day one, you must have the right to work in the UK.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. As with all UK employers, you must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>As with all UK employers, you must have the right to work in the UK.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>We offer visa sponsorship.</li><li>As with all UK employers, you must have the right to work in the UK.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You do not need a degree but you must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>You do not need a degree but you must have the right to work in the UK.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>We offer visa sponsorship.</li><li>You do not need a degree but you must have the right to work in the UK.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Once your visa is granted, you must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>Once your visa is granted, you must have the right to work in the UK.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>We offer visa sponsorship.</li><li>Once your visa is granted, you must have the right to work in the UK.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>You must have the right to work in the UK.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>We offer visa sponsorship.</li><li>You must have the right to work in the UK.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident or we will sponsor your visa, but we cannot offer relocation.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident or we will sponsor your visa (we do not offer relocation).",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident or eligible for sponsorship, agencies need not apply.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You must be a UK resident or we will sponsor your visa, but we cannot offer relocation.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You must be a UK resident or eligible for sponsorship, agencies need not apply.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to have a UK driving licence; existing right to work is required.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to have a UK driving licence, but you must already have settled status.",
+      "want": "none"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to have a UK degree, but you must have settled status.",
+      "want": "none"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to have a UK degree and candidates must be based in the UK.",
+      "want": "none"
     }
   ]
 }
