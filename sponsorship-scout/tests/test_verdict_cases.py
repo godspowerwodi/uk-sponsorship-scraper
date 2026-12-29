@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_977_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 977)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 977)
+    def test_all_997_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 997)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 997)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -417,6 +417,39 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         ):
             res = read_sponsorship_wording("Software Engineer", text)
             self.assertEqual(res["signal"], "yes", f"Rev19 INV-B '{text}' got {res}")
+
+        # Rev 20 INV-A: "No." followed by unit-bearing counts ("5 years", "2 days") MUST return "no" across dash, newline, bullet & <td>
+        for ans in (
+            "No. Required: 5 years experience",
+            "No. Required 3 years experience",
+            "No. Positions 2 days per week on site",
+        ):
+            for layout, text in (
+                ("dash", f"Visa sponsorship available - {ans}"),
+                ("newline", f"Visa sponsorship available\n{ans}"),
+                ("bullet", f"- Visa sponsorship available\n- {ans}"),
+                ("td", f"<table><tr><td>Visa sponsorship available</td><td>{ans}</td></tr></table>"),
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "no", f"Rev20 INV-A [{layout}] '{text}' got {res}")
+
+        # Rev 20 INV-B: Location/remote/travel/perks/negated/scoped-role "UK only" & unrelated sponsorship refusals MUST stay "yes"
+        for text in (
+            "Visa sponsorship: Yes\nLocation: Remote (UK only)",
+            "<ul><li>Visa sponsorship provided</li><li>Remote - UK only</li></ul>",
+            "We offer visa sponsorship. This is not a UK only role.",
+            "We offer visa sponsorship. Applications are not limited to UK applicants only.",
+            "We offer visa sponsorship. Travel is UK only.",
+            "<ul><li>We offer visa sponsorship</li><li>Company car (UK only)</li></ul>",
+            "We offer visa sponsorship. UK work permits required for overseas staff are paid for by us.",
+            "We offer visa sponsorship. For SC-cleared roles you must be a British citizen.",
+            "We offer visa sponsorship. We do not offer study leave or sponsorship for further study.",
+            "We offer visa sponsorship. We do not provide loans or sponsorship for driving lessons.",
+            "We offer visa sponsorship. This role does not include events or sponsorship work.",
+            "Visa sponsorship available - No visa fees. Must have right to work before starting.",
+        ):
+            res = read_sponsorship_wording("Software Engineer", text)
+            self.assertEqual(res["signal"], "yes", f"Rev20 INV-B '{text}' got {res}")
 
         # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
         perf_probes = [

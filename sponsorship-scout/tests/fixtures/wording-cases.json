@@ -4055,6 +4055,106 @@
       "text": "Visa sponsorship available\nNo. of vacancies: 4\nNo visa fees\nUK applicants only",
       "want": "no",
       "note": "Rev19 Idea-P2: No. of vacancies + No visa fees + UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship: Yes\nLocation: Remote (UK only)",
+      "want": "yes",
+      "note": "Rev20 R16-1: Remote (UK only) stays yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship provided</li><li>Remote - UK only</li></ul>",
+      "want": "yes",
+      "note": "Rev20 R16-1: li Remote - UK only stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. This is not a UK only role.",
+      "want": "yes",
+      "note": "Rev20 R16-1: negated UK only role stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Applications are not limited to UK applicants only.",
+      "want": "yes",
+      "note": "Rev20 R16-1: negated UK applicants only stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Travel is UK only.",
+      "want": "yes",
+      "note": "Rev20 R16-1: Travel is UK only stays yes"
+    },
+    {
+      "text": "<ul><li>We offer visa sponsorship</li><li>Company car (UK only)</li></ul>",
+      "want": "yes",
+      "note": "Rev20 R16-1: Company car (UK only) stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. UK work permits required for overseas staff are paid for by us.",
+      "want": "yes",
+      "note": "Rev20 R16-1: UK work permits paid by employer stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. For SC-cleared roles you must be a British citizen.",
+      "want": "yes",
+      "note": "Rev20 R16-1: scoped SC-cleared roles stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Some SC-cleared roles require UK nationals only.",
+      "want": "yes",
+      "note": "Rev20 R16-1: some SC-cleared roles stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No. Required: 5 years experience",
+      "want": "no",
+      "note": "Rev20 R16-2: dash No. Required: 5 years -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. Required 3 years experience",
+      "want": "no",
+      "note": "Rev20 R16-2: dash No. Required 3 years -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. Positions 2 days per week on site",
+      "want": "no",
+      "note": "Rev20 R16-2: dash No. Positions 2 days -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. Required: 3 years experience",
+      "want": "no",
+      "note": "Rev20 R16-2: newline No. Required: 3 years -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No. Required: 3 years experience",
+      "want": "no",
+      "note": "Rev20 R16-2: bullet No. Required: 3 years -> no"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>No. Required: 2 years experience</td></tr></table>",
+      "want": "no",
+      "note": "Rev20 R16-2: td No. Required: 2 years -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not offer study leave or sponsorship for further study.",
+      "want": "yes",
+      "note": "Rev20 R16-3: study leave or sponsorship for further study stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not provide loans or sponsorship for driving lessons.",
+      "want": "yes",
+      "note": "Rev20 R16-3: loans or sponsorship for driving lessons stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. This role does not include events or sponsorship work.",
+      "want": "yes",
+      "note": "Rev20 R16-3: events or sponsorship work stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Must have right to work before starting.",
+      "want": "yes",
+      "note": "Rev20 R16-NB1: Must have RTW before starting stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not offer remote working or cos play days.",
+      "want": "yes",
+      "note": "Rev20 R16-NB2: cos play days stays yes"
     }
   ]
 }
