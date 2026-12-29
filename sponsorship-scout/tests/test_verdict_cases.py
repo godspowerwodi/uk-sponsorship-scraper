@@ -56,14 +56,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_830_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 830)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 830)
+    def test_all_872_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 872)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 872)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
 
-    def test_rev14_version_merge_invariant_surrogate_and_linear_perf(self) -> None:
+    def test_rev15_version_merge_invariant_surrogate_and_linear_perf(self) -> None:
         self.assertEqual(get_verdict_rules_version("2026-12-28"), "v7:pre2027")
         self.assertEqual(get_verdict_rules_version("2027-01-02"), "v7:2027tsl")
 
@@ -155,11 +155,13 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "no", f"Lead-in newline refusal '{text}' got {res}")
 
-        # Combinatoric multi-tail INV-A: role x time x reason combinations MUST return "no" across newline, bullet, <td>, <h3><p>
+        # Combinatoric multi-tail INV-A: role x time x reason combinations MUST return "no" across newline, bullet, <td>, <h3><p>, colon & dash
         multi_tail_heads = [
             "Not available",
             "Not currently available",
             "Cannot be offered",
+            "Will not be provided",
+            "Is not available",
             "No longer available",
             "Unavailable",
             "Unable to offer",
@@ -168,6 +170,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         multi_tails = [
             "for this role at this time",
             "at this time for this role",
+            "for this fixed-term post",
+            "right now",
+            "under any circumstances",
             "for this role due to salary threshold",
             "for this role because of funding",
             "for this role to overseas applicants",
@@ -183,9 +188,47 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     ("bullet", f"- Visa sponsorship available\n- {ans}"),
                     ("td", f"<table><tr><td>Visa sponsorship available</td><td>{ans}</td></tr></table>"),
                     ("h3p", f"<h3>Visa sponsorship available</h3><p>{ans}</p>"),
+                    ("colon", f"Visa sponsorship available: {ans}"),
+                    ("dash", f"Visa sponsorship available - {ans}"),
                 ):
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "no", f"INV-A multi-tail [{layout}] '{text}' got {res}")
+
+        for ans in (
+            "Cannot be provided for this role as it is below the salary threshold",
+            "Cannot be offered as this role is fixed-term",
+            "Cannot be offered for this fixed-term post",
+            "Will not be provided under any circumstances",
+            "Is not available as the salary is below the threshold",
+        ):
+            for layout, text in (
+                ("newline", f"Visa sponsorship available\n{ans}"),
+                ("td", f"<table><tr><td>Visa sponsorship available</td><td>{ans}</td></tr></table>"),
+                ("p", f"<p>Visa sponsorship available</p><p>{ans}</p>"),
+                ("br", f"Visa sponsorship available<br>{ans}"),
+                ("colon", f"Visa sponsorship available: {ans}"),
+                ("dash", f"Visa sponsorship available - {ans}"),
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "no", f"INV-A open-reason [{layout}] '{text}' got {res}")
+            bul_res = read_sponsorship_wording("Software Engineer", f"- Visa sponsorship available\n- {ans}")
+            self.assertNotEqual(bul_res["signal"], "yes", f"INV-A bullet fail-safe '{ans}' must NEVER return 'yes'")
+
+        for no_num in (
+            "No. 1 care assistant post",
+            "No. 3 care staff needed",
+            "No. 1 UK driving licence required",
+            "No. 1 place available",
+            "No.1 unfamiliar brand",
+        ):
+            for layout, text in (
+                ("dash", f"Visa sponsorship available - {no_num}"),
+                ("newline", f"Visa sponsorship available\n{no_num}"),
+                ("bullet", f"- Visa sponsorship available\n- {no_num}"),
+                ("td", f"<table><tr><td>Visa sponsorship available</td><td>{no_num}</td></tr></table>"),
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "none", f"Tri-state No.<N> [{layout}] '{text}' got {res}")
 
         # INV-B: Combinatoric positive reassurance, benefit, and unrelated policy lines MUST stay "yes" across layouts
         positive_next_lines = [
@@ -194,14 +237,26 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "No.1 day nursery group",
             "No. 2 employer in the UK",
             "No. 100 in the Sunday Times",
+            "No.1 housebuilder",
+            "No.1 recruitment agency",
+            "No.1 private healthcare provider",
+            "No.1 in Europe",
             "No work on weekends",
             "No longer than 30 minutes commute",
             "No weekends: Monday to Friday only",
+            "No Weekends: Monday to Friday only",
             "No uniform required: smart casual",
+            "No Uniform required: smart casual",
             "No night shifts: days only",
+            "No Night Shifts: days only",
             "No driving licence needed: public transport nearby",
+            "No Driving Licence needed: public transport nearby",
             "No experience required: full training",
+            "No Experience Needed: Full Training Given",
             "No UK driving licence needed: public transport nearby",
+            "No DBS fee: paid by employer",
+            "No NHS experience required: full training",
+            "No GCSEs required: full training",
             "No visa fees",
             "No sponsorship fees",
             "No-fee sponsorship",

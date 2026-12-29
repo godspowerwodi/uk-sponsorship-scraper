@@ -3320,6 +3320,216 @@
     {
       "text": "Visa sponsorship available\nNot yet offered a role? Apply now.",
       "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nCannot be provided for this role as it is below the salary threshold",
+      "want": "no",
+      "note": "Rev15: newline cannot be provided with 'as' reason tail"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>Cannot be offered as this role is fixed-term</td></tr></table>",
+      "want": "no",
+      "note": "Rev15: table cannot be offered with 'as' reason tail"
+    },
+    {
+      "text": "<p>Visa sponsorship available</p><p>Cannot be offered for this fixed-term post</p>",
+      "want": "no",
+      "note": "Rev15: paragraph cannot be offered for fixed-term post"
+    },
+    {
+      "text": "Visa sponsorship available<br>Will not be provided under any circumstances",
+      "want": "no",
+      "note": "Rev15: br will not be provided under any circumstances"
+    },
+    {
+      "text": "Visa sponsorship available: Is not available as the salary is below the threshold",
+      "want": "no",
+      "note": "Rev15: colon is not available with 'as' reason tail"
+    },
+    {
+      "text": "Visa sponsorship available - Cannot be offered as this role is fixed-term",
+      "want": "no",
+      "note": "Rev15: dash cannot be offered with 'as' reason tail"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available for this role as it is fixed-term",
+      "want": "none",
+      "note": "Rev15: bullet unrecognised 'as' tail fails safe to none (never yes)"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available for this fixed-term post",
+      "want": "no",
+      "note": "Rev15: bullet not available for fixed-term post"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available right now",
+      "want": "no",
+      "note": "Rev15: bullet not available right now"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unfortunately this is not available",
+      "want": "no",
+      "note": "Rev15: bullet unfortunately this is not available"
+    },
+    {
+      "text": "Visa sponsorship available - No. 1 care assistant post",
+      "want": "none",
+      "note": "Rev15: dash unrecognised No.1 vacancy count fails safe to none"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1 care assistant post",
+      "want": "none",
+      "note": "Rev15: newline unrecognised No.1 vacancy count fails safe to none"
+    },
+    {
+      "text": "Visa sponsorship available - No. 3 care staff needed",
+      "want": "none",
+      "note": "Rev15: dash unrecognised No.3 staff count fails safe to none"
+    },
+    {
+      "text": "Visa sponsorship available - No. 1 UK driving licence required",
+      "want": "none",
+      "note": "Rev15: dash No.1 UK driving licence fails safe to none"
+    },
+    {
+      "text": "Visa sponsorship available - No. 1 place available",
+      "want": "none",
+      "note": "Rev15: dash No.1 place available fails safe to none"
+    },
+    {
+      "text": "Visa sponsorship available\nNo.1 unfamiliar brand",
+      "want": "none",
+      "note": "Rev15: newline unrecognised No.1 brand fails safe to none"
+    },
+    {
+      "text": "Visa sponsorship available - No. 1 UK based role only",
+      "want": "no",
+      "note": "Rev15: dash No.1 UK based role only"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1 UK applicants only.",
+      "want": "no",
+      "note": "Rev15: newline No.1 UK applicants only"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 2 UK only",
+      "want": "no",
+      "note": "Rev15: newline No.2 UK only"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1 UK residents only",
+      "want": "no",
+      "note": "Rev15: newline No.1 UK residents only"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1 UK citizens only",
+      "want": "no",
+      "note": "Rev15: newline No.1 UK citizens only"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1 British citizens only",
+      "want": "no",
+      "note": "Rev15: newline No.1 British citizens only"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1 company policy prevents sponsorship",
+      "want": "no",
+      "note": "Rev15: newline No.1 company policy prevents sponsorship"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1 top priority: right to work required",
+      "want": "no",
+      "note": "Rev15: newline No.1 top priority right to work required"
+    },
+    {
+      "text": "Visa sponsorship available\nNo.1 housebuilder",
+      "want": "yes",
+      "note": "Rev15: No.1 housebuilder UK ranking stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo.1 recruitment agency",
+      "want": "yes",
+      "note": "Rev15: No.1 recruitment agency UK ranking stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo.1 private healthcare provider",
+      "want": "yes",
+      "note": "Rev15: No.1 private healthcare provider UK ranking stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo.1 in Europe",
+      "want": "yes",
+      "note": "Rev15: No.1 in Europe ranking stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo Weekends: Monday to Friday only",
+      "want": "yes",
+      "note": "Rev15: Title-Case colon benefit stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo Experience Needed: Full Training Given",
+      "want": "yes",
+      "note": "Rev15: Title-Case no experience needed stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo Uniform required: smart casual",
+      "want": "yes",
+      "note": "Rev15: Title-Case no uniform required stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo Night Shifts: days only",
+      "want": "yes",
+      "note": "Rev15: Title-Case no night shifts stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo Driving Licence needed: public transport nearby",
+      "want": "yes",
+      "note": "Rev15: Title-Case no driving licence needed stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo DBS fee: paid by employer",
+      "want": "yes",
+      "note": "Rev15: Acronym colon benefit no DBS fee stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo NHS experience required: full training",
+      "want": "yes",
+      "note": "Rev15: Acronym colon benefit no NHS experience stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo GCSEs required: full training",
+      "want": "yes",
+      "note": "Rev15: Acronym colon benefit no GCSEs stays yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No Location: London",
+      "want": "no",
+      "note": "Rev15: bullet-pair known metadata field No Location: London"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately not all applicants are eligible for sponsorship",
+      "want": "no",
+      "note": "Rev15: scoped not-all HR disclaimer allows sponsorship refusal"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately not all applicants can be sponsored.",
+      "want": "no",
+      "note": "Rev15: scoped not-all HR disclaimer catches cannot be sponsored"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately not every applicant will be sponsored",
+      "want": "no",
+      "note": "Rev15: scoped not-every HR disclaimer catches will be sponsored"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately not every candidate can be sponsored.",
+      "want": "no",
+      "note": "Rev15: scoped not-every HR disclaimer catches candidate can be sponsored"
+    },
+    {
+      "text": "Visa sponsorship available\nNot yet offered to overseas applicants?",
+      "want": "none",
+      "note": "Rev15: rhetorical Not yet...? guard rejects overseas refusal object"
     }
   ]
 }
