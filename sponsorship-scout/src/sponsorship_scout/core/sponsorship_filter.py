@@ -959,7 +959,7 @@ _UNRECOGNISED_TIME_TAIL_RE = re.compile(
     r"^\s+(?:by|on|at|from|upon|before|after|when|once|while|during)\s+(?!the\s+closing\s+date\b|apply(?:ing)?\b|application\b|submitting\b)[a-z]",
     re.IGNORECASE,
 )
-_PRE_QUESTION_DELIM_RE = re.compile(r"[;—–]|\s+-\s+|\(|\[")
+_PRE_QUESTION_DELIM_RE = re.compile(r"[;—–]|-\s+|\(|\[")
 _INLINE_Q_TAIL_RE = re.compile(
     r"[,:]\s*(?:(?:any|got(?:\s+any)?|have(?:\s+you)?(?:\s+got)?|do\s+you\s+have)\s+(?:questions?|queries|enquiries|inquiries)|questions?|queries|enquiries|inquiries|interested|sounds?\s+good|keen|thoughts|ready\s+to\s+apply|want\s+to\s+(?:know\s+more|apply|find\s+out\s+more)|(?:can|could|may|will|would|do|does|did|are|is|should|must|have|has|what|when|where|who|how|why)\s+[^,:]{1,80})$",
     re.IGNORECASE,
@@ -1877,13 +1877,17 @@ def _eval_cross_sentence_nationality_exclusion(text: str) -> str:
     overseas_verdict = "" if overseas_cls == "harmless" else overseas_cls
     if cond_m:
         after_cond = s[cond_m.end():]
-        if not _CONDITIONAL_TAIL_NEGATED_RE.search(after_cond) and _CONDITIONAL_TAIL_BLANKET_EXCLUSION_RE.search(after_cond):
-            mention = _classify_restriction_sponsor_mention(s)
-            if mention == "positive_yes":
-                return ""
-            if mention == "ambiguous_none":
-                return "none"
-            return "no"
+        cond_tail = re.sub(r"^[^,;:—–-]{0,60}[,;:—–-]\s*", "", after_cond).strip() or after_cond.strip()
+        if not _CONDITIONAL_TAIL_NEGATED_RE.search(after_cond):
+            if _is_harmless_uk_context_sentence(cond_tail, True):
+                return overseas_verdict
+            if _CONDITIONAL_TAIL_BLANKET_EXCLUSION_RE.search(after_cond):
+                mention = _classify_restriction_sponsor_mention(s)
+                if mention == "positive_yes":
+                    return ""
+                if mention == "ambiguous_none":
+                    return "none"
+                return "no"
         if _eval_not_open_overseas(after_cond) != "no":
             return overseas_verdict or "none"
     had_explicit_role_context = bool(_FOR_EXPLICIT_ROLE_OPENER_RE.search(s))
@@ -1975,13 +1979,17 @@ def _eval_ambiguous_bare_label_restriction(text: str) -> str:
     overseas_verdict = "" if overseas_cls == "harmless" else overseas_cls
     if cond_m:
         after_cond = s[cond_m.end():]
-        if not _CONDITIONAL_TAIL_NEGATED_RE.search(after_cond) and _CONDITIONAL_TAIL_BLANKET_EXCLUSION_RE.search(after_cond):
-            mention = _classify_restriction_sponsor_mention(s)
-            if mention == "positive_yes":
-                return ""
-            if mention == "ambiguous_none":
-                return "none"
-            return "no"
+        cond_tail = re.sub(r"^[^,;:—–-]{0,60}[,;:—–-]\s*", "", after_cond).strip() or after_cond.strip()
+        if not _CONDITIONAL_TAIL_NEGATED_RE.search(after_cond):
+            if _is_harmless_uk_context_sentence(cond_tail, False):
+                return overseas_verdict
+            if _CONDITIONAL_TAIL_BLANKET_EXCLUSION_RE.search(after_cond):
+                mention = _classify_restriction_sponsor_mention(s)
+                if mention == "positive_yes":
+                    return ""
+                if mention == "ambiguous_none":
+                    return "none"
+                return "no"
         if _eval_not_open_overseas(after_cond) != "no":
             return overseas_verdict or "none"
     had_explicit_role_context = bool(_FOR_EXPLICIT_ROLE_OPENER_RE.search(s))
@@ -3613,6 +3621,7 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
     yes_sentence = ""
     yes_idx = -1
     in_uk_followup_excused_in_loop = False
+    pre_q_refusal_ambiguous = False
     prev_had_immigration_context = False
     consumed_faq_answer_idx = -1
     in_duty_section = False
@@ -3685,32 +3694,56 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
                 consumed_faq_answer_idx = i + 1
                 prev_had_immigration_context = False
                 continue
-            pre_decl_clauses = [
-                txt for txt, unsplit in _extract_question_split_candidates(s, False)
-                if not unsplit and txt != a_part
+            pre_cands = [
+                (txt, unsplit) for txt, unsplit in _extract_question_split_candidates(s, False)
+                if txt != a_part
             ]
-            if pre_decl_clauses:
-                first_in_uk_scoped = _check_is_in_uk_scoped_offer(pre_decl_clauses[0])
-                for decl in pre_decl_clauses:
+            if pre_cands:
+                first_in_uk_cache: List[Optional[bool]] = [None]
+
+                def _get_first_in_uk_scoped() -> bool:
+                    if first_in_uk_cache[0] is None:
+                        first_in_uk_cache[0] = bool(
+                            pre_cands[0] and (not pre_cands[0][1]) and _check_is_in_uk_scoped_offer(pre_cands[0][0])
+                        )
+                    return bool(first_in_uk_cache[0])
+
+                for decl, unsplit_pre_q in pre_cands:
+                    if unsplit_pre_q:
+                        if _is_explicit_sponsorship_refusal(decl):
+                            if (
+                                ((yes_sentence and yes_idx >= 0 and _check_is_in_uk_scoped_offer(sentences[yes_idx])) or _get_first_in_uk_scoped())
+                                and _is_in_uk_overseas_only_sponsor_refusal(decl)
+                            ):
+                                in_uk_followup_excused_in_loop = True
+                            else:
+                                pre_q_refusal_ambiguous = True
+                        continue
                     if _is_explicit_sponsorship_refusal(decl):
                         if (
-                            ((yes_sentence and yes_idx >= 0 and _check_is_in_uk_scoped_offer(sentences[yes_idx])) or first_in_uk_scoped)
+                            ((yes_sentence and yes_idx >= 0 and _check_is_in_uk_scoped_offer(sentences[yes_idx])) or _get_first_in_uk_scoped())
                             and _is_in_uk_overseas_only_sponsor_refusal(decl)
                         ):
                             in_uk_followup_excused_in_loop = True
                             continue
                         return {"signal": "no", "sentence": s}
-                    if (
-                        _WHOLE_ADVERT_EXCLUSION_PREFILTER_RE.search(decl)
-                        and _eval_cross_sentence_nationality_exclusion(decl) == "no"
-                    ):
-                        if (
-                            ((yes_sentence and yes_idx >= 0 and _check_is_in_uk_scoped_offer(sentences[yes_idx])) or first_in_uk_scoped)
-                            and (_is_in_uk_consistent_followup(decl) or _is_in_uk_overseas_only_sponsor_refusal(decl))
-                        ):
-                            in_uk_followup_excused_in_loop = True
-                            continue
-                        return {"signal": "no", "sentence": s}
+                    if _WHOLE_ADVERT_EXCLUSION_PREFILTER_RE.search(decl):
+                        if _eval_cross_sentence_nationality_exclusion(decl) == "no":
+                            if (
+                                ((yes_sentence and yes_idx >= 0 and _check_is_in_uk_scoped_offer(sentences[yes_idx])) or _get_first_in_uk_scoped())
+                                and (_is_in_uk_consistent_followup(decl) or _is_in_uk_overseas_only_sponsor_refusal(decl))
+                            ):
+                                in_uk_followup_excused_in_loop = True
+                                continue
+                            return {"signal": "no", "sentence": s}
+                        if _POSITIVE_OFFER_RE.search(decl):
+                            decl_in_uk = _check_is_in_uk_scoped_offer(decl)
+                            for tc in _extract_post_offer_tail_clauses(decl):
+                                if decl_in_uk and (_is_in_uk_consistent_followup(tc["clean"]) or _is_in_uk_overseas_only_sponsor_refusal(tc["clean"])):
+                                    in_uk_followup_excused_in_loop = True
+                                    continue
+                                if _eval_cross_sentence_nationality_exclusion(tc["clean"]) == "no":
+                                    return {"signal": "no", "sentence": s}
             is_polar_avail_q = bool(_POLAR_AVAILABILITY_Q_RE.search(q_part) and not _NON_AVAILABILITY_Q_RE.search(q_part))
             next_is_non_immig = (
                 not a_part
@@ -3898,7 +3931,7 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
                 else:
                     type_a_candidates.append({"text": part, "force_none_if_harmless": False, "unsplit_pre_q": unsplit_pre_q})
             seen_type_a_idx.add(idx)
-        type_a_ambiguous_none = same_sentence_ambiguous
+        type_a_ambiguous_none = same_sentence_ambiguous or pre_q_refusal_ambiguous
         for cand_obj in type_a_candidates:
             split_cands = (
                 [(cand_obj["text"], bool(cand_obj["unsplit_pre_q"]))]

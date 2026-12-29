@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1990_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1990)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1990)
+    def test_all_2000_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 2000)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 2000)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1831,13 +1831,22 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "No visa sponsorship available, got any questions? Email us.",
             "We offer visa sponsorship for this role; not open to overseas applicants, interested? Apply now.",
             "We offer visa sponsorship for this role - UK applicants only, interested? Apply now.",
+            "We offer visa sponsorship. We do not offer visa sponsorship for this role- interested? Apply now.",
+            "We offer visa sponsorship for this role, UK applicants only, interested? Apply now.",
+            "We offer visa sponsorship for this role, but UK applicants only \u2014 any questions? Email us.",
             "<p>We offer visa sponsorship for this role.</p><table><tr><td>Residency</td><td>UK only</td></tr></table>",
             "<p>We offer visa sponsorship for this role.</p><table><tr><td>Work authorisation</td><td>UK only</td></tr></table>",
             "<p>We offer visa sponsorship for this role.</p><dl><dt>Right to work</dt><dd>UK only</dd></dl>",
             "<p>We offer visa sponsorship for this role.</p><h3>Eligibility</h3><p>UK only</p>",
             "We offer visa sponsorship for this role.\nClearance:\nUK only.",
         ):
-            self.assertEqual(read_sponsorship_wording("Software Engineer", r48_no)["signal"], "no", f"Rev48 B1/B3 no: {r48_no!r}")
+            self.assertEqual(read_sponsorship_wording("Software Engineer", r48_no)["signal"], "no", f"Rev48-49 B1/B3 no: {r48_no!r}")
+        for r49_none in (
+            "We offer visa sponsorship. Unfortunately we cannot sponsor this role, right? Apply now.",
+            "We offer visa sponsorship. Sorry, no visa sponsorship for this post, ok? Email us.",
+            "We offer visa sponsorship. We cannot offer visa sponsorship for this role, make sense? Email us.",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", r49_none)["signal"], "none", f"Rev49 B1 none: {r49_none!r}")
         for r48_yes in (
             "We offer visa sponsorship for this role.\nLocation:\nUK only.",
             "<p>We offer visa sponsorship for this role.</p><table><tr><td>Location</td><td>UK only</td></tr></table>",
@@ -1846,8 +1855,12 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "We offer visa sponsorship for this role.\nRelocation support:\nUK residents only.",
             "<p>We offer visa sponsorship for this role.</p><table><tr><td>Relocation support</td><td>UK residents only</td></tr></table>",
             "<p>We offer visa sponsorship for this role.</p><table><tr><td>Travel</td><td>UK only</td></tr></table>",
+            "We offer visa sponsorship for this role. If you are a UK resident, relocation support is for UK residents only.",
+            "We offer visa sponsorship for this role. If you are a UK resident, cycle to work scheme is for UK residents only.",
+            "We offer visa sponsorship for this role. If you are a UK resident, company car is UK only.",
+            "We offer visa sponsorship for this role. If you are a UK resident, travel is UK only.",
         ):
-            self.assertEqual(read_sponsorship_wording("Software Engineer", r48_yes)["signal"], "yes", f"Rev48 B3 yes: {r48_yes!r}")
+            self.assertEqual(read_sponsorship_wording("Software Engineer", r48_yes)["signal"], "yes", f"Rev48-49 B2/B3 yes: {r48_yes!r}")
 
         # Rev 42 B2 whole-advert bidirectional scan across 1-5 neutral filler sentences in BOTH orders
         fillers = [

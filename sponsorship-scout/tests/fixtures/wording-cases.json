@@ -8196,6 +8196,46 @@
     {
       "text": "We offer visa sponsorship for this role.\nClearance:\nUK only.",
       "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Unfortunately we cannot sponsor this role, right? Apply now.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. Sorry, no visa sponsorship for this post, ok? Email us.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. We cannot offer visa sponsorship for this role, make sense? Email us.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not offer visa sponsorship for this role- interested? Apply now.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role, UK applicants only, interested? Apply now.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role, but UK applicants only — any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident, relocation support is for UK residents only.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident, cycle to work scheme is for UK residents only.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident, company car is UK only.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident, travel is UK only.",
+      "want": "yes"
     }
   ]
 }
