@@ -3353,8 +3353,8 @@
     },
     {
       "text": "- Visa sponsorship available\n- Not available for this role as it is fixed-term",
-      "want": "none",
-      "note": "Rev15: bullet unrecognised 'as' tail fails safe to none (never yes)"
+      "want": "no",
+      "note": "Rev17: bullet 'as it' reason tail explicitly returns no"
     },
     {
       "text": "- Visa sponsorship available\n- Not available for this fixed-term post",
@@ -3605,6 +3605,121 @@
       "text": "- Visa sponsorship available\n- Not for overseas applicants",
       "want": "no",
       "note": "Rev16: bullet Not for overseas applicants -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No. of posts: 2",
+      "want": "yes",
+      "note": "Rev17: bullet No. of posts stays yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. of vacancies: 4</li></ul>",
+      "want": "yes",
+      "note": "Rev17: li No. of vacancies stays yes"
+    },
+    {
+      "text": "<p>Visa sponsorship available</p><p>No. of vacancies: 4</p>",
+      "want": "yes",
+      "note": "Rev17: p No. of vacancies stays yes"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td></tr><tr><td>No. of vacancies</td><td>4</td></tr></table>",
+      "want": "yes",
+      "note": "Rev17: table No. of vacancies stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No. of vacancies: 4",
+      "want": "yes",
+      "note": "Rev17: dash No. of vacancies stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of positions: 3",
+      "want": "yes",
+      "note": "Rev17: newline No. of positions stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of hours: 37.5",
+      "want": "yes",
+      "note": "Rev17: newline No. of hours stays yes"
+    },
+    {
+      "text": "No sponsorship experience needed; we offer visa sponsorship. Right to work checks are carried out before you start.",
+      "want": "yes",
+      "note": "Rev17: routine RTW check sentence does not override explicit offer"
+    },
+    {
+      "text": "We offer visa sponsorship, no visa required to apply. We will check your right to work before you start.",
+      "want": "yes",
+      "note": "Rev17: check your right to work does not override offer"
+    },
+    {
+      "text": "<p>We offer visa sponsorship, no visa required to apply.</p><p>Successful candidates will complete right to work checks.</p>",
+      "want": "yes",
+      "note": "Rev17: paragraph RTW checks does not override offer"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No visa needed to apply, right to work checks after offer",
+      "want": "yes",
+      "note": "Rev17: inline RTW checks after offer stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa needed, UK applicants and international applicants welcome",
+      "want": "yes",
+      "note": "Rev17: inclusive UK and international welcome stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa needed. Right to work is not required.",
+      "want": "yes",
+      "note": "Rev17: negated RTW requirement stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa experience required. British passport holders welcome.",
+      "want": "yes",
+      "note": "Rev17: inclusive British passport holders welcome stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only.",
+      "want": "no",
+      "note": "Rev17: No visa fees followed by UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available: We cannot offer this as the role is fixed-term",
+      "want": "no",
+      "note": "Rev17: colon We cannot offer this as the role... -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nWe cannot offer this as the role is fixed-term",
+      "want": "no",
+      "note": "Rev17: newline We cannot offer this as the role... -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- We cannot offer this as the role is fixed-term",
+      "want": "no",
+      "note": "Rev17: bullet We cannot offer this as the role... -> no"
+    },
+    {
+      "text": "Visa sponsorship available: Unable to offer as the salary is too low",
+      "want": "no",
+      "note": "Rev17: colon Unable to offer as the salary... -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- This role is not eligible",
+      "want": "none",
+      "note": "Rev17: bullet This role is not eligible fails safe to none"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No longer available as funding ended",
+      "want": "no",
+      "note": "Rev17: bullet No longer available as funding ended -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- None as this is a fixed-term post",
+      "want": "none",
+      "note": "Rev17: bullet None as fixed-term post fails safe to none"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unable to offer hybrid working",
+      "want": "yes",
+      "note": "Rev17: bullet Unable to offer hybrid working stays yes"
     }
   ]
 }

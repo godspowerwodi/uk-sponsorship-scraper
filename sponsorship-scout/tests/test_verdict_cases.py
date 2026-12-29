@@ -56,14 +56,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_887_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 887)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 887)
+    def test_all_910_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 910)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 910)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
 
-    def test_rev16_version_merge_invariant_surrogate_and_linear_perf(self) -> None:
+    def test_rev17_version_merge_invariant_surrogate_and_linear_perf(self) -> None:
         self.assertEqual(get_verdict_rules_version("2026-12-28"), "v7:pre2027")
         self.assertEqual(get_verdict_rules_version("2027-01-02"), "v7:2027tsl")
 
@@ -235,6 +235,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
 
         # INV-B: Combinatoric positive reassurance, benefit, and unrelated policy lines MUST stay "yes" across layouts
         positive_next_lines = [
+            "No. of vacancies: 4",
+            "No. of posts: 2",
+            "No. of positions: 3",
+            "No. of hours: 37.5",
+            "No visa needed to apply, right to work checks after offer",
+            "No visa needed, UK applicants and international applicants welcome",
+            "No visa needed. Right to work is not required.",
+            "No visa experience required. British passport holders welcome.",
             "No.1 rated care provider",
             "No. 1 employer in the UK",
             "No.1 day nursery group",
@@ -315,7 +323,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 ):
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "yes", f"INV-B [{layout}] '{text}' must remain 'yes', got {res}")
-            for no1 in ("No.1 rated care provider", "No. 1 employer in the UK"):
+            for no1 in (
+                "No.1 rated care provider",
+                "No. 1 employer in the UK",
+                "No. of vacancies: 4",
+                "No. of posts: 2",
+                "No. of positions: 3",
+                "No. of hours: 37.5",
+            ):
                 text = f"{label} - {no1}"
                 res = read_sponsorship_wording("Software Engineer", text)
                 self.assertEqual(res["signal"], "yes", f"INV-B [dash] '{text}' must remain 'yes', got {res}")
@@ -328,6 +343,7 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     ("dash", f"{label} - {unable_perk}"),
                     ("colon", f"{label}: {unable_perk}"),
                     ("offer-dash", f"We offer visa sponsorship - {unable_perk}"),
+                    ("bullet", f"- {label}\n- {unable_perk}"),
                 ):
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "yes", f"INV-B [{layout}] '{text}' must remain 'yes', got {res}")
