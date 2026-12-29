@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_997_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 997)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 997)
+    def test_all_1033_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1033)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1033)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -450,6 +450,84 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         ):
             res = read_sponsorship_wording("Software Engineer", text)
             self.assertEqual(res["signal"], "yes", f"Rev20 INV-B '{text}' got {res}")
+
+        # Rev 21 combinatoric cross-product matrix (restriction x trailing text x subject x layout)
+        rev21_excl_core = (
+            "UK applicants only",
+            "British citizens only",
+            "UK residents only",
+            "You must be a UK citizen",
+            "For this post UK applicants only",
+            "For this role, you must be a UK citizen",
+            "For all roles you must be a British citizen",
+            "This is a UK only role",
+            "UK only, sorry",
+        )
+        rev21_excl_tails = (
+            ".",
+            ", please do not apply from overseas.",
+            " (not open to overseas candidates).",
+            " (not negotiable).",
+            " - we never sponsor.",
+        )
+        for lead in ("Visa sponsorship available - No visa fees.", "We offer visa sponsorship."):
+            for core in rev21_excl_core:
+                for tail in rev21_excl_tails:
+                    s2 = f"{core}{tail}"
+                    for layout, text in (
+                        ("same-line", f"{lead} {s2}"),
+                        ("p", f"<p>{lead}</p><p>{s2}</p>"),
+                        ("li", f"<ul><li>{lead}</li><li>{s2}</li></ul>"),
+                    ):
+                        res = read_sponsorship_wording("Software Engineer", text)
+                        self.assertEqual(res["signal"], "no", f"Rev21 matrix-NO [{layout}] '{text}' got {res}")
+
+        rev21_non_applicant_subjects = (
+            "Your referee must be a UK resident.",
+            "Your guarantor must be a UK citizen.",
+            "Relocation support is for UK residents only.",
+            "The cycle to work scheme is for UK residents only.",
+            "Company car (UK only).",
+            "Travel is UK only.",
+            "Location: Remote (UK only).",
+            "No requirement that you must be a British citizen.",
+            "Applications are not limited to UK applicants only.",
+            "This is not a UK only role.",
+            "For SC-cleared roles you must be a British citizen.",
+            "We do not offer study leave or sponsorship for a degree.",
+            "We do not offer study leave or sponsorship towards further study.",
+            "We do not provide donations or sponsorship to local clubs.",
+            "We do not offer tuition or sponsorship for PhD programmes.",
+        )
+        for s2 in rev21_non_applicant_subjects:
+            for layout, text in (
+                ("same-line", f"We offer visa sponsorship. {s2}"),
+                ("p", f"<p>We offer visa sponsorship.</p><p>{s2}</p>"),
+                ("li", f"<ul><li>We offer visa sponsorship.</li><li>{s2}</li></ul>"),
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "yes", f"Rev21 matrix-YES [{layout}] '{text}' got {res}")
+
+        for rng in ("2-3", "2 - 3", "2–3"):
+            ans = f"No. Required: {rng} years experience"
+            for layout, text in (
+                ("dash", f"Visa sponsorship available - {ans}"),
+                ("newline", f"Visa sponsorship available\n{ans}"),
+                ("bullet", f"- Visa sponsorship available\n- {ans}"),
+                ("td", f"<table><tr><td>Visa sponsorship available</td><td>{ans}</td></tr></table>"),
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "no", f"Rev21 range [{layout}] '{text}' got {res}")
+
+        for ok_count in ("No. Employees: 15000", "No. Employees: 15,000", "No. Positions: 2 (London)"):
+            for layout, text in (
+                ("dash", f"Visa sponsorship available - {ok_count}"),
+                ("newline", f"Visa sponsorship available\n{ok_count}"),
+                ("bullet", f"- Visa sponsorship available\n- {ok_count}"),
+                ("td", f"<table><tr><td>Visa sponsorship available</td><td>{ok_count}</td></tr></table>"),
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "yes", f"Rev21 count [{layout}] '{text}' got {res}")
 
         # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
         perf_probes = [

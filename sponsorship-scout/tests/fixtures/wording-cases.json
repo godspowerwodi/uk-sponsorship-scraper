@@ -4155,6 +4155,186 @@
       "text": "We offer visa sponsorship. We do not offer remote working or cos play days.",
       "want": "yes",
       "note": "Rev20 R16-NB2: cos play days stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only, please do not apply from overseas.",
+      "want": "no",
+      "note": "Rev21 R17-1: UK applicants only + reinforcing do not apply -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. For this post UK applicants only.",
+      "want": "no",
+      "note": "Rev21 R17-1: For this post UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK only, sorry.",
+      "want": "no",
+      "note": "Rev21 R17-1: UK only, sorry -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. This is a UK only role.",
+      "want": "no",
+      "note": "Rev21 R17-1: This is a UK only role -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK work permits required.",
+      "want": "no",
+      "note": "Rev21 R17-1: bare dash + UK work permits required -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nUK applicants only (not open to overseas)",
+      "want": "no",
+      "note": "Rev21 R17-1: nl No. of vacancies + UK applicants only (not open) -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. For this role, you must be a UK citizen.",
+      "want": "no",
+      "note": "Rev21 Board: For this role, you must be a UK citizen -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. For all roles you must be a British citizen.",
+      "want": "no",
+      "note": "Rev21 Board: For all roles you must be a British citizen -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. For UK-based roles, UK applicants only.",
+      "want": "no",
+      "note": "Rev21 Board: For UK-based roles, UK applicants only -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK citizens only (not negotiable).",
+      "want": "no",
+      "note": "Rev21 Board: UK citizens only (not negotiable) -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only - we never sponsor.",
+      "want": "no",
+      "note": "Rev21 Board: UK applicants only - we never sponsor -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK citizens only (not open to overseas applicants).",
+      "want": "no",
+      "note": "Rev21 Board: UK citizens only (not open to overseas) -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK residents only - not eligible for overseas applications.",
+      "want": "no",
+      "note": "Rev21 Board: UK residents only - not eligible for overseas -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. Must be a UK citizen, no longer accepting overseas.",
+      "want": "no",
+      "note": "Rev21 Board: Must be a UK citizen, no longer accepting overseas -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. Must be a British citizen as we no longer sponsor.",
+      "want": "no",
+      "note": "Rev21 Board: Must be a British citizen as we no longer sponsor -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. Your referee must be a UK resident.",
+      "want": "yes",
+      "note": "Rev21 R17-2: referee must be UK resident stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Your guarantor must be a UK resident.",
+      "want": "yes",
+      "note": "Rev21 R17-2: guarantor must be UK resident stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Relocation support is for UK residents only.",
+      "want": "yes",
+      "note": "Rev21 R17-2: relocation support UK residents only stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. The cycle to work scheme is for UK residents only.",
+      "want": "yes",
+      "note": "Rev21 R17-2: cycle to work scheme UK residents only stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. No requirement that you must be a British citizen.",
+      "want": "yes",
+      "note": "Rev21 R17-2: no requirement British citizen stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No. Required: 2-3 years experience",
+      "want": "no",
+      "note": "Rev21 R17-3: dash range 2-3 years -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. Required: 2 - 3 years experience",
+      "want": "no",
+      "note": "Rev21 R17-3: dash spaced range 2 - 3 years -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. Required: 2–3 years experience",
+      "want": "no",
+      "note": "Rev21 R17-3: dash en-dash range 2–3 years -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. Required: 2-3 years experience",
+      "want": "no",
+      "note": "Rev21 R17-3: newline range 2-3 years -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No. Required: 2-3 years experience",
+      "want": "no",
+      "note": "Rev21 R17-3: bullet range 2-3 years -> no"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>No. Required: 2-3 years experience</td></tr></table>",
+      "want": "no",
+      "note": "Rev21 R17-3: td range 2-3 years -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. Employees: 15000",
+      "want": "yes",
+      "note": "Rev21 Idea-P1: No. Employees: 15000 stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. Employees: 15,000",
+      "want": "yes",
+      "note": "Rev21 Idea-P1: No. Employees: 15,000 stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. Positions: 2 (London)",
+      "want": "yes",
+      "note": "Rev21 Idea-P1: No. Positions: 2 (London) stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not offer study leave or sponsorship for a degree.",
+      "want": "yes",
+      "note": "Rev21 R17-4: sponsorship for a degree stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not offer study leave or sponsorship towards further study.",
+      "want": "yes",
+      "note": "Rev21 R17-4: sponsorship towards further study stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not provide donations or sponsorship to local clubs.",
+      "want": "yes",
+      "note": "Rev21 R17-4: sponsorship to local clubs stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not offer tuition or sponsorship for PhD programmes.",
+      "want": "yes",
+      "note": "Rev21 R17-4: sponsorship for PhD programmes stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not offer remote working or cos-play days.",
+      "want": "yes",
+      "note": "Rev21 R17-4: hyphenated cos-play stays yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Cannot offer remote working or sponsorship for this role.",
+      "want": "no",
+      "note": "Rev21 R17-4: bare sponsorship for this role -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Cannot offer remote working or sponsorship at this time.",
+      "want": "no",
+      "note": "Rev21 R17-4: bare sponsorship at this time -> no"
     }
   ]
 }
