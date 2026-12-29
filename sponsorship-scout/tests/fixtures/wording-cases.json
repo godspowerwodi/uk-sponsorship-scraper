@@ -4659,11 +4659,11 @@
     },
     {
       "text": "Visa sponsorship available - No visa fees. Applicants must be based in the UK.",
-      "want": "no"
+      "want": "none"
     },
     {
       "text": "We offer visa sponsorship. Applicants must be based in the UK.",
-      "want": "no"
+      "want": "yes"
     },
     {
       "text": "Visa sponsorship available\nNo. of vacancies: 4\nOnly UK applicants will be considered.",
@@ -4708,6 +4708,154 @@
     {
       "text": "Visa sponsorship available - No visa fees. Applicants must be UK residents or we can sponsor you.",
       "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be based in the UK during your employment.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be based in the UK to start this role, but we will sponsor your visa.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Candidates must be based in the UK or eligible for a Skilled Worker visa.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must hold a UK passport or be eligible for sponsorship.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must hold a UK work permit or we can sponsor you.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must be UK residents or require a visa.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers already in the UK. Applicants must be based in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nApplicants must be based in the UK.",
+      "want": "none"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants must hold a UK passport or be eligible for sponsorship.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You must hold a UK work permit or we can sponsor you.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. This role is only open to UK applicants.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Only applicants based in the UK will be considered.",
+      "want": "none"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Only candidates with the right to work in the UK will be considered.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants must be British.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants need to be British citizens.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK citizens or settled status only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Remote - UK only, UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. We prefer UK-based candidates.",
+      "want": "none"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Proof of British nationality is required.",
+      "want": "none"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Right to work in the UK is expected.",
+      "want": "none"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Candidates should be living in the UK.",
+      "want": "none"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You must be a UK citizen on day one.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen on day one.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a British national before starting.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. This role is not restricted to UK applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. We are not limited to UK candidates.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Your referees must be based in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must be British.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. This role is only open to UK applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK passport required.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only need to apply online.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only have to apply.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Company car (UK only) — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Travel (UK only) — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. No requirement that you drive; UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Some roles include hybrid work — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Note: Only\nUK citizens may apply.",
+      "want": "no"
     }
   ]
 }

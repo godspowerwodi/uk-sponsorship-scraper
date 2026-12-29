@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1118_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1118)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1118)
+    def test_all_1155_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1155)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1155)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -612,6 +612,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 self.assertEqual(res["signal"], "no", f"Rev23 trigger-crossed '{text}' got {res}")
             for extra_no in (
                 "UK applicants only need apply.",
+                "UK applicants only need to apply online.",
+                "UK applicants only have to apply.",
                 "Applicants must be British citizens or hold settled status.",
                 "UK citizens only or hold indefinite leave to remain.",
                 "For security reasons you must be a British citizen or hold SC clearance.",
@@ -620,20 +622,62 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 "Applicants must hold a British passport.",
                 "Applicants must possess a valid UK passport.",
                 "Restricted to UK nationals.",
-                "Applicants must be based in the UK.",
+                "Applicants must be British.",
+                "Applicants need to be British citizens.",
+                "This role is only open to UK applicants.",
+                "UK citizens or settled status only.",
+                "You must be a UK citizen on day one.",
+                "You must be a British national before starting.",
             ):
                 text = f"{lead} {extra_no}"
                 res = read_sponsorship_wording("Software Engineer", text)
-                self.assertEqual(res["signal"], "no", f"Rev23 refusal '{text}' got {res}")
+                self.assertEqual(res["signal"], "no", f"Rev24 refusal '{text}' got {res}")
             for extra_yes in (
                 "Applicants must be UK citizens or eligible for sponsorship.",
                 "Applicants must be UK residents or we can sponsor you.",
+                "Applicants must be UK residents or require a visa.",
+                "Applicants must hold a UK passport or be eligible for sponsorship.",
+                "You must hold a UK work permit or we can sponsor you.",
                 "You must be a UK resident by your start date.",
                 "Applicants must be based in the UK by your start date.",
+                "This role is not restricted to UK applicants.",
+                "We are not limited to UK candidates.",
+                "Your referees must be based in the UK.",
             ):
                 text = f"{lead} {extra_yes}"
                 res = read_sponsorship_wording("Software Engineer", text)
-                self.assertEqual(res["signal"], "yes", f"Rev23 alt/start-date '{text}' got {res}")
+                self.assertEqual(res["signal"], "yes", f"Rev24 alt/start-date/harmless '{text}' got {res}")
+        for text in (
+            "We offer visa sponsorship. Applicants must be based in the UK.",
+            "We offer visa sponsorship. You must be based in the UK during your employment.",
+            "We offer visa sponsorship. You must be based in the UK to start this role, but we will sponsor your visa.",
+            "We offer visa sponsorship. Candidates must be based in the UK or eligible for a Skilled Worker visa.",
+            "We can sponsor Skilled Worker visas for care workers already in the UK. Applicants must be based in the UK.",
+        ):
+            self.assertEqual(read_sponsorship_wording("Care Worker", text)["signal"], "yes", f"Rev24 explicit UK location '{text}'")
+        for tail in (
+            "Applicants must be based in the UK.",
+            "Only applicants based in the UK will be considered.",
+            "Only candidates with the right to work in the UK will be considered.",
+            "This role is only open to UK applicants.",
+            "Applicants must be British.",
+            "Applicants need to be British citizens.",
+            "UK citizens or settled status only.",
+            "Remote - UK only, UK applicants only.",
+            "We prefer UK-based candidates.",
+            "Proof of British nationality is required.",
+            "Right to work in the UK is expected.",
+            "Candidates should be living in the UK.",
+        ):
+            for text in (
+                f"Visa sponsorship available - No visa fees. {tail}",
+                f"Visa sponsorship available\nNo. of vacancies: 4\n{tail}",
+            ):
+                self.assertNotEqual(
+                    read_sponsorship_wording("Software Engineer", text)["signal"],
+                    "yes",
+                    f"Rev24 bare-label UK/RTW '{text}' MUST NEVER return 'yes'",
+                )
         for headcount_ok in (
             "No. Vacancies: 4 | 40 hours per week",
             "No. Vacancies: 4, full training, no experience needed",
