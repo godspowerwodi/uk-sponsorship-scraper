@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1066_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1066)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1066)
+    def test_all_1118_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1118)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1118)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -591,6 +591,61 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             read_sponsorship_wording("Software Engineer", "Visa sponsorship available - No. Positions: 2\n- 28 days holiday")["signal"],
             "yes",
         )
+
+        # Rev 23 (Claude R19 #1 + #5): UK-only refusals crossed with every harmless trigger word MUST return "no"
+        rev23_trigger_tails = (
+            "some travel required.",
+            "no visas or sponsorship.",
+            "we pay weekly.",
+            "company car provided.",
+            "no travel expenses paid.",
+            "we do not cover travel expenses.",
+            "no relocation support.",
+            "cycle to work scheme available.",
+            "your referee must be based in the UK.",
+            "you only need to apply online.",
+        )
+        for lead in ("We offer visa sponsorship.", "Visa sponsorship available - No visa fees."):
+            for tail in rev23_trigger_tails:
+                text = f"{lead} UK applicants only — {tail}"
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "no", f"Rev23 trigger-crossed '{text}' got {res}")
+            for extra_no in (
+                "UK applicants only need apply.",
+                "Applicants must be British citizens or hold settled status.",
+                "UK citizens only or hold indefinite leave to remain.",
+                "For security reasons you must be a British citizen or hold SC clearance.",
+                "Only UK applicants will be considered.",
+                "Only British citizens may apply.",
+                "Applicants must hold a British passport.",
+                "Applicants must possess a valid UK passport.",
+                "Restricted to UK nationals.",
+                "Applicants must be based in the UK.",
+            ):
+                text = f"{lead} {extra_no}"
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "no", f"Rev23 refusal '{text}' got {res}")
+            for extra_yes in (
+                "Applicants must be UK citizens or eligible for sponsorship.",
+                "Applicants must be UK residents or we can sponsor you.",
+                "You must be a UK resident by your start date.",
+                "Applicants must be based in the UK by your start date.",
+            ):
+                text = f"{lead} {extra_yes}"
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "yes", f"Rev23 alt/start-date '{text}' got {res}")
+        for headcount_ok in (
+            "No. Vacancies: 4 | 40 hours per week",
+            "No. Vacancies: 4, full training, no experience needed",
+            "No. Employees: 200, 10 years in business",
+            "No. Positions: 2 (full-time, 40 hours)",
+        ):
+            for text in (
+                f"<ul><li>Visa sponsorship available</li><li>{headcount_ok}</li></ul>",
+                f"Visa sponsorship available - {headcount_ok}",
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "yes", f"Rev23 headcount '{text}' got {res}")
 
         # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
         perf_probes = [

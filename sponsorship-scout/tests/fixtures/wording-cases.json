@@ -4500,6 +4500,214 @@
       "text": "Visa sponsorship available - No. Positions: 2\n- 28 days holiday",
       "want": "yes",
       "note": "Rev22 R18-NB: No. Positions + 28 days holiday stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only, some travel required.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only, some travel required.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only, no visas or sponsorship.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only, no visas or sponsorship.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only, we pay weekly.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only, we pay weekly.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK residents only, company car provided.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK residents only, company car provided.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only need apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only need apply.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants must be British citizens or hold settled status.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must be British citizens or hold settled status.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only — we do not cover travel expenses.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only — we do not cover travel expenses.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only, no travel expenses paid.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK residents only — no travel costs covered.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only — no relocation support.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only — no relocation support.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only; you only need to apply online.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only; you only need to apply online.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK citizens only or hold indefinite leave to remain.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK citizens only or hold indefinite leave to remain.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. For security reasons you must be a British citizen or hold SC clearance.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. For security reasons you must be a British citizen or hold SC clearance.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only — cycle to work scheme available.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only, your referee must be based in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Location: London — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Travel expenses not covered — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Relocation support unavailable — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Company car provided — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Only UK applicants will be considered.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Only UK applicants will be considered.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Only British citizens may apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Only British citizens may apply.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants must hold a British passport.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must hold a British passport.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants must possess a valid UK passport.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Restricted to UK nationals.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Restricted to UK nationals.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants must be based in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must be based in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nOnly UK applicants will be considered.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nApplicants must hold a British passport.",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. Vacancies: 4 | 40 hours per week</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. Vacancies: 4, full training, no experience needed</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. Employees: 200, 10 years in business</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. Positions: 2 (full-time, 40 hours)</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must be UK citizens or eligible for sponsorship.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must be UK residents or we can sponsor you.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident by your start date.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants must be based in the UK by your start date.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants must be UK residents or we can sponsor you.",
+      "want": "yes"
     }
   ]
 }
