@@ -1,0 +1,932 @@
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+TESTS_DIR = Path(__file__).resolve().parent
+REPO_ROOT = TESTS_DIR.parent.parent
+SRC_DIR = TESTS_DIR.parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from sponsorship_scout.core.sponsorship_filter import (  # noqa: E402
+    SOC_RULES,
+    TSL_2027_CODES,
+    TSL_LEAVING_2026_CODES,
+    VERDICT_LABELS,
+    effective_occupation_status,
+    estimate_effective_annual_pay,
+    evaluate_sponsorship_verdict,
+    match_soc_for_title,
+    read_sponsorship_wording,
+)
+
+
+class VerdictAndShortageParityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        fixtures = TESTS_DIR / "fixtures"
+        cls.label_cases = json.loads((fixtures / "label-cases.json").read_text(encoding="utf-8"))["cases"]
+        cls.wording_cases = json.loads((fixtures / "wording-cases.json").read_text(encoding="utf-8"))["cases"]
+        cls.shortage_2027 = json.loads((fixtures / "shortage-list-2027.json").read_text(encoding="utf-8"))
+
+    def test_owner_4_tier_classification_labels(self) -> None:
+        self.assertEqual(VERDICT_LABELS["confirmed"], "Sponsorship Confirmed")
+        self.assertEqual(VERDICT_LABELS["likely"], "Can Sponsor")
+        self.assertEqual(VERDICT_LABELS["unlikely"], "May Not Sponsor")
+        self.assertEqual(VERDICT_LABELS["ruled_out"], "No Sponsorship")
+
+    def test_all_75_label_cases(self) -> None:
+        self.assertEqual(len(self.label_cases), 75)
+        for c in self.label_cases:
+            res = evaluate_sponsorship_verdict({**c["job"], "as_of": c.get("as_of") or "2026-12-28"})
+            self.assertIn(
+                res["verdict"],
+                c["expect"],
+                f"Case {c['id']} expected {c['expect']}, got {res['verdict']} ({res['verdict_reasons']})",
+            )
+            self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
+
+    def test_all_500_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 500)
+        for c in self.wording_cases:
+            res = read_sponsorship_wording(c["text"])
+            self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
+
+    def test_combinatoric_negated_offer_fuzz_invariant(self) -> None:
+        negators = [
+            "We cannot", "We can not", "We can't", "We will not", "We won't",
+            "We would not", "We wouldn't", "We do not", "We don't",
+            "We are unable to", "We are not able to", "We will not be able to",
+            "We won't be able to", "We would not be able to",
+            "We have no capacity to", "We have no ability to",
+            "It is not our policy to", "We rarely", "We refuse to", "We fail to",
+        ]
+        adverbs = ["", "currently ", "usually ", "normally ", "typically ", "generally "]
+        offers = [
+            "sponsor visas.",
+            "sponsor you.",
+            "offer visa sponsorship.",
+            "offer you visa sponsorship.",
+            "provide a Certificate of Sponsorship.",
+        ]
+        checked = 0
+        for neg in negators:
+            for adv in adverbs:
+                for offer in offers:
+                    sentence = " ".join(f"{neg} {adv}{offer}".split())
+                    res = read_sponsorship_wording(sentence)
+                    self.assertNotEqual(res["signal"], "yes", f"Negated offer '{sentence}' MUST NEVER return 'yes'")
+                    checked += 1
+
+        # Shape 2: Parenthetical comma inserts (7 × 5 × 5 = 175 combos)
+        for neg in ("We do not", "We cannot", "We will not", "We are not", "We are unable", "We don't", "We won't"):
+            for paren in (", unfortunately, ", ", at this time, ", ", at present, ", ", we regret, ", ", for the moment, "):
+                for offer in ("offer visa sponsorship.", "provide visa sponsorship.", "sponsor visas.", "able to offer visa sponsorship.", "able to sponsor candidates."):
+                    sentence = " ".join(f"{neg}{paren}{offer}".split())
+                    res = read_sponsorship_wording(sentence)
+                    self.assertNotEqual(res["signal"], "yes", f"Parenthetical negated offer '{sentence}' MUST NEVER return 'yes'")
+                    checked += 1
+
+        # Shape 3: Coordinated verbs across `and`, `or`, `, or` (6 × 4 × 3 × 3 = 216 combos)
+        for neg in ("We cannot", "We do not", "We are unable to", "We will not", "Unfortunately, we are unable to", "We are not able to"):
+            for first in ("offer relocation", "cover relocation", "pay travel expenses", "fund accommodation"):
+                for conn in (" and ", " or ", ", or "):
+                    for offer in ("provide visa sponsorship.", "offer visa sponsorship.", "sponsor visas."):
+                        sentence = " ".join(f"{neg} {first}{conn}{offer}".split())
+                        res = read_sponsorship_wording(sentence)
+                        self.assertNotEqual(res["signal"], "yes", f"Coordinated negated offer '{sentence}' MUST NEVER return 'yes'")
+                        checked += 1
+
+        # Shape 4: Inverted `nor`, post-offer negators, adverbial `yet` & negated matrix verbs
+        for extra in (
+            "We do not offer relocation, nor do we offer visa sponsorship.",
+            "We cannot cover relocation, nor can we sponsor visas.",
+            "We do not, and will not, offer visa sponsorship.",
+            "We offer visa sponsorship to nobody.",
+            "We sponsor no one.",
+            "We do not yet offer visa sponsorship.",
+            "We cannot yet sponsor visas.",
+            "We cannot, though, offer visa sponsorship.",
+            "We do not, nevertheless, offer visa sponsorship.",
+            "We have not, however, been able to offer visa sponsorship.",
+            "It is not possible, however, to offer visa sponsorship.",
+            "We cannot, although we are a licensed sponsor, offer visa sponsorship for this role.",
+            "We cannot, while this role is fixed-term, offer visa sponsorship.",
+            "Please do not assume that relocation is covered and we will sponsor your visa.",
+            "When you apply, please note we do not believe we offer visa sponsorship.",
+            "Where roles are fixed-term, we cannot say we offer visa sponsorship.",
+            "Without a sponsor licence, we can sponsor no candidates.",
+            "We will sponsor no visas.",
+        ):
+            res = read_sponsorship_wording(extra)
+            self.assertNotEqual(res["signal"], "yes", f"Extra negated offer '{extra}' MUST NEVER return 'yes'")
+            checked += 1
+        # Shape 5: Same-sentence and next-sentence role-anchored elliptical refusals
+        for join in (", but ", "; however, ", ". However, ", ". Unfortunately, "):
+            for tail in (
+                "we cannot do so for this role.",
+                "we are unable to do so for this position.",
+                "we are not able to offer this for this role.",
+                "we cannot provide it for this fixed-term contract.",
+                "this does not apply to this position.",
+                "it does not extend to this role.",
+            ):
+                sentence = f"We offer visa sponsorship for senior roles{join}{tail}"
+                res = read_sponsorship_wording(sentence)
+                self.assertEqual(res["signal"], "no", f"Elliptical role refusal '{sentence}' MUST return 'no'")
+                checked += 1
+        # Shape 6: Combinatoric HR/compliance job-duty fuzz (9 × 4 × 3 × 2 = 216 combos -> NEVER "yes")
+        for lead in (
+            "",
+            "Duties include ",
+            "Key responsibilities include ",
+            "Your role will include ",
+            "Experience of ",
+            "Knowledge of ",
+            "You will advise managers and ",
+            "You will be responsible for ",
+            "The HR team ",
+        ):
+            for verb in ("issuing ", "providing ", "arranging ", "sponsoring "):
+                for obj in ("certificates of sponsorship", "visa sponsorship", "candidates"):
+                    for tail in (" to new starters.", " and right to work advice."):
+                        sentence = f"{lead}{verb}{obj}{tail}".strip()
+                        res = read_sponsorship_wording(sentence)
+                        self.assertNotEqual(res["signal"], "yes", f"Job-duty sentence '{sentence}' MUST NEVER return 'yes'")
+                        checked += 1
+        # Shape 7: Positive employer subject fuzz (named companies, client, HR team, pronouns -> MUST return "yes")
+        for subj in (
+            "Google",
+            "Barchester Healthcare",
+            "Acme Ltd",
+            "NHS Trust",
+            "Deloitte",
+            "Our client",
+            "Our HR team",
+            "They",
+            "We",
+            "The Trust",
+            "You will join a team that",
+        ):
+            for verb in ("offers", "can offer", "will provide", "provides"):
+                if subj in ("We", "They") and verb in ("offers", "provides"):
+                    continue
+                for obj in ("visa sponsorship for this role.", "Skilled Worker visa sponsorship."):
+                    sentence = f"{subj} {verb} {obj}"
+                    res = read_sponsorship_wording(sentence)
+                    self.assertEqual(res["signal"], "yes", f"Employer offer '{sentence}' MUST return 'yes'")
+                    checked += 1
+
+        # Shape 8: Passive & embedded compliance duty fuzz (8 × 4 = 32 combos -> NEVER "yes")
+        for lead in (
+            "You will ensure ",
+            "Ensure that ",
+            "Assess whether ",
+            "Check if ",
+            "The HR team will ensure ",
+            "Managing cases where ",
+            "Reviewing applications where ",
+            "Auditing records where ",
+        ):
+            for clause in (
+                "certificates of sponsorship are issued on time.",
+                "visa sponsorship is provided to eligible staff.",
+                "visa sponsorship is offered accurately.",
+                "applicants are eligible for sponsorship.",
+            ):
+                sentence = f"{lead}{clause}"
+                res = read_sponsorship_wording(sentence)
+                self.assertNotEqual(res["signal"], "yes", f"Passive compliance duty '{sentence}' MUST NEVER return 'yes'")
+                checked += 1
+        # Shape 9: Unrelated requirement/duty clause + finite offer clause (4 × 3 × 3 = 36 combos -> MUST return "yes")
+        for lead in (
+            "You will manage a team",
+            "You must have a degree",
+            "Experience in Python is required",
+            "Knowledge of SQL is essential",
+        ):
+            for join in (", ", " and ", ", and "):
+                for offer in (
+                    "visa sponsorship is available.",
+                    "full visa sponsorship is provided.",
+                    "we offer visa sponsorship for this role.",
+                ):
+                    sentence = f"{lead}{join}{offer}"
+                    res = read_sponsorship_wording(sentence)
+                    self.assertEqual(res["signal"], "yes", f"Unrelated-lead offer '{sentence}' MUST return 'yes'")
+                    checked += 1
+
+        # Shape 10: Role-noun subjects, Duties: headings, infinitives, work-with/liaise & advisory duties (51 combos -> NEVER "yes")
+        for lead in (
+            "The HR Advisor will ",
+            "The HR Manager will ",
+            "Duties: ",
+            "Responsibilities: ",
+            "To ",
+            "Work with HR to ",
+            "Liaise with UKVI to ",
+            "The role involves ",
+        ):
+            for verb in ("issue ", "provide ", "arrange "):
+                verb_form = (verb.strip()[:-1] + "ing ") if lead == "The role involves " else verb
+                for obj in ("certificates of sponsorship.", "visa sponsorship for new starters."):
+                    sentence = f"{lead}{verb_form}{obj}"
+                    res = read_sponsorship_wording(sentence)
+                    self.assertNotEqual(res["signal"], "yes", f"Admin duty '{sentence}' MUST NEVER return 'yes'")
+                    checked += 1
+        for adv in (
+            "Advise managers when visa sponsorship is available.",
+            "Guide line managers when visa sponsorship is offered.",
+            "Brief recruiters when certificates of sponsorship are issued.",
+            "Make sure certificates of sponsorship are issued on time.",
+            "Confirm that certificates of sponsorship are issued before start dates.",
+            "Confirm whether candidates are eligible for visa sponsorship.",
+            "Identify whether applicants are eligible for sponsorship.",
+            "Liaising with UKVI so certificates of sponsorship are issued.",
+            "Help clients get visa sponsorship for UK relocation.",
+            "Candidates must be eligible for sponsorship.",
+        ):
+            res = read_sponsorship_wording(adv)
+            self.assertNotEqual(res["signal"], "yes", f"Held-out compliance/advisory duty '{adv}' MUST NEVER return 'yes'")
+            checked += 1
+
+        # Shape 11: Title & benefit-delimiter offers crossing real titles containing noun/adj traps (4 × 4 = 16 combos -> MUST return "yes")
+        for t in ("Process Engineer", "Audit Manager", "Train Driver", "Full training provided"):
+            for sentence in (
+                f"{t} - visa sponsorship available",
+                f"{t} (Visa Sponsorship Available)",
+                f"{t} | Visa sponsorship available | Pension",
+                f"{t} / visa sponsorship available",
+            ):
+                res = read_sponsorship_wording(sentence)
+                self.assertEqual(res["signal"], "yes", f"Title-delimited offer '{sentence}' MUST return 'yes'")
+                checked += 1
+        # Shape 12: Held-out duty verbs/prepositions × bare sponsorship noun phrases (10 × 4 = 40 combos -> NEVER "yes")
+        for lead in (
+            "Track ",
+            "Document ",
+            "Supervise ",
+            "Reconcile ",
+            "Inspect ",
+            "Evaluate ",
+            "Report on ",
+            "Maintain records of ",
+            "Advising clients on ",
+            "Oversee ",
+        ):
+            for obj in (
+                "visa sponsorship provided to employees.",
+                "visa sponsorship offered to staff.",
+                "certificates of sponsorship issued by the Trust.",
+                "relocation and visa sponsorship for new hires.",
+            ):
+                sentence = f"{lead}{obj}"
+                res = read_sponsorship_wording(sentence)
+                self.assertNotEqual(res["signal"], "yes", f"Bare-object duty '{sentence}' MUST NEVER return 'yes'")
+                checked += 1
+
+        # Shape 13: Employer-governed subordinate offers & fronted conditionals (8 × 2 = 16 combos -> MUST return "yes")
+        for lead in (
+            "We confirm ",
+            "We can confirm ",
+            "We are proud that ",
+            "We are pleased to say that ",
+            "We are a Home Office licensed sponsor so ",
+            "Where required ",
+            "If required ",
+            "This is a role where ",
+        ):
+            for tail in (
+                "visa sponsorship is available for this role.",
+                "visa sponsorship can be provided.",
+            ):
+                sentence = f"{lead}{tail}"
+                res = read_sponsorship_wording(sentence)
+                self.assertEqual(res["signal"], "yes", f"Employer-governed offer '{sentence}' MUST return 'yes'")
+                checked += 1
+        # Shape 14: Held-out duty verbs × EVERY allow-listed benefit/pay/location noun × bare sponsorship phrases (10 × 14 × 3 = 420 combos -> NEVER "yes")
+        for verb in (
+            "Manage",
+            "Lead on",
+            "Oversee",
+            "Coordinate",
+            "Review",
+            "Audit",
+            "Track",
+            "Administer",
+            "Knowledge of",
+            "You will manage",
+        ):
+            for head in (
+                "pay, ",
+                "benefits, ",
+                "pension, ",
+                "salary, ",
+                "holiday, ",
+                "relocation, ",
+                "remote working, ",
+                "parking, ",
+                "healthcare, ",
+                "bonus, ",
+                "perks, ",
+                "London, ",
+                "onboarding, ",
+                "the employee lifecycle: onboarding, ",
+            ):
+                for phrase in (
+                    "relocation and visa sponsorship for staff.",
+                    "visa sponsorship provided to staff.",
+                    "visa sponsorship issued to hires.",
+                ):
+                    sentence = f"{verb} {head}{phrase}"
+                    res = read_sponsorship_wording(sentence)
+                    self.assertNotEqual(res["signal"], "yes", f"Comma/colon list duty '{sentence}' MUST NEVER return 'yes'")
+                    checked += 1
+
+        # Shape 15: "We " + non-announcement verbs × subordinators × finite sponsorship clauses (5 × 3 × 2 = 30 combos -> NEVER "yes")
+        for verb in ("advise clients", "audit", "help clients understand", "teach teams", "explain to clients"):
+            for sub in ("when", "whether", "if"):
+                for tail in ("visa sponsorship is available.", "visa sponsorship is provided."):
+                    sentence = f"We {verb} {sub} {tail}"
+                    res = read_sponsorship_wording(sentence)
+                    self.assertNotEqual(res["signal"], "yes", f"We-subordinate advisory '{sentence}' MUST NEVER return 'yes'")
+                    checked += 1
+
+        # Shape 16: Existential, adjunct & visa-route-name offers (8 × 2 - 2 = 14 combos -> MUST return "yes")
+        for lead in (
+            "There is",
+            "We have",
+            "For the right candidate",
+            "In addition",
+            "Health and Care Worker",
+            "Skilled Worker (Tier 2)",
+            "Employer",
+            "Company",
+        ):
+            for tail in ("visa sponsorship is available.", "visa sponsorship available."):
+                if lead in ("There is", "We have") and " is " in tail:
+                    continue
+                sentence = f"{lead} {tail}"
+                res = read_sponsorship_wording(sentence)
+                self.assertEqual(res["signal"], "yes", f"Existential/route offer '{sentence}' MUST return 'yes'")
+                checked += 1
+        # Shape 17 (B1): Soft-wrap refusal fuzz — insert \n, "\n  ", and <br> at EVERY word gap of EVERY single-line refusal fixture -> NEVER "yes"
+        refusal_fixtures = [
+            c["text"]
+            for c in self.wording_cases
+            if c["want"] == "no" and "?" not in c["text"] and "\n" not in c["text"] and "<" not in c["text"]
+        ]
+        for ref_text in refusal_fixtures:
+            words = ref_text.split()
+            for gap in range(1, len(words)):
+                left = " ".join(words[:gap])
+                right = " ".join(words[gap:])
+                for brk in ("\n", "\n  ", "<br>"):
+                    wrapped = f"{left}{brk}{right}"
+                    res = read_sponsorship_wording(wrapped)
+                    self.assertNotEqual(res["signal"], "yes", f"Soft-wrapped refusal '{wrapped}' MUST NEVER return 'yes'")
+                    checked += 1
+
+        # Shape 18 (B1+B2): Structural section-heading state across bare noun-phrase/participle bullets
+        for h in (
+            "Duties:\n- ",
+            "Duties include\n- ",
+            "Duties and responsibilities:\n- ",
+            "Duties & responsibilities:\n- ",
+            "Key duties and responsibilities:\n- ",
+            "Roles and responsibilities:\n- ",
+            "Responsibilities of the role:\n- ",
+            "Detailed job description and main responsibilities\n- ",
+            "In this role, you will:\n- ",
+            "Main responsibilities include:\n- ",
+            "Your responsibilities will include:\n- ",
+            "Responsibilities:\n• ",
+            "<h3>Responsibilities</h3><ul><li>",
+            "Key duties:\n- ",
+        ):
+            for b in (
+                "Certificates of sponsorship issued",
+                "Relocation and visa sponsorship",
+                "Visa sponsorship provided to new hires",
+                "Visa sponsorship available",
+            ):
+                txt = f"{h}{b}</li><li>Payroll</li></ul>" if h.startswith("<") else f"{h}{b}\n- Payroll"
+                res = read_sponsorship_wording(txt)
+                self.assertNotEqual(res["signal"], "yes", f"Duty-section bullet '{txt}' MUST NEVER return 'yes'")
+                checked += 1
+        for h in (
+            "Benefits & Perks",
+            "Perks and benefits",
+            "What's in it for you?",
+            "What you'll get",
+            "The package",
+            "Benefits package",
+            "In return",
+            "Why work for us",
+            "Additional information",
+            "Total rewards",
+            "Rewards & culture",
+            "Salary, perks and benefits",
+        ):
+            plain_adv = f"Responsibilities\n- Build APIs\n{h}\n- Visa sponsorship provided"
+            html_adv = f"<h3>Responsibilities</h3><ul><li>Build APIs</li></ul><h3>{h.replace('&', '&amp;')}</h3><ul><li>Visa sponsorship provided</li></ul>"
+            self.assertEqual(read_sponsorship_wording(plain_adv)["signal"], "yes", f"Plain heading '{h}' must end duty section")
+            self.assertEqual(read_sponsorship_wording(html_adv)["signal"], "yes", f"HTML heading '{h}' must end duty section")
+            checked += 2
+
+        # Shape 19 (B3+B4): 28 diverse unseen lead-ins & role titles + ", visa sponsorship available." -> ALL MUST return "yes"
+        for lead in (
+            "Bournemouth",
+            "37.5 hours per week",
+            "Private medical insurance",
+            "Cycle to work scheme",
+            "Immediate start",
+            "Permanent contract",
+            "Sick pay",
+            "Enhanced maternity pay",
+            "Electric vehicle scheme",
+            "Free gym membership",
+            "28 days annual leave",
+            "Relocation allowance",
+            "Stock options",
+            "Flexible hours",
+            "Leeds",
+            "Cardiff",
+            "Newcastle",
+            "Edinburgh",
+            "Hybrid 2 days in office",
+            "Competitive package",
+            "Career progression",
+            "Friendly team",
+            "Client Manager",
+            "Marketing Manager",
+            "HR Officer, London",
+            "Solicitor",
+            "Project Director",
+            "Senior Analyst",
+            "Managing Director",
+            "Process Engineer",
+            "Audit Manager",
+            "Document Controller",
+            "Track Engineer",
+            "Enhanced DBS check",
+        ):
+            sentence = f"{lead}, visa sponsorship available."
+            res = read_sponsorship_wording(sentence)
+            self.assertEqual(res["signal"], "yes", f"Lead-in offer '{sentence}' MUST return 'yes'")
+            checked += 1
+        for role_duty in (
+            "The HR Manager will oversee payroll, visa sponsorship available.",
+            "The HR Advisor manages onboarding, visa sponsorship available.",
+            "The HR Manager will oversee payroll and benefits, visa sponsorship available.",
+            "The HR Advisor manages employee benefits, visa sponsorship available.",
+            "The HR Manager will support our team, visa sponsorship available.",
+            "The HR Advisor also manages onboarding, visa sponsorship available.",
+            "The People Partner leads on onboarding, visa sponsorship available.",
+        ):
+            self.assertNotEqual(read_sponsorship_wording(role_duty)["signal"], "yes")
+            checked += 1
+
+        # Shape 20 (B3): Split sponsorship label × separator × refusal/positive answer matrix + HTML entity safety
+        for lbl in (
+            "Visa sponsorship",
+            "Visa sponsorship:",
+            "Visa sponsorship available",
+            "Visa sponsorship is available",
+            "Certificate of Sponsorship",
+            "Certificate of Sponsorship available",
+            "Visa sponsorship status",
+            "Sponsorship",
+            "Skilled Worker sponsorship:",
+        ):
+            for ans in ("No", "No.", "Not available", "Not available for this role.", "Unavailable", "Ineligible", "Not possible", "Unfortunately, no."):
+                for doc in (
+                    f"{lbl}\n{ans}",
+                    f"{lbl}\n- {ans}",
+                    f"<h3>{lbl}</h3><p>{ans}</p>",
+                    f"<tr><td>{lbl}</td><td>{ans}</td></tr>",
+                ):
+                    res = read_sponsorship_wording(doc)
+                    self.assertEqual(res["signal"], "no", f"Split label refusal '{doc}' MUST return 'no', got {res}")
+                    checked += 1
+        for pos_ans in ("Yes", "True", "Available", "Offered", "Provided", "Supported", "Eligible"):
+            self.assertEqual(read_sponsorship_wording(f"<tr><td>Visa sponsorship</td><td>{pos_ans}</td></tr>")["signal"], "yes")
+            self.assertEqual(read_sponsorship_wording(f"Visa sponsorship\n{pos_ans}")["signal"], "yes")
+            checked += 2
+        for ent_ref in (
+            "<p>We don&#39;t offer visa sponsorship.</p>",
+            "<p>We can&#39;t offer visa sponsorship.</p>",
+            "<p>We won&#39;t offer visa sponsorship.</p>",
+            "<p>We don&rsquo;t offer visa sponsorship.</p>",
+            "<tr><td>Visa&nbsp;sponsorship</td><td>No</td></tr>",
+        ):
+            self.assertEqual(read_sponsorship_wording(ent_ref)["signal"], "no")
+            checked += 1
+        self.assertEqual(read_sponsorship_wording("Visa sponsorship available\nNo weekend work")["signal"], "yes")
+        self.assertEqual(read_sponsorship_wording("Visa sponsorship available\nNo agency calls")["signal"], "yes")
+        self.assertGreaterEqual(checked, 5100)
+
+    def test_2027_shortage_sets_and_soc_edge_cases(self) -> None:
+        on_2027 = {x["soc"] for x in self.shortage_2027["on_list_from_2027_01_01"]}
+        off_2027 = {x["soc"] for x in self.shortage_2027["leaves_list_after_2026_12_31"]}
+        self.assertEqual(len(on_2027), 28)
+        self.assertEqual(len(off_2027), 32)
+        self.assertEqual(TSL_2027_CODES, on_2027)
+        self.assertEqual(TSL_LEAVING_2026_CODES, off_2027)
+
+        # SOC 3213 national_pay_scale=True + tier=medium_transitional MUST remain closed!
+        soc_3213 = {"soc": "3213", "name": "Medical and dental technicians", "tier": "medium_transitional", "national_pay_scale": True, "health": True}
+        self.assertEqual(effective_occupation_status(soc_3213, "", "2027-01-02")["status"], "closed_transitional_only")
+
+        # SOC 3133 DBA stays open vs SOC 3131 Systems Admin leaves on 2027-01-02
+        self.assertEqual(match_soc_for_title("Database Administrator", "2027-01-02")["soc"], "3133")
+        self.assertTrue(match_soc_for_title("Database Administrator", "2027-01-02")["openForNewCoS"])
+        self.assertEqual(match_soc_for_title("Systems Administrator", "2027-01-02")["soc"], "3131")
+        self.assertFalse(match_soc_for_title("Systems Administrator", "2027-01-02")["openForNewCoS"])
+
+        # SOC 5249 & 5319 title limits
+        occ_5249 = {"soc": "5249", "name": "Electrical and electronic trades not elsewhere classified.", "tier": "tsl", "on_tsl": True}
+        self.assertEqual(effective_occupation_status(occ_5249, "Overhead Line Worker", "2027-01-02")["status"], "open_tsl")
+        self.assertEqual(effective_occupation_status(occ_5249, "Electronics Repairer", "2027-01-02")["status"], "restricted_tsl_title")
+
+        occ_5319 = {"soc": "5319", "name": "Construction and building trades not elsewhere classified.", "tier": "tsl", "on_tsl": True}
+        self.assertEqual(effective_occupation_status(occ_5319, "Curtain Wall Installer", "2027-01-02")["status"], "open_tsl")
+        self.assertEqual(effective_occupation_status(occ_5319, "General Builder", "2027-01-02")["status"], "restricted_tsl_title")
+
+        # SOC 4159 negative guards
+        self.assertEqual(match_soc_for_title("Administrator")["soc"], "4159")
+        self.assertIsNone(match_soc_for_title("Salesforce Administrator"))
+        self.assertIsNone(match_soc_for_title("Linux Administrator"))
+        self.assertIsNone(match_soc_for_title("Fund Administrator"))
+
+    def test_ote_unknown_routes_and_rtw_alternatives(self) -> None:
+        rev_ote = evaluate_sponsorship_verdict({
+            "title": "Data Engineer",
+            "company": "Example Ltd",
+            "salary": "OTE £70,000 (£30,000 basic)",
+            "salary_max": 70000,
+            "desc_plain": "Build data pipelines.",
+        })
+        self.assertEqual(rev_ote["effective_salary_annual"], 30000)
+        self.assertEqual(rev_ote["verdict"], "unlikely")
+
+        bonus_hr = estimate_effective_annual_pay(
+            salary="Competitive + bonus scheme",
+            title="Senior Care Worker",
+            description="Annual bonus scheme. £14.00 per hour, 37.5 hours per week.",
+        )
+        self.assertEqual(bonus_hr["source"], "hourly")
+        self.assertEqual(bonus_hr["annual_estimate"], round(14 * 37.5 * 52))
+
+        for vr in ("Unknown", "", None, "N/A"):
+            v = evaluate_sponsorship_verdict({
+                "title": "Senior Software Engineer",
+                "company": "Acme",
+                "salary": "£75,000",
+                "salary_max": 75000,
+                "visa_routes": vr,
+                "desc_plain": "Build backend systems.",
+            })
+            self.assertEqual(v["verdict"], "likely")
+
+        rtw_ok = evaluate_sponsorship_verdict({
+            "title": "Senior Software Engineer",
+            "company": "Acme",
+            "salary": "£75,000",
+            "salary_max": 75000,
+            "desc_plain": "Applicants must already have the right to work in the UK, or we can sponsor a Skilled Worker visa.",
+        })
+        self.assertEqual(rtw_ok["verdict"], "confirmed")
+
+        rtw_bad = evaluate_sponsorship_verdict({
+            "title": "Senior Software Engineer",
+            "company": "Acme",
+            "salary": "£75,000",
+            "salary_max": 75000,
+            "desc_plain": "Applicants must already have the right to work in the UK or hold a valid visa.",
+        })
+        self.assertEqual(rtw_bad["verdict"], "ruled_out")
+
+    def test_cross_process_node_python_1_to_1_parity(self) -> None:
+        web_verdict_js = REPO_ROOT.parent / "sponsorshipscout-web" / "functions" / "_shared" / "sponsorship-verdict.js"
+        node_bin = shutil.which("node")
+        if not node_bin or not web_verdict_js.exists():
+            self.skipTest("Sibling sponsorshipscout-web repo or node binary not present in CI")
+
+        extra_jobs = [
+            {"job": {"title": "Database Administrator", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "visa_routes": "Unknown", "desc_plain": "Manage Postgres clusters."}, "as_of": "2027-01-02"},
+            {"job": {"title": "OTE £70,000 (£30,000 basic) Data Engineer", "company": "Acme", "salary": "OTE £70,000 (£30,000 basic)", "salary_max": 70000, "desc_plain": "Data pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£30000 basic + OTE £70000", "salary_max": 70000, "desc_plain": "Data pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£30,000 basic (OTE £70,000 - £90,000)", "salary_max": 90000, "desc_plain": "Data pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£30,000 basic + £70,000 - £90,000 OTE", "salary_max": 90000, "desc_plain": "Data pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£60,000 + £12,000 car allowance", "salary_max": 60000, "desc_plain": "If you do not have the right to work in the UK, we can sponsor your visa."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "desc_plain": "Visa sponsorship is available but we cannot cover relocation."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Talent Pool", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "desc_plain": "Register for future roles."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Night Senior Carer", "company": "Barchester Healthcare", "salary": "£14.20 per hour", "desc_plain": "36 hours per week in care home."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Overhead Line Worker", "company": "GridCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "High voltage lines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Railway Signal Worker", "company": "GridCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "Signal maintenance."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Steel Fixer", "company": "BuildCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "Reinforced concrete."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Paralegal", "company": "LawCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "Litigation support."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Vehicle Technician", "company": "AutoCo", "salary": "£50,000", "salary_max": 50000, "desc_plain": "MOT and servicing."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We offer visa sponsorship to candidates who do not have the right to work in the UK."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We can sponsor your visa if you do not have the right to work in the UK."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We offer visa sponsorship and do not discriminate on any grounds."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Visa sponsorship is available and there is no deadline for applications."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We are a licensed sponsor and you will not be charged any fees."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We provide visa sponsorship at no cost to you."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We do not offer visa sponsorship to candidates who do not have the right to work in the UK."}, "as_of": "2027-01-02"},
+            {"job": {"title": "New Joiners Programme Lead", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "desc_plain": "Onboarding programme."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Joiners, Movers and Leavers Analyst", "company": "Acme", "salary": "£60,000", "salary_max": 60000, "desc_plain": "IAM governance."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Overhead Lines Worker", "company": "GridCo", "salary": "£55,000", "salary_max": 55000, "desc_plain": "HV lines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Compiler and Interpreter Engineer", "company": "Acme", "salary": "£75,000", "salary_max": 75000, "desc_plain": "LLVM & runtimes."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Visa sponsorship is available for candidates who do not currently live in the UK."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We offer visa sponsorship, no weekend work required."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We provide visa sponsorship without charge."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "As a licensed sponsor, we never charge candidates."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We are a registered sponsor and do not accept CVs from agencies."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£24,000 bonus and pension", "salary_max": 0, "desc_plain": "Build pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£23,500 commission", "salary_max": 0, "desc_plain": "Build pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£28,000 bonus scheme", "salary_max": 0, "desc_plain": "Build pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "£28,000 - £32,000 bonus", "salary_max": 0, "desc_plain": "Build pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Data Engineer", "company": "Acme", "salary": "OTE £70,000", "salary_max": 0, "desc_plain": "Build pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior Software Engineer", "company": "Acme", "salary": "Competitive + £12,000 bonus", "salary_max": 0, "desc_plain": "We offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior Software Engineer", "company": "Acme", "salary": "Competitive salary plus up to £15,000 commission", "salary_max": 0, "desc_plain": "We offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior Software Engineer", "company": "Acme", "salary": "Competitive, £20,000 bonus", "salary_max": 0, "desc_plain": "We offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior Software Engineer", "company": "Acme", "salary": "Competitive + £15,000 relocation allowance", "salary_max": 0, "desc_plain": "We offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior Software Engineer", "company": "Acme", "salary": "Competitive + £12,000 car allowance", "salary_max": 0, "desc_plain": "We offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior Software Engineer", "company": "Acme", "salary": "£5,000 sign on bonus", "salary_max": 0, "desc_plain": "We offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior Software Engineer", "company": "Acme", "salary": "£15,000 sign-on bonus", "salary_max": 0, "desc_plain": "We offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We will not be able to sponsor you."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We do not usually offer visa sponsorship for this role."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Neither relocation nor visa sponsorship is available."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "This post is ineligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Please do not apply if you require visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Candidates who require sponsorship will not be disadvantaged and visa sponsorship is available."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Visa sponsorship is not a problem."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We do not, unfortunately, offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We are not, at this time, able to offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We cannot, at present, provide visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Unfortunately, we are unable to offer relocation, or provide visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We cannot offer relocation and provide visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We cannot cover relocation but can sponsor visas."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We stopped offering visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "We offer visa sponsorship to no one."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "Visa sponsorship will not be a problem."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "No visa sponsorship fees are passed on to you."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "No sponsorship experience needed; we offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme", "salary": "£80,000", "salary_max": 80000, "desc_plain": "If you do not have the right to work in the UK we can sponsor your visa."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Care Worker", "company": "Acme Care", "salary": "Competitive", "description": "<p>Pay rate &pound;11.44 per hour, 37.5 hours per week.</p>"}, "as_of": "2027-01-02"},
+            # Rev 3: £33.4k-£41.7k unmatched-SOC gap & strict Table 3 floor exemption parity probes
+            {"job": {"title": "Operations Manager", "company": "AMP Group Practice", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/12345", "salary": "£35,000 - £40,000", "salary_max": 40000, "desc_plain": "Lead day-to-day operations across our primary care group practice."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operations Manager", "company": "AMP Group Practice", "salary": "£35,000 - £40,000", "salary_max": 40000, "desc_plain": "Manage operations across Doncaster clinics."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operations Coordinator", "company": "Acme Ltd", "salary": "£35,000", "salary_max": 35000, "desc_plain": "Coordinate logistics operations."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operations Manager", "company": "Acme Ltd", "salary": "£38,000", "salary_max": 38000, "desc_plain": "We are unable to offer visa sponsorship for this role."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Dental Hygienist", "company": "Bupa Dental", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Provide routine dental hygiene care."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Nursery Practitioner", "company": "Bright Horizons", "salary": "£28,000", "salary_max": 28000, "desc_plain": "Support children in our nursery."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Phlebotomist", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/22222", "salary": "£26,000", "salary_max": 26000, "desc_plain": "Collect venous blood samples."}, "as_of": "2027-01-02"},
+            {"job": {"title": "TEFL Teacher", "company": "Oxford English Academy", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Teach English as a foreign language."}, "as_of": "2027-01-02"},
+            {"job": {"title": "SEN Support Worker", "company": "Oakwood Academy", "salary": "£27,000", "salary_max": 27000, "desc_plain": "Support SEN pupils in class."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Nurse Recruitment Coordinator", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/33333", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Coordinate nurse hiring pipelines."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Doctor Rota Coordinator", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/44444", "salary": "£34,000", "salary_max": 34000, "desc_plain": "Manage medical staffing rotas."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Pharmacy Operations Manager", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/55555", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Oversee pharmacy supply operations."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Clinical Systems Specialist", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/66666", "salary": "£39,000", "salary_max": 39000, "desc_plain": "Administer EPR clinical systems."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Clinical Governance Lead", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/77777", "salary": "£40,000", "salary_max": 40000, "desc_plain": "Lead clinical audit and governance."}, "as_of": "2027-01-02"},
+            {"job": {"title": "University Lecturer", "company": "University of Leeds", "url": "https://www.jobs.ac.uk/job/ABC123", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Deliver undergraduate modules."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Band 5 Audiologist", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/88888", "salary": "£31,892", "salary_max": 31892, "desc_plain": "Adult audiology clinics. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operating Department Practitioner", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/99999", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Theatre anaesthetics support. Not all roles qualify for sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Cardiac Physiologist", "company": "NHS Trust", "salary": "£34,000", "salary_max": 34000, "desc_plain": "Perform diagnostic ECG and echo."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Core Surgical Trainee CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Surgical training rotation."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Consultant Haematologist", "company": "NHS Trust", "salary": "£99,532", "salary_max": 99532, "desc_plain": "Lead haematology service."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ASYE Social Worker", "company": "Birmingham City Council", "salary": "£35,000", "salary_max": 35000, "desc_plain": "Qualified social worker in adult safeguarding. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "SENCO", "company": "Oakwood Primary School", "salary": "£36,000", "salary_max": 36000, "desc_plain": "Lead special educational needs provision."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Secondary Art Teacher", "company": "St Mary's Academy", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach KS3 and GCSE Art."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Support Worker", "company": "Voyage Care", "salary": "£13.50 per hour", "desc_plain": "37.5 hours per week in a CQC-registered supported living service."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operations Support Worker", "company": "Acme Logistics", "salary": "£28,000", "salary_max": 28000, "desc_plain": "Assist depot operations."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Technical Recruiter", "company": "Acme Tech", "salary": "£45,000", "salary_max": 45000, "desc_plain": "Recruit software engineers."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Microbiologist", "company": "BioLab Ltd", "salary": "£43,000", "salary_max": 43000, "desc_plain": "Perform laboratory microbiology assays."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Doctor Rota Lead", "company": "NHS Trust", "salary": "£34,000", "salary_max": 34000, "desc_plain": "Manage doctor rotas."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Yoga Teacher", "company": "Wellness Studio", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Lead yoga classes."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Swimming Teacher", "company": "Leisure Trust", "salary": "£30,000", "salary_max": 30000, "desc_plain": "Teach swimming lessons."}, "as_of": "2027-01-02"},
+            {"job": {"title": "EAL Teacher", "company": "Language School", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Teach English as an additional language."}, "as_of": "2027-01-02"},
+            # Claude Opus Round 1 regressions (Node<->Python 1:1 parity)
+            {"job": {"title": "Primary Teacher - Reception", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach Reception class."}, "as_of": "2027-01-02"},
+            {"job": {"title": "KS1 Teacher (Reception)", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach KS1 Reception."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Reception Class Teacher", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach Reception."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Year 3 Teacher", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach Year 3."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Economics Teacher", "company": "Oak School", "salary": "£33,500", "salary_max": 33500, "desc_plain": "Teach GCSE and A-level Economics."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Psychology Teacher", "company": "Oak School", "salary": "£33,500", "salary_max": 33500, "desc_plain": "Teach A-level Psychology."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Food Technology Teacher", "company": "Oak School", "salary": "£33,500", "salary_max": 33500, "desc_plain": "Teach Food Tech."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher of Business Studies", "company": "Oak School", "salary": "£33,500", "salary_max": 33500, "desc_plain": "Teach Business Studies."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher of Religious Education", "company": "Oak School", "salary": "£33,500", "salary_max": 33500, "desc_plain": "Teach RE."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Class teacher at Oak School."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "Acme Wellness Studio", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Lead studio classes."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Staff Nurse, Recruitment Open Day", "company": "NHS Trust", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Meet our ward sisters at the recruitment open day."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Registered Nurse - Recruitment Event", "company": "NHS Trust", "salary": "£32,000", "salary_max": 32000, "desc_plain": "Band 5 nurse recruitment event."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Sales Manager - Stoke ST1", "company": "Retail Co", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Manage regional sales in Stoke ST1."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Site Engineer CT1", "company": "BuildCo", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Site engineering in Canterbury CT1."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Store Manager CT2", "company": "Retail Co", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Manage retail store in CT2."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Assistant Manager ST2", "company": "Retail Co", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Assist store manager in ST2."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Store Manager ST5", "company": "Retail Co", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Manage store in ST5."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Operations Manager FY1", "company": "Logistics Co", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Manage Blackpool FY1 site."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Academic Registrar", "company": "University of York", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Lead academic registry."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Registrar of Births and Deaths", "company": "Kent County Council", "salary": "£35,000", "salary_max": 35000, "desc_plain": "Register civil births and deaths."}, "as_of": "2027-01-02"},
+            {"job": {"title": "PA to Head Teacher", "company": "Oak School", "salary": "£30,000", "salary_max": 30000, "desc_plain": "Executive support for head teacher."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Nursing Assistant", "company": "NHS Trust", "salary": "£26,000", "salary_max": 26000, "desc_plain": "Support ward nurses."}, "as_of": "2027-01-02"},
+            # Claude Opus Round 2 regressions (Node<->Python 1:1 parity)
+            {"job": {"title": "NHS Finance Manager - Stoke ST4", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "NHS finance management."}, "as_of": "2027-01-02"},
+            {"job": {"title": "NHS Project Manager CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "NHS project delivery."}, "as_of": "2027-01-02"},
+            {"job": {"title": "NHS Estates Officer ST1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "NHS estates management."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Medical Records Manager CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Manage medical records."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Medical Device Engineer ST4", "company": "MedTech Ltd", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Service medical devices."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Medical Sales Representative ST4", "company": "Pharma Co", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Territory medical sales."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST4 Emergency Planning Manager", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Emergency resilience planning."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Hospital Finance Officer FY2", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Hospital finance ledger."}, "as_of": "2027-01-02"},
+            {"job": {"title": "GP Practice Manager FY1", "company": "Primary Care Group", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Manage GP surgery operations."}, "as_of": "2027-01-02"},
+            {"job": {"title": "NHS Porter ST4", "company": "NHS Trust", "salary": "£25,000", "salary_max": 25000, "desc_plain": "Hospital portering duties."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST3 Paediatrics", "company": "NHS Trust", "salary": "£45,000", "salary_max": 45000, "desc_plain": "Paediatric specialty training."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST1-3 General Surgery", "company": "NHS Trust", "salary": "£42,000", "salary_max": 42000, "desc_plain": "General surgery rotation."}, "as_of": "2027-01-02"},
+            {"job": {"title": "FY2 Doctor", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Foundation Year 2 doctor."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Registrar - Cardiology", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Cardiology registrar."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Humanities Teacher", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach Humanities."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher of Humanities", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach Humanities."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Languages Teacher", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach Languages."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher of Modern Languages", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach Modern Languages."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Year 5/6 Teacher", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach Year 5/6."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Dance Teacher", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach GCSE Dance."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher of Dance", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach GCSE Dance."}, "as_of": "2027-01-02"},
+            {"job": {"title": "English Teacher (EAL)", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach English with EAL lead."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Headteacher", "company": "Oak School", "salary": "£40,000", "salary_max": 40000, "desc_plain": "Lead Oak School."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Social Worker - Adult Services Operations", "company": "Birmingham City Council", "salary": "£35,000", "salary_max": 35000, "desc_plain": "Qualified social worker."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "Dance Academy", "salary": "£28,000", "salary_max": 28000, "desc_plain": "Teach dance classes."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Class Teacher", "company": "Yoga Studio", "salary": "£30,000", "salary_max": 30000, "desc_plain": "Lead yoga classes."}, "as_of": "2027-01-02"},
+            # Claude Opus Round 3 regressions (Node<->Python 1:1 parity)
+            {"job": {"title": "Senior House Officer (SHO) - Surgery", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Surgical rotation. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior House Officer", "company": "NHS Trust", "salary": "£45,000", "salary_max": 45000, "desc_plain": "Acute rotation. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Resident Medical Officer", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Resident ward cover. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Cardiology Coordinator CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Coordinate cardiology clinics."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Radiology Coordinator - Canterbury CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Coordinate radiology bookings."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Psychiatry Clerk ST4", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Ward clerk in psychiatry."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Pathology Driver ST4", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Collect pathology specimens."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Cardiology Sister CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Senior ward sister in cardiology."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Doctor Liaison Lead", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Liaise with agency doctors."}, "as_of": "2027-01-02"},
+            {"job": {"title": "GP Assistant", "company": "Primary Care Group", "salary": "£34,000", "salary_max": 34000, "desc_plain": "Assist GP reception and admin."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Classroom Teacher", "company": "Outwood Grange Academies Trust", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach primary pupils."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Yoga Teacher", "company": "Oak School of Yoga", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach yoga classes."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "London School of English", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach English to adult visitors."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher Training Coordinator", "company": "Oak School", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Coordinate teacher training placements."}, "as_of": "2027-01-02"},
+            # Claude Opus Round 4 regressions (Node<->Python 1:1 parity)
+            {"job": {"title": "Consultant Psychiatrist - Clinical Lead", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/1", "salary": "£109,725 - £145,478", "salary_max": 145478, "desc_plain": "Consultant psychiatrist lead. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Consultant Psychiatrist - Liaison Psychiatry", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/2", "salary": "", "salary_max": 0, "desc_plain": "Liaison psychiatry service. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Specialty Doctor - Liaison Psychiatry", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/3", "salary": "£59,175 - £95,400", "salary_max": 95400, "desc_plain": "Liaison psychiatry post. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Consultant Radiologist and Clinical Lead", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/4", "salary": "£109,725 - £145,478", "salary_max": 145478, "desc_plain": "Radiology lead. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Consultant Anaesthetist - Lead for Obstetrics", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/5", "salary": "", "salary_max": 0, "desc_plain": "Obstetric anaesthetics lead. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Consultant Physician and Service Lead", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/6", "salary": "£109,725 - £145,478", "salary_max": 145478, "desc_plain": "General medicine lead. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Cardiology Buyer ST4", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Procurement buyer for cardiology."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Pathology Courier CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Specimen courier."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Radiology Apprentice CT1", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Radiology department apprentice."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior House Officer Administrator", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Admin support for SHO team."}, "as_of": "2027-01-02"},
+            {"job": {"title": "SHO Coordinator", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Coordinate SHO rotas."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "Harris Academy", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach pupils at Harris Academy."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "School of Coding", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach coding bootcamps."}, "as_of": "2027-01-02"},
+            # Claude Opus Round 5 regressions (Node<->Python 1:1 parity)
+            {"job": {"title": "CT1 Radiology Apprentice", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Radiology apprentice."}, "as_of": "2027-01-02"},
+            {"job": {"title": "CT1 Pathology Manager", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Manage pathology lab."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST1 ENT Coordinator", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "ENT booking coordinator."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST1 Radiology Administrator", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Radiology administration."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST4 Cardiology Buyer", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Cardiology procurement buyer."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST4 Pathology Courier", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Pathology specimen courier."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Trainee Accountant CT1", "company": "Retail Co", "salary": "£24,000", "salary_max": 24000, "desc_plain": "Trainee accountant."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Trainee Estate Agent CT2", "company": "Property Co", "salary": "£28,000", "salary_max": 28000, "desc_plain": "Residential sales trainee."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Trainee Manager ST4", "company": "Retail Co", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Store management trainee."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Graduate Trainee Buyer - Stoke ST4", "company": "Retail Co", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Graduate buying scheme."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST3+ Emergency Medicine", "company": "NHS Trust", "salary": "", "salary_max": 0, "desc_plain": "Emergency medicine registrar. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST4+ Paediatrics", "company": "NHS Trust", "salary": "£49,000", "salary_max": 49000, "desc_plain": "Paediatrics specialty doctor. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Paediatrics ST3", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Paediatrics training post. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Emergency Medicine ST4", "company": "NHS Trust", "salary": "", "salary_max": 0, "desc_plain": "Emergency medicine training post. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Empty House Officer", "company": "City Council", "salary": "£28,000", "salary_max": 28000, "desc_plain": "Bring empty residential properties back into use."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Resident Doctor Support Officer", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Admin support for resident doctors."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Doctors Mess Manager", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Manage the doctors mess facilities."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Doctors Assistant", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Assist doctors with admin."}, "as_of": "2027-01-02"},
+            {"job": {"title": "GP Relationship Manager", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Manage GP liaison relationships."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "Nail Academy", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach nail technician courses."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "London Academy of Dance", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach dance classes."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "Academy of Music", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach music lessons."}, "as_of": "2027-01-02"},
+            # Claude Opus Round 6 regressions (Node<->Python 1:1 parity)
+            {"job": {"title": "ST3 Obstetrics and Gynaecology", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/20", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST3+ Obstetrics & Gynaecology", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/21", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Obstetrics and Gynaecology ST3", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/22", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST3 Obstetrics and Gynaecology Registrar", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/23", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty registrar. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST3 Trauma and Orthopaedics", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/24", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST3 Trauma & Orthopaedics", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/25", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST4 Medical Oncology", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/26", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST4 Clinical Radiology", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/27", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST4 Geriatric Medicine", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/28", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST4 Acute Internal Medicine", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/29", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST4 General Adult Psychiatry", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/30", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST3 Paediatric Surgery", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/31", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST3 Orthopaedic Surgery", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/32", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Paediatrics (ST3)", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/33", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Emergency Medicine (ST4+)", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/34", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Specialty training. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Doctors Surgery Manager", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/35", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Manage surgery operations. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "GP Surgery Manager", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/36", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Manage GP surgery operations. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "ST4 Cardiology - Buyer", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Cardiology procurement buyer."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Teacher", "company": "Nails Academy", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach nail courses."}, "as_of": "2027-01-02"},
+        ]
+        all_inputs = [
+            {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
+            for c in [*self.label_cases, *extra_jobs]
+        ]
+
+        js_script = (
+            f"import {{ evaluateSponsorshipVerdict }} from 'file:///{web_verdict_js.as_posix()}';\n"
+            f"import {{ SOC_RULES }} from 'file:///{(web_verdict_js.parent / 'soc-matcher.js').as_posix()}';\n"
+            "let raw = '';\n"
+            "for await (const chunk of process.stdin) raw += chunk;\n"
+            "const items = JSON.parse(raw);\n"
+            "const results = items.map((j) => evaluateSponsorshipVerdict(j));\n"
+            "process.stdout.write(JSON.stringify({ ruleCount: SOC_RULES.length, results }));\n"
+        )
+        proc = subprocess.run(
+            [node_bin, "--input-type=module", "-e", js_script],
+            input=json.dumps(all_inputs),
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        payload = json.loads(proc.stdout)
+        self.assertEqual(len(SOC_RULES), payload["ruleCount"], "JS and Python SOC_RULES count must match 1:1")
+
+        for idx, (inp, js_res) in enumerate(zip(all_inputs, payload["results"])):
+            py_res = evaluate_sponsorship_verdict(inp)
+            self.assertEqual(py_res["verdict"], js_res["verdict"], f"Parity mismatch #{idx} ({inp['title']}): py={py_res} vs js={js_res}")
+            self.assertEqual(py_res["verdict_label"], js_res["verdict_label"])
+            self.assertEqual(py_res["in_uk_only"], js_res["in_uk_only"])
+            self.assertEqual(py_res["effective_salary_annual"], js_res["effective_salary_annual"])
+            self.assertEqual(py_res["sponsorship_confirmed"], js_res["sponsorship_confirmed_effective"])
+            self.assertEqual(py_res["verdict_reasons"], js_res["verdict_reasons"], f"Reasons mismatch #{idx} ({inp['title']})")
+
+    def test_unmatched_soc_41700_gap_and_strict_table3_exemption(self) -> None:
+        # AMP Group Practice Operations Manager (£40k) must be May Not Sponsor (both plain & jobs.nhs.uk)
+        for url in ("", "https://www.jobs.nhs.uk/candidate/jobadvert/12345"):
+            amp = evaluate_sponsorship_verdict({
+                "title": "Operations Manager",
+                "company": "AMP Group Practice",
+                "url": url,
+                "salary": "£35,000 - £40,000",
+                "salary_max": 40000,
+                "desc_plain": "Manage primary care practice operations across Doncaster.",
+                "as_of": "2027-01-02",
+            })
+            self.assertIsNone(match_soc_for_title("Operations Manager"))
+            self.assertEqual(amp["verdict"], "unlikely")
+            self.assertEqual(amp["verdict_label"], "May Not Sponsor")
+            self.assertIn("£41,700", amp["verdict_reasons"][0])
+            self.assertIn("£33,400 STEM / £37,500 non-STEM", amp["verdict_reasons"][0])
+
+        # Non-exempt £35k -> STEM PhD £33,400 floor copy (no non-STEM PhD claim)
+        mid = evaluate_sponsorship_verdict({
+            "title": "Operations Coordinator",
+            "company": "Acme Ltd",
+            "salary": "£35,000",
+            "salary_max": 35000,
+            "desc_plain": "Coordinate operations.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(mid["verdict"], "unlikely")
+        self.assertIn("£33,400 floor", mid["verdict_reasons"][0])
+        self.assertNotIn("£37,500 non-STEM", mid["verdict_reasons"][0])
+
+        # Explicit refusal on £38k unmatched SOC stays ruled_out with refusal at verdict_reasons[0]
+        ref = evaluate_sponsorship_verdict({
+            "title": "Operations Manager",
+            "company": "Acme Ltd",
+            "salary": "£38,000",
+            "salary_max": 38000,
+            "desc_plain": "We are unable to offer visa sponsorship for this role.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(ref["verdict"], "ruled_out")
+        self.assertIn("not offered", ref["verdict_reasons"][0].lower())
+
+        # Practitioner-guarded SOCs & non-clinical NHS/uni roles
+        self.assertIsNone(match_soc_for_title("Nurse Recruitment Coordinator"))
+        self.assertIsNone(match_soc_for_title("Doctor Rota Coordinator"))
+        self.assertEqual(match_soc_for_title("Technical Recruiter")["soc"], "3571")
+        self.assertEqual(match_soc_for_title("Microbiologist")["soc"], "2112")
+        self.assertEqual(match_soc_for_title("Consultant Microbiologist")["soc"], "2212")
+        self.assertEqual(match_soc_for_title("Dental Hygienist")["soc"], "3213")
+        self.assertEqual(match_soc_for_title("Nursery Practitioner")["soc"], "3232")
+        self.assertEqual(match_soc_for_title("Phlebotomist")["soc"], "6131")
+        self.assertEqual(match_soc_for_title("Band 5 Audiologist")["soc"], "2259")
+        self.assertEqual(match_soc_for_title("SENCO")["soc"], "2316")
+        self.assertEqual(match_soc_for_title("Secondary Art Teacher")["soc"], "2313")
+        self.assertIsNone(match_soc_for_title("TEFL Teacher"))
+
+
+if __name__ == "__main__":
+    unittest.main()

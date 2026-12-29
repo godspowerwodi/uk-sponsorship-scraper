@@ -1,0 +1,62 @@
+name: D1 Verdict Diff Dry-Run (Read-Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: 'Optional YYYY-MM-DD date override (e.g. 2027-01-01 to preview HC 791 switch; blank = today UTC)'
+        required: false
+        default: ''
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/d1-dry-run.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d1-dry-run-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  d1-dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+      - name: Install dependencies
+        run: cd sponsorship-scout && uv venv && uv pip install -e .
+      - name: Run Verdict & D1 Sync Unit Tests
+        run: |
+          sponsorship-scout/.venv/bin/python -m unittest discover -s sponsorship-scout/tests -p "test_*.py" -v
+      - name: Run Read-Only D1 Verdict Diff Dry-Run (Zero Writes)
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.PROD_SUPABASE_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_D1_DATABASE_ID: ${{ secrets.CF_D1_DATABASE_ID }}
+          AS_OF_DATE: ${{ inputs.as_of }}
+        run: |
+          set -euo pipefail
+          for v in SUPABASE_URL SUPABASE_KEY CF_ACCOUNT_ID CF_API_TOKEN CF_D1_DATABASE_ID; do
+            if [ -z "${!v:-}" ]; then
+              echo "::error::Missing required GitHub secret for $v"
+              exit 1
+            fi
+          done
+          args=(--dry-run --allow-verdict-refresh)
+          if [ -n "${AS_OF_DATE:-}" ]; then
+            if [[ ! "$AS_OF_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+              echo "::error::Invalid as_of date '$AS_OF_DATE' (expected YYYY-MM-DD)"
+              exit 1
+            fi
+            args+=(--as-of "$AS_OF_DATE")
+          fi
+          sponsorship-scout/.venv/bin/python scripts/sync_d1.py "${args[@]}"

@@ -1,0 +1,316 @@
+{
+  "about": "Temporary Shortage List change for certificates of sponsorship issued from 1 January 2027.",
+  "checked": "2026-12-28",
+  "source": "https://www.gov.uk/government/publications/statement-of-changes-to-the-immigration-rules-hc-791-10-december-2026/impact-assessment-revision-of-the-temporary-shortage-list-for-work-routes-eligibility-accessible",
+  "verify": "Verified code-by-code (28/28 APP TSL1, 32/32 departing, 0 diffs) against laid Statement of Changes HC 791 on GOV.UK on 2026-12-28.",
+  "on_list_from_2027_01_01": [
+    {
+      "soc": "3112",
+      "name": "Electrical and electronics technicians",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "3113",
+      "name": "Engineering technicians",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "3114",
+      "name": "Building and civil engineering technicians",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "3116",
+      "name": "Planning, process and production technicians",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "3120",
+      "name": "CAD, drawing and architectural technicians",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "3133",
+      "name": "Database administrators and web content technicians",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "3512",
+      "name": "Ship and hovercraft officers",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "3544",
+      "name": "Data analysts",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5211",
+      "name": "Sheet metal workers",
+      "from": "2027-01-01",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5212",
+      "name": "Metal plate workers, smiths, moulders and related occupations",
+      "from": "2027-01-01",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5213",
+      "name": "Welding trades",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5214",
+      "name": "Pipe fitters",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5221",
+      "name": "Metal machining setters and setter-operators",
+      "from": "2027-01-01",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5223",
+      "name": "Metal working production and maintenance fitters",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5235",
+      "name": "Boat and ship builders and repairers",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5241",
+      "name": "Electricians and electrical fitters",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5242",
+      "name": "Telecoms and related network installers and repairers",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5249",
+      "name": "Electrical and electronic trades not elsewhere classified.",
+      "from": "already listed",
+      "until": "2028-07-31",
+      "only": "Overhead line workers only"
+    },
+    {
+      "soc": "5313",
+      "name": "Bricklayers",
+      "from": "2027-01-01",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5314",
+      "name": "Roofers, roof tilers and slaters",
+      "from": "2027-01-01",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5315",
+      "name": "Plumbers and heating and ventilating installers and repairers",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5316",
+      "name": "Carpenters and joiners",
+      "from": "2027-01-01",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5319",
+      "name": "Construction and building trades not elsewhere classified.",
+      "from": "already listed",
+      "until": "2028-07-31",
+      "only": "Building envelope specialists and curtain wall installers only"
+    },
+    {
+      "soc": "5321",
+      "name": "Plasterers",
+      "from": "2027-01-01",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5322",
+      "name": "Floorers and wall tilers",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5323",
+      "name": "Painters and decorators",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "5330",
+      "name": "Construction and building trades supervisors",
+      "from": "already listed",
+      "until": "2028-07-31"
+    },
+    {
+      "soc": "8113",
+      "name": "Chemical and related process operatives",
+      "from": "2027-01-01",
+      "until": "2028-07-31"
+    }
+  ],
+  "leaves_list_after_2026_12_31": [
+    {
+      "soc": "1243",
+      "name": "Managers in logistics"
+    },
+    {
+      "soc": "1258",
+      "name": "Directors in consultancy services"
+    },
+    {
+      "soc": "3111",
+      "name": "Laboratory technicians"
+    },
+    {
+      "soc": "3115",
+      "name": "Quality assurance technicians"
+    },
+    {
+      "soc": "3131",
+      "name": "IT operations technicians"
+    },
+    {
+      "soc": "3132",
+      "name": "IT user support technicians"
+    },
+    {
+      "soc": "3412",
+      "name": "Authors, writers and translators"
+    },
+    {
+      "soc": "3414",
+      "name": "Dancers and choreographers"
+    },
+    {
+      "soc": "3417",
+      "name": "Photographers, audio-visual and broadcasting equipment operators"
+    },
+    {
+      "soc": "3422",
+      "name": "Clothing, fashion and accessories designers"
+    },
+    {
+      "soc": "3429",
+      "name": "Design occupations not elsewhere classified."
+    },
+    {
+      "soc": "3520",
+      "name": "Legal associate professionals"
+    },
+    {
+      "soc": "3532",
+      "name": "Insurance underwriters"
+    },
+    {
+      "soc": "3533",
+      "name": "Financial and accounting technicians"
+    },
+    {
+      "soc": "3541",
+      "name": "Estimators, valuers and assessors"
+    },
+    {
+      "soc": "3549",
+      "name": "Business associate professionals not elsewhere classified."
+    },
+    {
+      "soc": "3552",
+      "name": "Business sales executives"
+    },
+    {
+      "soc": "3554",
+      "name": "Advertising and marketing associate professionals"
+    },
+    {
+      "soc": "3571",
+      "name": "Human resources and industrial relations officers"
+    },
+    {
+      "soc": "3573",
+      "name": "Information technology trainers"
+    },
+    {
+      "soc": "4121",
+      "name": "Credit controllers"
+    },
+    {
+      "soc": "4122",
+      "name": "Book-keepers, payroll managers and wages clerks"
+    },
+    {
+      "soc": "4129",
+      "name": "Financial administrative occupations not elsewhere classified."
+    },
+    {
+      "soc": "4132",
+      "name": "Pensions and insurance clerks and assistants"
+    },
+    {
+      "soc": "5225",
+      "name": "Air-conditioning and refrigeration installers and repairers"
+    },
+    {
+      "soc": "5231",
+      "name": "Vehicle technicians, mechanics and electricians"
+    },
+    {
+      "soc": "5232",
+      "name": "Vehicle body builders and repairers"
+    },
+    {
+      "soc": "5233",
+      "name": "Vehicle paint technicians"
+    },
+    {
+      "soc": "5244",
+      "name": "Computer system and equipment installers and servicers"
+    },
+    {
+      "soc": "5245",
+      "name": "Security system installers and repairers"
+    },
+    {
+      "soc": "5311",
+      "name": "Steel erectors"
+    },
+    {
+      "soc": "8133",
+      "name": "Energy plant operatives"
+    }
+  ],
+  "immigration_salary_list": "Closed from 2027-01-01 for new certificates. Care roles 6135 and 6136 have separate in-UK arrangements until 2028-07-22.",
+  "verified_rules_source": "https://www.gov.uk/government/publications/statement-of-changes-to-the-immigration-rules-hc-791-10-december-2026/statement-of-changes-to-the-immigration-rules-hc-791-10-december-2026-accessible",
+  "verified_paragraphs": [
+    "Implementation (1 January 2027)",
+    "APP SW4-SW9",
+    "APP TSL1 (28 occupations until 31 July 2028; 5249 overhead line workers only; 5319 building envelope specialists or curtain wall installers only)",
+    "APP ISL1 (Delete Appendix Immigration Salary List)"
+  ]
+}
