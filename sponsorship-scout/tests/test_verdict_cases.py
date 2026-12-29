@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1327_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1327)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1327)
+    def test_all_1376_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1376)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1376)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -884,6 +884,99 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "We offer visa sponsorship. Applicants must be UK or Irish citizens.",
         ):
             self.assertEqual(read_sponsorship_wording("Software Engineer", no_r29)["signal"], "no", f"Rev29 NO '{no_r29}'")
+        # Rev 30 (Claude R26 Blocking 1-4 + Board Idea/Marketing/Cost)
+        for noun in (
+            "workers", "nurses", "doctors", "teachers", "carers", "engineers",
+            "professionals", "staff", "employees", "jobseekers", "recruits",
+            "postgraduates", "remote candidates", "sponsorship",
+        ):
+            for lead in ("We offer visa sponsorship.", "Visa sponsorship available - No visa fees."):
+                for frame in (
+                    f"London office, not open to overseas {noun}.",
+                    f"This role is not open to overseas {noun}.",
+                    f"Not open to international {noun}.",
+                ):
+                    self.assertEqual(
+                        read_sponsorship_wording("Software Engineer", f"{lead} {frame}")["signal"],
+                        "no",
+                        f"Rev30 B1 '{lead} {frame}'",
+                    )
+        for unlisted_noun in ("podiatrists", "bakers", "florists", "glaziers", "locksmiths", "cartographers"):
+            for lead in ("We offer visa sponsorship.", "Visa sponsorship available - No visa fees."):
+                self.assertEqual(
+                    read_sponsorship_wording("Software Engineer", f"{lead} London office, not open to overseas {unlisted_noun}.")["signal"],
+                    "none",
+                    f"Rev30 B1 unlisted '{unlisted_noun}'",
+                )
+        for perk in (
+            "Employee assistance programme", "Team lunches", "Staff shop", "Office snacks",
+            "Post-probation bonus", "Visa cashback card", "Staff wellbeing hub", "Team away days",
+        ):
+            for fmt in rev29_puncts:
+                for lay in rev29_layouts:
+                    text = lay(fmt(perk))
+                    self.assertNotEqual(
+                        read_sponsorship_wording("Software Engineer", text)["signal"],
+                        "no",
+                        f"Rev30 B2 tricky unlisted perk '{text}'",
+                    )
+        rev30_group_quals = (
+            lambda p: f"{p} (UK residents only)",
+            lambda p: f"{p} (UK applicants only)",
+            lambda p: f"{p} (UK or Irish residents only)",
+            lambda p: f"{p} (only UK residents)",
+            lambda p: f"{p} - UK or Irish applicants only",
+        )
+        for perk in rev29_named_perks:
+            for fmt in rev30_group_quals:
+                for lay in rev29_layouts:
+                    text = lay(fmt(perk))
+                    self.assertEqual(
+                        read_sponsorship_wording("Software Engineer", text)["signal"],
+                        "yes",
+                        f"Rev30 B2 named perk '{text}'",
+                    )
+        for prog_no in (
+            "Graduate scheme (UK residents only).",
+            "Our graduate scheme — UK residents only.",
+            "Apprenticeship scheme (UK residents only).",
+            "Training scheme (UK residents only).",
+            "Management trainee scheme: UK residents only.",
+            "Internship scheme, UK residents only.",
+            "Rotation scheme (UK residents only).",
+            "Maternity cover (UK residents only).",
+            "Permanent cover (UK residents only).",
+            "Cover letter (UK residents only).",
+            "Relocation support (UK residents only), we only hire UK citizens.",
+            "Cycle to work scheme (UK residents only) and we only accept UK citizens.",
+            "If you do not require sponsorship please apply, UK applicants only.",
+            "If you do not need sponsorship, UK citizens only.",
+            "If you do not need sponsorship, you must hold a UK passport, UK applicants only.",
+            "Must be a UK or Irish passport holder.",
+            "London - UK residents only.",
+            "Remote, UK residents only.",
+        ):
+            for lead in ("We offer visa sponsorship.", "Visa sponsorship available - No visa fees."):
+                self.assertEqual(
+                    read_sponsorship_wording("Software Engineer", f"{lead} {prog_no}")["signal"],
+                    "no",
+                    f"Rev30 prog/cond/tail '{lead} {prog_no}'",
+                )
+        for title in ("Insurance broker", "Pension administrator", "Loan officer", "Equipment technician", "Health cover advisor", "Bonus analyst"):
+            for fmt in rev29_puncts:
+                for lead in ("We offer visa sponsorship.", "Visa sponsorship available - No visa fees."):
+                    self.assertEqual(
+                        read_sponsorship_wording("Software Engineer", f"{lead} {fmt(title)}.")["signal"],
+                        "no",
+                        f"Rev30 B4 title '{lead} {fmt(title)}.'",
+                    )
+        for unlisted_title in ("Pension trustee", "Dental hygienist", "Insurance adjuster", "Company car valet", "Relocation mover"):
+            for lead in ("We offer visa sponsorship.", "Visa sponsorship available - No visa fees."):
+                self.assertNotEqual(
+                    read_sponsorship_wording("Software Engineer", f"{lead} {unlisted_title} - UK residents only.")["signal"],
+                    "yes",
+                    f"Rev30 B4 unlisted title '{unlisted_title}'",
+                )
         for headcount_ok in (
             "No. Vacancies: 4 | 40 hours per week",
             "No. Vacancies: 4, full training, no experience needed",
@@ -916,12 +1009,15 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         for name, make in perf_probes:
             read_sponsorship_wording("Software Engineer", make(100))
             s1, s2 = make(500), make(5000)
-            t0 = time.perf_counter()
-            read_sponsorship_wording("Software Engineer", s1)
-            d1 = (time.perf_counter() - t0) * 1000.0
-            t1 = time.perf_counter()
-            read_sponsorship_wording("Software Engineer", s2)
-            d2 = (time.perf_counter() - t1) * 1000.0
+            def _min_ms(sample: str) -> float:
+                best = float("inf")
+                for _ in range(3):
+                    t_start = time.perf_counter()
+                    read_sponsorship_wording("Software Engineer", sample)
+                    best = min(best, (time.perf_counter() - t_start) * 1000.0)
+                return best
+            d1 = _min_ms(s1)
+            d2 = _min_ms(s2)
             ratio = d2 / max(d1, 0.1)
             self.assertLess(d2, 500.0, f"Python PERF-1 [{name}] N=5000 took {d2:.1f}ms")
             self.assertLess(ratio, 35.0, f"Python PERF-1 [{name}] non-linear ratio={ratio:.1f}x")
