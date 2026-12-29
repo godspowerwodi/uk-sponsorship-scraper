@@ -4335,6 +4335,171 @@
       "text": "- Visa sponsorship available\n- Cannot offer remote working or sponsorship at this time.",
       "want": "no",
       "note": "Rev21 R17-4: bare sponsorship at this time -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Sorry, UK applicants only.",
+      "want": "no",
+      "note": "Rev22 R18-1: Sorry, UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Open to UK applicants only.",
+      "want": "no",
+      "note": "Rev22 R18-1: Open to UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Strictly UK applicants only.",
+      "want": "no",
+      "note": "Rev22 R18-1: Strictly UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. NB: UK applicants only.",
+      "want": "no",
+      "note": "Rev22 R18-1: NB: UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Successful candidates must be British citizens.",
+      "want": "no",
+      "note": "Rev22 R18-1: Successful candidates must be British citizens -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. For this vacancy, applicants must be UK citizens.",
+      "want": "no",
+      "note": "Rev22 R18-1: For this vacancy, applicants must be UK citizens -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Please note that you must be a UK citizen.",
+      "want": "no",
+      "note": "Rev22 R18-1: Please note that you must be a UK citizen -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. For security reasons you must be a British citizen.",
+      "want": "no",
+      "note": "Rev22 R18-1: For security reasons you must be a British citizen -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK only role.",
+      "want": "no",
+      "note": "Rev22 R18-1: UK only role -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Role is UK only.",
+      "want": "no",
+      "note": "Rev22 R18-1: Role is UK only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK candidates only.",
+      "want": "no",
+      "note": "Rev22 R18-1: UK candidates only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK passport holders only.",
+      "want": "no",
+      "note": "Rev22 R18-1: UK passport holders only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. We can only accept UK applicants.",
+      "want": "no",
+      "note": "Rev22 R18-1: We can only accept UK applicants -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. A UK work permit is required.",
+      "want": "no",
+      "note": "Rev22 R18-1: A UK work permit is required -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Under Home Office rules, UK residents only.",
+      "want": "no",
+      "note": "Rev22 R18-1: unlisted opener Under Home Office rules -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nSorry, UK applicants only.",
+      "want": "no",
+      "note": "Rev22 R18-1: nl No. of vacancies + Sorry, UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nFYI — UK applicants only.",
+      "want": "no",
+      "note": "Rev22 R18-1: nl No. of vacancies + unlisted opener FYI -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. Please note that you must be a UK citizen.",
+      "want": "no",
+      "note": "Rev22 Idea AC-5: explicit offer + Please note that UK citizen -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen or hold a valid visa.",
+      "want": "yes",
+      "note": "Rev22 R18-2: UK citizen or hold a valid visa stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen or be eligible for sponsorship.",
+      "want": "yes",
+      "note": "Rev22 R18-2: UK citizen or be eligible for sponsorship stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen, have settled status or require sponsorship.",
+      "want": "yes",
+      "note": "Rev22 R18-2: settled status or require sponsorship stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Must be a UK resident or willing to relocate to the UK.",
+      "want": "yes",
+      "note": "Rev22 R18-2: UK resident or willing to relocate stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only need to provide proof of address.",
+      "want": "yes",
+      "note": "Rev22 R18-2: UK applicants only need to provide proof stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. UK only, no overseas travel.",
+      "want": "yes",
+      "note": "Rev22 R18-2: UK only, no overseas travel stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. This role is UK only, with no international travel.",
+      "want": "yes",
+      "note": "Rev22 R18-2: UK only, with no international travel stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. British passports required for travel are paid for by us.",
+      "want": "yes",
+      "note": "Rev22 R18-2: British passports paid by employer stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No. Required: 2/3 years experience",
+      "want": "no",
+      "note": "Rev22 R18-3: dash 2/3 years experience -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. Required: 5 (five) years experience",
+      "want": "no",
+      "note": "Rev22 R18-3: dash 5 (five) years experience -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. Required: 3 - years experience",
+      "want": "no",
+      "note": "Rev22 R18-3: dash 3 - years experience -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. Required: 2/3 years experience",
+      "want": "no",
+      "note": "Rev22 R18-3: nl 2/3 years experience -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. Required: 5 (five) years experience",
+      "want": "no",
+      "note": "Rev22 R18-3: nl 5 (five) years experience -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. Required: 3 - years experience",
+      "want": "no",
+      "note": "Rev22 R18-3: nl 3 - years experience -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. Positions: 2\n- 28 days holiday",
+      "want": "yes",
+      "note": "Rev22 R18-NB: No. Positions + 28 days holiday stays yes"
     }
   ]
 }

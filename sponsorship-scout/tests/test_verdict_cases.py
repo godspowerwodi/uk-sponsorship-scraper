@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1033_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1033)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1033)
+    def test_all_1066_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1066)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1066)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -528,6 +528,69 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             ):
                 res = read_sponsorship_wording("Software Engineer", text)
                 self.assertEqual(res["signal"], "yes", f"Rev21 count [{layout}] '{text}' got {res}")
+
+        # Rev 22: Ambiguous bare-label forms with deliberately unlisted openers MUST NEVER return "yes"
+        for unlisted in (
+            "FYI — UK applicants only.",
+            "Note from HR: British citizens only.",
+            "Under Home Office rules, UK residents only.",
+            "Due to contract terms, UK passport holders only.",
+            "Sorry, UK applicants only.",
+            "Open to UK applicants only.",
+            "Strictly UK applicants only.",
+            "NB: UK applicants only.",
+            "Successful candidates must be British citizens.",
+            "For this vacancy, applicants must be UK citizens.",
+            "Please note that you must be a UK citizen.",
+            "For security reasons you must be a British citizen.",
+            "UK only role.",
+            "Role is UK only.",
+            "UK candidates only.",
+            "We can only accept UK applicants.",
+            "A UK work permit is required.",
+        ):
+            for text in (
+                f"Visa sponsorship available - No visa fees. {unlisted}",
+                f"Visa sponsorship available\nNo. of vacancies: 4\n{unlisted}",
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertNotEqual(res["signal"], "yes", f"Rev22 unlisted-opener '{text}' MUST NEVER return 'yes'")
+
+        for harmless in (
+            "You must be a UK citizen or hold a valid visa.",
+            "You must be a UK citizen or be eligible for sponsorship.",
+            "You must be a UK citizen, have settled status or require sponsorship.",
+            "Must be a UK resident or willing to relocate to the UK.",
+            "UK applicants only need to provide proof of address.",
+            "UK only, no overseas travel.",
+            "This role is UK only, with no international travel.",
+            "British passports required for travel are paid for by us.",
+        ):
+            for text in (
+                f"We offer visa sponsorship. {harmless}",
+                f"Visa sponsorship available - No visa fees. {harmless}",
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "yes", f"Rev22 harmless '{text}' got {res}")
+
+        for ans in (
+            "No. Required: 2/3 years experience",
+            "No. Required: 5 (five) years experience",
+            "No. Required: 3 - years experience",
+        ):
+            for text in (
+                f"Visa sponsorship available - {ans}",
+                f"Visa sponsorship available\n{ans}",
+                f"- Visa sponsorship available\n- {ans}",
+                f"<table><tr><td>Visa sponsorship available</td><td>{ans}</td></tr></table>",
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "no", f"Rev22 clause-exp '{text}' got {res}")
+
+        self.assertEqual(
+            read_sponsorship_wording("Software Engineer", "Visa sponsorship available - No. Positions: 2\n- 28 days holiday")["signal"],
+            "yes",
+        )
 
         # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
         perf_probes = [
