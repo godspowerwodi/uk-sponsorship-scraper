@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1937_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1937)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1937)
+    def test_all_1948_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1948)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1948)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1767,15 +1767,26 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 "(For UK roles) UK applicants only, any questions? Email us.",
                 "In this role: UK only.",
                 "Right to work: UK only.",
+                "If you are a UK resident please apply, this role is for UK applicants only.",
+                "If you are a UK resident please apply, this role is UK applicants only.",
+                "If you are a UK resident please apply, for UK applicants only.",
+                "If you are a UK resident please apply, UK only.",
+                "You must have a UK passport or other proof of right to work before applying.",
+                "You must have a UK passport or share code before applying.",
+                "Work authorisation: UK only.",
+                "Work authorization: UK only.",
+                "Clearance: UK only.",
             ):
                 txt = f"We offer visa sponsorship.{gap} {r46_no}"
-                self.assertEqual(read_sponsorship_wording("Software Engineer", txt)["signal"], "no", f"Rev46 control: {txt!r}")
+                self.assertEqual(read_sponsorship_wording("Software Engineer", txt)["signal"], "no", f"Rev46-47 control: {txt!r}")
             for r46_none in (
                 "London office - UK applicants only, thoughts? Email us.",
                 "You must have a UK passport or right to work in the UK.",
                 "You must have a UK passport or the right to work in the UK.",
                 "You must have a UK passport or another government ID.",
                 "You must be a UK resident by month two.",
+                "Visa sponsorship: UK only.",
+                "Sponsorship: UK only.",
             ):
                 txt = f"We offer visa sponsorship.{gap} {r46_none}"
                 self.assertEqual(read_sponsorship_wording("Software Engineer", txt)["signal"], "none", f"Rev46 fail-safe: {txt!r}")

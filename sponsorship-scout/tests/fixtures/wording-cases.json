@@ -7984,6 +7984,50 @@
     {
       "text": "We offer visa sponsorship for this role. Right to work: UK only.",
       "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident please apply, this role is for UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident please apply, this role is UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident please apply, for UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident please apply, UK only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must have a UK passport or other proof of right to work before applying.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must have a UK passport or share code before applying.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Work authorisation: UK only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Work authorization: UK only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Visa sponsorship: UK only.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Sponsorship: UK only.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Clearance: UK only.",
+      "want": "no"
     }
   ]
 }

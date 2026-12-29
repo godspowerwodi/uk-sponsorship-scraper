@@ -939,11 +939,11 @@ _CONDITIONAL_UK_RESIDENT_LEAD_RE = re.compile(
     re.IGNORECASE,
 )
 _CONDITIONAL_TAIL_BLANKET_EXCLUSION_RE = re.compile(
-    r"\b(?:uk|british)[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?)\s+only\b",
+    r"\b(?:(?:uk|british|irish)[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?)\s+only|(?:uk|british)[-\s]+only(?=\s*(?:$|[,.;:!?)—–-])))\b",
     re.IGNORECASE,
 )
 _HARD_ALT_OR_LIMIT_RE = re.compile(
-    r"\b(?:settled(?:\s+status)?|pre[-\s]?settled|indefinite\s+leave|ilr|(?:existing|current)\s+right\s+to\s+work|already\s+(?:have|hold)\s+(?:the\s+|a\s+)?right\s+to\s+work|right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?\s+already|to\s+work\s+immediately|without\s+(?:a\s+)?(?:visa|sponsorship)|no\s+(?:visa|sponsorship)|(?:sc|dv|security)\s+clearance|(?:uk|british|irish)\s+(?:citizens?|nationals?|passports?|residents?))\b",
+    r"\b(?:settled(?:\s+status)?|pre[-\s]?settled|indefinite\s+leave|ilr|(?:existing|current)\s+right\s+to\s+work|already\s+(?:have|hold)\s+(?:the\s+|a\s+)?right\s+to\s+work|right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?\s+already|to\s+work\s+immediately|(?:before|prior\s+to)\s+(?:applying|application|your\s+interview)|at\s+(?:the\s+time\s+of\s+)?application|without\s+(?:a\s+)?(?:visa|sponsorship)|no\s+(?:visa|sponsorship)|(?:sc|dv|security)\s+clearance|(?:uk|british|irish)\s+(?:citizens?|nationals?|passports?|residents?))\b",
     re.IGNORECASE,
 )
 _HARMLESS_ALT_TAIL_RE = re.compile(
@@ -1780,7 +1780,7 @@ def _classify_restriction_sponsor_mention(text: str) -> str:
 
 
 _CROSS_SENTENCE_ROLE_OPENER_RE = re.compile(
-    r"^\s*(?:(?:\d{1,4}\s*[–—-]\s*|\(\s*for\s+(?:this|the|all|our|uk)\s+[^)]{1,30}\)\s*|(?:for|in)\s+(?:(?:this|the|all|our)\s+(?:(?:uk[-\s]?based|uk|permanent|fixed[-\s]?term|temporary|full[-\s]?time|part[-\s]?time)\s+)?(?:roles?|posts?|positions?|vacancies|jobs?|opportunities)|uk[-\s]?based\s+(?:roles?|posts?|positions?)|security\s+reasons)|(?:residency|residence|nationality|citizenship|passport|security|eligibility|requirements?|right\s+to\s+work)(?=\s*:)|(?:please\s+)?note(?:\s+that)?|nb|important|sorry|strictly|open\s+to|unfortunately|regrettably|sadly|no(?=\s*[,:—–-]))(?:\s*[:,—–-]\s*|\s+|$))+",
+    r"^\s*(?:(?:\d{1,4}\s*[–—-]\s*|\(\s*for\s+(?:this|the|all|our|uk)\s+[^)]{1,30}\)\s*|(?:for|in)\s+(?:(?:this|the|all|our)\s+(?:(?:uk[-\s]?based|uk|permanent|fixed[-\s]?term|temporary|full[-\s]?time|part[-\s]?time)\s+)?(?:roles?|posts?|positions?|vacancies|jobs?|opportunities)|uk[-\s]?based\s+(?:roles?|posts?|positions?)|security\s+reasons)|(?:residency|residence|nationality|citizenship|passport|security(?:\s+(?:clearance|vetting|requirements?))?|clearance|vetting|eligibility|requirements?|right\s+to\s+work|work\s+authori[sz]ation|visa(?:\s+(?:&|and)\s+sponsorship|\s+sponsorship)?|sponsorship(?:\s+(?:&|and)\s+visa)?)(?=\s*:)|(?:please\s+)?note(?:\s+that)?|nb|important|sorry|strictly|open\s+to|unfortunately|regrettably|sadly|no(?=\s*[,:—–-]))(?:\s*[:,—–-]\s*|\s+|$))+",
     re.IGNORECASE,
 )
 _CROSS_SENTENCE_EXCLUSION_SHAPE_RE = re.compile(
@@ -1872,7 +1872,14 @@ def _eval_cross_sentence_nationality_exclusion(text: str) -> str:
     overseas_verdict = "" if overseas_cls == "harmless" else overseas_cls
     if cond_m:
         after_cond = s[cond_m.end():]
-        if _eval_not_open_overseas(after_cond) != "no" and not _CONDITIONAL_TAIL_BLANKET_EXCLUSION_RE.search(after_cond):
+        if _CONDITIONAL_TAIL_BLANKET_EXCLUSION_RE.search(after_cond):
+            mention = _classify_restriction_sponsor_mention(s)
+            if mention == "positive_yes":
+                return ""
+            if mention == "ambiguous_none":
+                return "none"
+            return "no"
+        if _eval_not_open_overseas(after_cond) != "no":
             return overseas_verdict or "none"
     had_explicit_role_context = bool(_FOR_EXPLICIT_ROLE_OPENER_RE.search(s))
     core = _CROSS_SENTENCE_ROLE_OPENER_RE.sub("", s).strip()
@@ -1960,7 +1967,14 @@ def _eval_ambiguous_bare_label_restriction(text: str) -> str:
     overseas_verdict = "" if overseas_cls == "harmless" else overseas_cls
     if cond_m:
         after_cond = s[cond_m.end():]
-        if _eval_not_open_overseas(after_cond) != "no" and not _CONDITIONAL_TAIL_BLANKET_EXCLUSION_RE.search(after_cond):
+        if _CONDITIONAL_TAIL_BLANKET_EXCLUSION_RE.search(after_cond):
+            mention = _classify_restriction_sponsor_mention(s)
+            if mention == "positive_yes":
+                return ""
+            if mention == "ambiguous_none":
+                return "none"
+            return "no"
+        if _eval_not_open_overseas(after_cond) != "no":
             return overseas_verdict or "none"
     had_explicit_role_context = bool(_FOR_EXPLICIT_ROLE_OPENER_RE.search(s))
     ambiguous_group_prefix = False
