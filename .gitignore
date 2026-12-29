@@ -24,12 +24,8 @@ history_*.json
 *.html
 neudata_ashby.json
 
-# Local agent / editor folders (track governance rules & hooks, ignore scratch/receipts)
-.agents/*
-!.agents/rules/
-.agents/rules/*
-!.agents/rules/multi-agent-governance.md
-!.agents/hooks.json
+# Local agent / editor folders (public repo: keep internal agent rules/hooks/receipts untracked)
+.agents/
 .wrangler/
 .DS_Store
 Thumbs.db
