@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1948_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1948)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1948)
+    def test_all_1990_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1990)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1990)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1776,20 +1776,42 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 "Work authorisation: UK only.",
                 "Work authorization: UK only.",
                 "Clearance: UK only.",
+                # Rev 48 B1/B2 controls
+                "London office - UK applicants only, thoughts? Email us.",
+                "Unfortunately we cannot sponsor this role, interested? Apply now.",
+                "If you are a UK resident please apply, UK applicants only, sounds good? Apply now.",
+                "If you are a UK resident please apply, overseas applicants need not apply, keen? Apply now.",
+                "Will not consider overseas applicants, sounds good? Apply now.",
+                "Are not accepting overseas applicants, keen? Apply now.",
+                "Can not accept overseas applicants, thoughts? Email us.",
+                "You must have a UK passport or share code when applying.",
+                "You must have a UK passport or other proof of right to work to apply.",
+                "You must have a UK passport or share code at time of application.",
+                "You must have a UK passport or share code at the point of application.",
+                "If you are a UK resident please apply, only UK applicants will be considered.",
+                "If you are a UK resident please apply, we can only accept UK applicants.",
+                "If you are a UK resident please apply, UK passport holders only.",
+                "If you are a UK resident please apply, UK-based applicants only.",
             ):
                 txt = f"We offer visa sponsorship.{gap} {r46_no}"
-                self.assertEqual(read_sponsorship_wording("Software Engineer", txt)["signal"], "no", f"Rev46-47 control: {txt!r}")
+                self.assertEqual(read_sponsorship_wording("Software Engineer", txt)["signal"], "no", f"Rev46-48 control: {txt!r}")
             for r46_none in (
-                "London office - UK applicants only, thoughts? Email us.",
+                "London office - UK applicants only, curious? Email us.",
+                "Will not consider overseas applicants, curious? Apply now.",
                 "You must have a UK passport or right to work in the UK.",
                 "You must have a UK passport or the right to work in the UK.",
                 "You must have a UK passport or another government ID.",
                 "You must be a UK resident by month two.",
+                "You must be a UK passport holder or right to work in the UK.",
+                "UK passport required or right to work in the UK.",
+                "You must hold a UK work permit or right to work in the UK.",
+                "You must be British or hold right to work in the UK.",
+                "If you are a UK resident, this is not a UK only role.",
                 "Visa sponsorship: UK only.",
                 "Sponsorship: UK only.",
             ):
                 txt = f"We offer visa sponsorship.{gap} {r46_none}"
-                self.assertEqual(read_sponsorship_wording("Software Engineer", txt)["signal"], "none", f"Rev46 fail-safe: {txt!r}")
+                self.assertEqual(read_sponsorship_wording("Software Engineer", txt)["signal"], "none", f"Rev46-48 fail-safe: {txt!r}")
             for r46_yes in (
                 "Must applicants be British? No.",
                 "You must have a UK passport or other proof of right to work.",
@@ -1798,9 +1820,34 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 "You must be a UK resident by the time you start.",
                 "You must be a UK resident from your first day.",
                 "You must have a UK passport or national ID card.",
+                "Candidates must be UK residents on their start date.",
+                "Applicants must be UK residents by the time they start.",
             ):
                 txt = f"We offer visa sponsorship.{gap} {r46_yes}"
-                self.assertEqual(read_sponsorship_wording("Software Engineer", txt)["signal"], "yes", f"Rev46 sponsor: {txt!r}")
+                self.assertEqual(read_sponsorship_wording("Software Engineer", txt)["signal"], "yes", f"Rev46-48 sponsor: {txt!r}")
+        for r48_no in (
+            "We do not offer visa sponsorship, interested? Apply now.",
+            "We cannot offer visa sponsorship, any questions? Email us.",
+            "No visa sponsorship available, got any questions? Email us.",
+            "We offer visa sponsorship for this role; not open to overseas applicants, interested? Apply now.",
+            "We offer visa sponsorship for this role - UK applicants only, interested? Apply now.",
+            "<p>We offer visa sponsorship for this role.</p><table><tr><td>Residency</td><td>UK only</td></tr></table>",
+            "<p>We offer visa sponsorship for this role.</p><table><tr><td>Work authorisation</td><td>UK only</td></tr></table>",
+            "<p>We offer visa sponsorship for this role.</p><dl><dt>Right to work</dt><dd>UK only</dd></dl>",
+            "<p>We offer visa sponsorship for this role.</p><h3>Eligibility</h3><p>UK only</p>",
+            "We offer visa sponsorship for this role.\nClearance:\nUK only.",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", r48_no)["signal"], "no", f"Rev48 B1/B3 no: {r48_no!r}")
+        for r48_yes in (
+            "We offer visa sponsorship for this role.\nLocation:\nUK only.",
+            "<p>We offer visa sponsorship for this role.</p><table><tr><td>Location</td><td>UK only</td></tr></table>",
+            "<p>We offer visa sponsorship for this role.</p><dl><dt>Location</dt><dd>UK only</dd></dl>",
+            "<p>We offer visa sponsorship for this role.</p><h3>Location</h3><p>UK only</p>",
+            "We offer visa sponsorship for this role.\nRelocation support:\nUK residents only.",
+            "<p>We offer visa sponsorship for this role.</p><table><tr><td>Relocation support</td><td>UK residents only</td></tr></table>",
+            "<p>We offer visa sponsorship for this role.</p><table><tr><td>Travel</td><td>UK only</td></tr></table>",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", r48_yes)["signal"], "yes", f"Rev48 B3 yes: {r48_yes!r}")
 
         # Rev 42 B2 whole-advert bidirectional scan across 1-5 neutral filler sentences in BOTH orders
         fillers = [
@@ -2806,6 +2853,13 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "visa_routes": "Skilled Worker", "desc_plain": "We offer visa sponsorship for this role. You must have a UK passport or the right to work in the UK."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "visa_routes": "Skilled Worker", "desc_plain": "We offer visa sponsorship for this role. If you are a UK resident please apply, overseas applicants need not apply."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "visa_routes": "Skilled Worker", "desc_plain": "We offer visa sponsorship for this role. Residency: UK only (no exceptions)."}, "as_of": "2027-01-02"},
+            # Rev 48 cross-process parity checks (Option B B1/B2/B3 + plural start dates)
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "visa_routes": "Skilled Worker", "desc_plain": "We do not offer visa sponsorship, interested? Apply now."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "visa_routes": "Skilled Worker", "desc_plain": "We offer visa sponsorship for this role. You must have a UK passport or share code when applying."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "visa_routes": "Skilled Worker", "desc_plain": "We offer visa sponsorship for this role. You must be a UK passport holder or right to work in the UK."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "visa_routes": "Skilled Worker", "desc_plain": "We offer visa sponsorship for this role. If you are a UK resident please apply, only UK applicants will be considered."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "visa_routes": "Skilled Worker", "desc_plain": "<p>We offer visa sponsorship for this role.</p><table><tr><td>Location</td><td>UK only</td></tr></table>"}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "visa_routes": "Skilled Worker", "desc_plain": "<p>We offer visa sponsorship for this role.</p><table><tr><td>Residency</td><td>UK only</td></tr></table>"}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}

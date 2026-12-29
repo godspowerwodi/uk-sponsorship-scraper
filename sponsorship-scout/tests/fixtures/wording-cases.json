@@ -7883,7 +7883,7 @@
     },
     {
       "text": "We offer visa sponsorship for this role. London office - UK applicants only, thoughts? Email us.",
-      "want": "none"
+      "want": "no"
     },
     {
       "text": "We offer visa sponsorship for this role. Must applicants be British? No.",
@@ -8027,6 +8027,174 @@
     },
     {
       "text": "We offer visa sponsorship for this role. Clearance: UK only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. London office - UK applicants only, curious? Email us.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. Unfortunately we cannot sponsor this role, interested? Apply now.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for senior roles. However, we cannot offer visa sponsorship for this role, any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available. Sorry, no visa sponsorship for this post, got any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We do not offer visa sponsorship, interested? Apply now.",
+      "want": "no"
+    },
+    {
+      "text": "We cannot offer visa sponsorship, any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "No visa sponsorship available, got any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role; not open to overseas applicants, interested? Apply now.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role - UK applicants only, interested? Apply now.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident please apply, UK applicants only, sounds good? Apply now.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident please apply, overseas applicants need not apply, keen? Apply now.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Will not consider overseas applicants, sounds good? Apply now.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Are not accepting overseas applicants, keen? Apply now.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Can not accept overseas applicants, thoughts? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Will not consider overseas applicants, curious? Apply now.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must have a UK passport or share code when applying.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must have a UK passport or other proof of right to work to apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must have a UK passport or share code at time of application.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must have a UK passport or share code at the point of application.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK passport holder or right to work in the UK.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK passport required or right to work in the UK.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must hold a UK work permit or right to work in the UK.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be British or hold right to work in the UK.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident please apply, only UK applicants will be considered.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident please apply, we can only accept UK applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident please apply, UK passport holders only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident please apply, UK-based applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident, this is not a UK only role.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Candidates must be UK residents on their start date.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Applicants must be UK residents by the time they start.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role.\nLocation:\nUK only.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship for this role.</p><table><tr><td>Location</td><td>UK only</td></tr></table>",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship for this role.</p><dl><dt>Location</dt><dd>UK only</dd></dl>",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship for this role.</p><h3>Location</h3><p>UK only</p>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role.\nRelocation support:\nUK residents only.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship for this role.</p><table><tr><td>Relocation support</td><td>UK residents only</td></tr></table>",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship for this role.</p><table><tr><td>Travel</td><td>UK only</td></tr></table>",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship for this role.</p><table><tr><td>Residency</td><td>UK only</td></tr></table>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship for this role.</p><table><tr><td>Work authorisation</td><td>UK only</td></tr></table>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship for this role.</p><dl><dt>Right to work</dt><dd>UK only</dd></dl>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship for this role.</p><h3>Eligibility</h3><p>UK only</p>",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role.\nClearance:\nUK only.",
       "want": "no"
     }
   ]
