@@ -3720,6 +3720,201 @@
       "text": "- Visa sponsorship available\n- Unable to offer hybrid working",
       "want": "yes",
       "note": "Rev17: bullet Unable to offer hybrid working stays yes"
+    },
+    {
+      "text": "Visa sponsorship is available with no visa fees. Right to work is required before your start date.",
+      "want": "yes",
+      "note": "Rev18 R14: passive offer + no visa fees + routine RTW before start (same-line) stays yes"
+    },
+    {
+      "text": "<p>Visa sponsorship is available with no visa fees.</p><p>Right to work is required before your start date.</p>",
+      "want": "yes",
+      "note": "Rev18 R14: passive offer + no visa fees + routine RTW before start (<p>) stays yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship is available with no visa fees.</li><li>Right to work is required before your start date.</li></ul>",
+      "want": "yes",
+      "note": "Rev18 R14: passive offer + no visa fees + routine RTW before start (<li>) stays yes"
+    },
+    {
+      "text": "Visa sponsorship available, no visa fees. Current right to work not needed.",
+      "want": "yes",
+      "note": "Rev18 R14: bare offer + no visa fees + current RTW not needed (same-line) stays yes"
+    },
+    {
+      "text": "<p>Visa sponsorship available, no visa fees.</p><p>Current right to work not needed.</p>",
+      "want": "yes",
+      "note": "Rev18 R14: bare offer + no visa fees + current RTW not needed (<p>) stays yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available, no visa fees.</li><li>Current right to work not needed.</li></ul>",
+      "want": "yes",
+      "note": "Rev18 R14: bare offer + no visa fees + current RTW not needed (<li>) stays yes"
+    },
+    {
+      "text": "Full visa sponsorship provided, no visa fees. Existing right to work holders are also welcome.",
+      "want": "yes",
+      "note": "Rev18 R14: full provided + no visa fees + existing RTW holders welcome (same-line) stays yes"
+    },
+    {
+      "text": "<p>Full visa sponsorship provided, no visa fees.</p><p>Existing right to work holders are also welcome.</p>",
+      "want": "yes",
+      "note": "Rev18 R14: full provided + no visa fees + existing RTW holders welcome (<p>) stays yes"
+    },
+    {
+      "text": "<ul><li>Full visa sponsorship provided, no visa fees.</li><li>Existing right to work holders are also welcome.</li></ul>",
+      "want": "yes",
+      "note": "Rev18 R14: full provided + no visa fees + existing RTW holders welcome (<li>) stays yes"
+    },
+    {
+      "text": "Visa sponsorship is available, no visa needed to apply. Proof of right to work required on day one.",
+      "want": "yes",
+      "note": "Rev18 R14: passive offer + no visa needed + proof of RTW day one (same-line) stays yes"
+    },
+    {
+      "text": "<p>Visa sponsorship is available, no visa needed to apply.</p><p>Proof of right to work required on day one.</p>",
+      "want": "yes",
+      "note": "Rev18 R14: passive offer + no visa needed + proof of RTW day one (<p>) stays yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship is available, no visa needed to apply.</li><li>Proof of right to work required on day one.</li></ul>",
+      "want": "yes",
+      "note": "Rev18 R14: passive offer + no visa needed + proof of RTW day one (<li>) stays yes"
+    },
+    {
+      "text": "Visa sponsorship: Yes, no visa fees. Right to work required before start.",
+      "want": "yes",
+      "note": "Rev18 R14: KV Yes + no visa fees + RTW before start (same-line) stays yes"
+    },
+    {
+      "text": "<p>Visa sponsorship: Yes, no visa fees.</p><p>Right to work required before start.</p>",
+      "want": "yes",
+      "note": "Rev18 R14: KV Yes + no visa fees + RTW before start (<p>) stays yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship: Yes, no visa fees.</li><li>Right to work required before start.</li></ul>",
+      "want": "yes",
+      "note": "Rev18 R14: KV Yes + no visa fees + RTW before start (<li>) stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa needed. You must be a UK citizen.",
+      "want": "no",
+      "note": "Rev18 R14: bare dash + no visa needed + must be UK citizen -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. of vacancies: 4 - UK applicants only",
+      "want": "no",
+      "note": "Rev18 R1: dash No. of vacancies + dash UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. of vacancies: 4. UK applicants only.",
+      "want": "no",
+      "note": "Rev18 R1: dash No. of vacancies + period UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nUK applicants only",
+      "want": "no",
+      "note": "Rev18 R1: newline No. of vacancies + UK applicants only -> no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. of vacancies: 4</li><li>UK applicants only</li></ul>",
+      "want": "no",
+      "note": "Rev18 R1: li No. of vacancies + UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. Vacancies: 4",
+      "want": "yes",
+      "note": "Rev18 R1: dash No. Vacancies stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. Positions: 2",
+      "want": "yes",
+      "note": "Rev18 R1: newline No. Positions stays yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. required: 3</li></ul>",
+      "want": "yes",
+      "note": "Rev18 R1: li No. required stays yes"
+    },
+    {
+      "text": "<p>Visa sponsorship available</p><p>No. employees: 200</p>",
+      "want": "yes",
+      "note": "Rev18 R1: p No. employees stays yes"
+    },
+    {
+      "text": "Visa sponsorship available: No. of vacancies 4",
+      "want": "yes",
+      "note": "Rev18 R1: colon No. of vacancies stays yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unable to offer hybrid working or visa sponsorship",
+      "want": "no",
+      "note": "Rev18 R2: compound sibling bullet unable hybrid or visa sponsorship -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available for hybrid working or visa sponsorship",
+      "want": "no",
+      "note": "Rev18 R2: compound sibling bullet not available hybrid or visa sponsorship -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Cannot offer remote working or sponsorship",
+      "want": "no",
+      "note": "Rev18 R2: compound sibling bullet cannot offer remote or sponsorship -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- We cannot offer this as we do not hold a licence",
+      "want": "no",
+      "note": "Rev18 R3: bullet we cannot offer this as we do not hold a licence -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- We cannot offer this because we lack a licence",
+      "want": "no",
+      "note": "Rev18 R3: bullet we cannot offer this because we lack a licence -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unable to offer because role is temporary",
+      "want": "no",
+      "note": "Rev18 R3: bullet unable to offer because role is temporary -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available since we are a charity",
+      "want": "no",
+      "note": "Rev18 R3: bullet not available since we are a charity -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not offered as a temporary contract",
+      "want": "no",
+      "note": "Rev18 R3: bullet not offered as a temporary contract -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Cannot offer as we do not have budget",
+      "want": "no",
+      "note": "Rev18 R3: bullet cannot offer as we do not have budget -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees, existing right to work is not required",
+      "want": "yes",
+      "note": "Rev18 R4: existing RTW is not required stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa needed, UK-based only",
+      "want": "no",
+      "note": "Rev18 R4: UK-based only -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No visa fees, UK applicants only",
+      "want": "no",
+      "note": "Rev18 R4: bullet no visa fees + UK applicants only -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- None of our roles are sponsored",
+      "want": "no",
+      "note": "Rev18 R4: bullet none of our roles are sponsored -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa needed, you must be a UK citizen",
+      "want": "no",
+      "note": "Rev18 R4: must be a UK citizen -> no"
     }
   ]
 }

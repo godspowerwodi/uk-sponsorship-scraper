@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_910_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 910)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 910)
+    def test_all_949_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 949)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 949)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -239,6 +239,10 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "No. of posts: 2",
             "No. of positions: 3",
             "No. of hours: 37.5",
+            "No. Vacancies: 4",
+            "No. Positions: 2",
+            "No. required: 3",
+            "No. employees: 200",
             "No visa needed to apply, right to work checks after offer",
             "No visa needed, UK applicants and international applicants welcome",
             "No visa needed. Right to work is not required.",
@@ -330,6 +334,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 "No. of posts: 2",
                 "No. of positions: 3",
                 "No. of hours: 37.5",
+                "No. Vacancies: 4",
+                "No. Positions: 2",
             ):
                 text = f"{label} - {no1}"
                 res = read_sponsorship_wording("Software Engineer", text)
@@ -347,6 +353,39 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 ):
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "yes", f"INV-B [{layout}] '{text}' must remain 'yes', got {res}")
+
+        # Rev 18 INV-B: Passive/full offers + no visa fees/needed + routine RTW wording MUST stay "yes" across same-line, <p> and <li>
+        for s1, s2 in (
+            ("Visa sponsorship is available with no visa fees.", "Right to work is required before your start date."),
+            ("Visa sponsorship available, no visa fees.", "Current right to work not needed."),
+            ("Full visa sponsorship provided, no visa fees.", "Existing right to work holders are also welcome."),
+            ("Visa sponsorship is available, no visa needed to apply.", "Proof of right to work required on day one."),
+            ("Visa sponsorship: Yes, no visa fees.", "Right to work required before start."),
+        ):
+            for layout, text in (
+                ("same-line", f"{s1} {s2}"),
+                ("p", f"<p>{s1}</p><p>{s2}</p>"),
+                ("li", f"<ul><li>{s1}</li><li>{s2}</li></ul>"),
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "yes", f"Rev18 INV-B [{layout}] '{text}' got {res}")
+
+        # Rev 18 INV-A: Compound sibling bullets & No. of vacancies + UK-only restriction MUST return "no"
+        for text in (
+            "Visa sponsorship available - No. of vacancies: 4 - UK applicants only",
+            "Visa sponsorship available - No. of vacancies: 4. UK applicants only.",
+            "Visa sponsorship available\nNo. of vacancies: 4\nUK applicants only",
+            "<ul><li>Visa sponsorship available</li><li>No. of vacancies: 4</li><li>UK applicants only</li></ul>",
+            "- Visa sponsorship available\n- Unable to offer hybrid working or visa sponsorship",
+            "- Visa sponsorship available\n- Not available for hybrid working or visa sponsorship",
+            "- Visa sponsorship available\n- Cannot offer remote working or sponsorship",
+            "- Visa sponsorship available\n- We cannot offer this as we do not hold a licence",
+            "- Visa sponsorship available\n- Cannot offer as we do not have budget",
+            "- Visa sponsorship available\n- None of our roles are sponsored",
+            "- Visa sponsorship available\n- No visa fees, UK applicants only",
+        ):
+            res = read_sponsorship_wording("Software Engineer", text)
+            self.assertEqual(res["signal"], "no", f"Rev18 INV-A '{text}' got {res}")
 
         # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
         perf_probes = [
