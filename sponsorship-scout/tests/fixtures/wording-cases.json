@@ -6212,6 +6212,158 @@
     {
       "text": "We offer visa sponsorship to applicants already in the UK. Not open to Graduate visa holders.",
       "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship and relocation support (UK residents only).",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship — Location: Remote (UK only).",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship and cycle to work scheme (UK residents only).",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship<br>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for UK citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship to UK citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship, UK citizens only; we also sponsor Tier 2 transfers.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship although overseas applicants need not apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship though UK citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship yet not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship: UK citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship / UK citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship [Restricted to UK citizens].",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship\n[Strictly UK citizens only]",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship (UK citizens only).",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship (not open to overseas applicants).",
+      "want": "no"
+    },
+    {
+      "text": "We provide care for people living in the UK and offer visa sponsorship. Not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship and build products for people living in the UK. Not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for candidates already in the UK and overseas applicants. Not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for candidates already in the UK and/or overseas applicants. Not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship to applicants switching from a Student or Graduate visa. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship to applicants switching from a Student/PSW visa. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship to candidates already in the UK, including overseas relocators.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship.\n(Strictly UK citizens only)",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship.\n(For this role, restricted to UK citizens)",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. This role is for UK passport holders only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. This role is open to British passport holders only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship\n(UK & Irish only)",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship\n(British/Irish only)",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Irish or UK citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Irish & British citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. British, Irish, or settled status only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. We will only employ UK passport holders.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. We only employ UK workers.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. We can only consider UK-based workers.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship to applicants switching from a Student visa. Not open to overseas applicants — British applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Candidates need to be British.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must be Irish.",
+      "want": "no"
     }
   ]
 }

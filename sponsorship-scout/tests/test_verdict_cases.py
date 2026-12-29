@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1494_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1494)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1494)
+    def test_all_1532_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1532)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1532)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1029,6 +1029,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             ("rev33-paren-restricted", "Software Engineer", "We offer visa sponsorship\n(Restricted to UK citizens)"),
             ("rev33-3sent-in-uk-passport", "Software Engineer", "We offer visa sponsorship to applicants switching from a Student visa. Not open to overseas applicants. UK residents only. British passport holders only."),
             ("rev33-uk-amp-irish", "Software Engineer", "We offer visa sponsorship. UK & Irish citizens only."),
+            ("rev34-br-not-open-overseas", "Software Engineer", "<p>We offer visa sponsorship<br>Not open to overseas applicants.</p>"),
+            ("rev34-for-uk-citizens", "Software Engineer", "We offer visa sponsorship for UK citizens only."),
+            ("rev34-multi-offer-first-tail", "Software Engineer", "We offer visa sponsorship, UK citizens only; we also sponsor Tier 2 transfers."),
+            ("rev34-care-for-people-in-uk", "Software Engineer", "We provide care for people living in the UK and offer visa sponsorship. Not open to overseas applicants."),
+            ("rev34-reversed-in-uk-and-overseas", "Software Engineer", "We offer visa sponsorship for candidates already in the UK and overseas applicants. Not open to overseas applicants."),
+            ("rev34-standalone-paren-strictly", "Software Engineer", "We offer visa sponsorship.\n(Strictly UK citizens only)"),
+            ("rev34-irish-or-uk", "Software Engineer", "We offer visa sponsorship. Irish or UK citizens only."),
+            ("rev34-must-be-irish", "Software Engineer", "We offer visa sponsorship. Applicants must be Irish."),
         ):
             v = evaluate_sponsorship_verdict({
                 "title": title,
@@ -1039,12 +1047,15 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 "description": desc,
                 "as_of": "2027-01-02",
             })
-            self.assertEqual(v["verdict"], "ruled_out", f"Rev32/33 [{label}] got {v}")
+            self.assertEqual(v["verdict"], "ruled_out", f"Rev32/33/34 [{label}] got {v}")
 
         for label, desc in (
             ("overseas-and-in-uk", "We offer visa sponsorship for overseas applicants and candidates already in the UK."),
             ("bare-switcher-no-excl", "We offer visa sponsorship to applicants switching from a Student visa."),
             ("concessive-lead", "Although most roles are not open to overseas applicants, we offer full visa sponsorship for this role."),
+            ("rev34-relocation-perk-paren", "We offer visa sponsorship and relocation support (UK residents only)."),
+            ("rev34-location-remote-paren", "We offer visa sponsorship — Location: Remote (UK only)."),
+            ("rev34-including-overseas-relocators", "We offer visa sponsorship to candidates already in the UK, including overseas relocators."),
         ):
             v = evaluate_sponsorship_verdict({
                 "title": "Software Engineer",
@@ -1055,8 +1066,20 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 "description": desc,
                 "as_of": "2027-01-02",
             })
-            self.assertEqual(v["verdict"], "confirmed", f"Rev33 [{label}] got {v}")
-            self.assertFalse(v["in_uk_switch_only"], f"Rev33 [{label}] must not overclaim in_uk_switch_only")
+            self.assertEqual(v["verdict"], "confirmed", f"Rev33/34 [{label}] got {v}")
+            self.assertFalse(v["in_uk_switch_only"], f"Rev33/34 [{label}] must not overclaim in_uk_switch_only")
+
+        rev34_coord_switch = evaluate_sponsorship_verdict({
+            "title": "Software Engineer",
+            "company": "Acme UK",
+            "salary_min": 60000,
+            "salary_max": 70000,
+            "sponsor_routes": "Skilled Worker",
+            "description": "We offer visa sponsorship to applicants switching from a Student or Graduate visa. Not open to overseas applicants.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(rev34_coord_switch["verdict"], "confirmed")
+        self.assertTrue(rev34_coord_switch["in_uk_switch_only"])
 
         care_paren_in_uk = evaluate_sponsorship_verdict({
             "title": "Senior Care Worker",
@@ -1914,6 +1937,10 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "GP Surgery Manager", "company": "NHS Trust", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/36", "salary": "£65,048", "salary_max": 65048, "desc_plain": "Manage GP surgery operations. Not all roles are eligible for visa sponsorship."}, "as_of": "2027-01-02"},
             {"job": {"title": "ST4 Cardiology - Buyer", "company": "NHS Trust", "salary": "£38,000", "salary_max": 38000, "desc_plain": "Cardiology procurement buyer."}, "as_of": "2027-01-02"},
             {"job": {"title": "Teacher", "company": "Nails Academy", "salary": "£33,000", "salary_max": 33000, "desc_plain": "Teach nail courses."}, "as_of": "2027-01-02"},
+            # Rev 34 cross-process in_uk_switch_only / in_uk_scoped parity checks
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship to applicants switching from a Student or Graduate visa. Not open to overseas applicants."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship and relocation support (UK residents only)."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We provide care for people living in the UK and offer visa sponsorship. Not open to overseas applicants."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
@@ -1928,7 +1955,7 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "for await (const chunk of process.stdin) raw += chunk;\n"
             "const { items, wordings } = JSON.parse(raw);\n"
             "const results = items.map((j) => evaluateSponsorshipVerdict(j));\n"
-            "const wordingResults = wordings.map((w) => readSponsorshipWording(w).signal);\n"
+            "const wordingResults = wordings.map((w) => { const r = readSponsorshipWording(w); return { signal: r.signal, inUkScoped: Boolean(r.inUkScoped) }; });\n"
             "process.stdout.write(JSON.stringify({ ruleCount: SOC_RULES.length, results, wordingResults }));\n"
         )
         wording_texts = [c["text"] for c in self.wording_cases]
@@ -1942,15 +1969,17 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         payload = json.loads(proc.stdout)
         self.assertEqual(len(SOC_RULES), payload["ruleCount"], "JS and Python SOC_RULES count must match 1:1")
 
-        for idx, (txt, js_sig) in enumerate(zip(wording_texts, payload["wordingResults"])):
-            py_sig = read_sponsorship_wording(txt)["signal"]
-            self.assertEqual(py_sig, js_sig, f"Wording parity mismatch #{idx} ({txt!r}): py={py_sig} vs js={js_sig}")
+        for idx, (txt, js_w) in enumerate(zip(wording_texts, payload["wordingResults"])):
+            py_w = read_sponsorship_wording(txt)
+            self.assertEqual(py_w["signal"], js_w["signal"], f"Wording parity mismatch #{idx} ({txt!r}): py={py_w} vs js={js_w}")
+            self.assertEqual(bool(py_w.get("in_uk_scoped", False)), bool(js_w["inUkScoped"]), f"in_uk_scoped parity mismatch #{idx} ({txt!r}): py={py_w} vs js={js_w}")
 
         for idx, (inp, js_res) in enumerate(zip(all_inputs, payload["results"])):
             py_res = evaluate_sponsorship_verdict(inp)
             self.assertEqual(py_res["verdict"], js_res["verdict"], f"Parity mismatch #{idx} ({inp['title']}): py={py_res} vs js={js_res}")
             self.assertEqual(py_res["verdict_label"], js_res["verdict_label"])
             self.assertEqual(py_res["in_uk_only"], js_res["in_uk_only"])
+            self.assertEqual(bool(py_res.get("in_uk_switch_only", False)), bool(js_res.get("in_uk_switch_only", False)))
             self.assertEqual(py_res["effective_salary_annual"], js_res["effective_salary_annual"])
             self.assertEqual(py_res["sponsorship_confirmed"], js_res["sponsorship_confirmed_effective"])
             self.assertEqual(py_res["verdict_reasons"], js_res["verdict_reasons"], f"Reasons mismatch #{idx} ({inp['title']})")
