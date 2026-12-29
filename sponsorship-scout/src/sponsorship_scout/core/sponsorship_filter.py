@@ -778,16 +778,58 @@ _OVERSEAS_APPLICANT_OR_PERSON_AFTER_RE = re.compile(
 )
 _ANY_NOT_OPEN_OVERSEAS_RE = re.compile(r"\bnot\s+(?:open|available)\s+to\s+(?:overseas|international)\b", re.IGNORECASE)
 _DIRECT_OVERSEAS_EXCLUSION_RE = re.compile(
-    r"\b(?:not\s+(?:open|available)\s+to\s+(?:(?:applicants?|candidates?|people|individuals?|workers?|staff|nurses?|doctors?|teachers?|engineers?|students?|graduates?|professionals?|consultants?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+the\s+(?:uk|united\s+kingdom))|foreign\s+(?:nationals?|citizens?|applicants?|candidates?|workers?)|non[-\s]?uk\s+(?:nationals?|citizens?|applicants?|candidates?|residents?|workers?)|(?:graduate|psw|post[-\s]?study\s+work|student|skilled\s+worker)\s+visa\s+holders?)|(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|are\s+(?:unable|not\s+able)\s+to|unable\s+to)\s+(?:accept|consider|entertain|process|progress|hire|recruit|employ)\s+(?:applications?\s+from\s+)?(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|visa\s+holders?|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)\b|(?:overseas|abroad|outside\s+the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|$))|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|$)))|(?:(?:are|is)\s+not|'re\s+not)\s+(?:accepting|considering|entertaining|hiring|recruiting)\s+(?:applications?\s+from\s+)?(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|visa\s+holders?|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)\b|(?:overseas|abroad|outside\s+the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|$))|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|$)))|(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+the\s+(?:uk|united\s+kingdom)))\b[^,.;:\n]{0,35}\b(?:need\s+not\s+apply|(?:do\s+not|don't|cannot|can\s+not|can't|will\s+not|won't)\s+apply|(?:(?:are|is)\s+not|(?:will\s+not|won't|cannot|can\s+not|can't)\s+be)\s+(?:eligible|considered|accepted|shortlisted|progressed))\b|(?:overseas|international|non[-\s]?uk)\b[^.;:\n]{0,25},\s*need\s+not\s+apply\b)",
+    r"\b(?:not\s+(?:open|available)\s+to\s+(?:(?:applicants?|candidates?|people|individuals?|workers?|staff|nurses?|doctors?|teachers?|engineers?|students?|graduates?|professionals?|consultants?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))|foreign\s+(?:nationals?|citizens?|applicants?|candidates?|workers?)|non[-\s]?uk\s+(?:nationals?|citizens?|applicants?|candidates?|residents?|workers?)|(?:graduate|psw|post[-\s]?study\s+work|student|skilled\s+worker)\s+visa\s+holders?)|(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|are\s+(?:unable|not\s+able)\s+to|unable\s+to)\s+(?:accept|consider|entertain|process|progress|hire|recruit|employ)\s+(?:applications?\s+from\s+)?(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|visa\s+holders?|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)\b|(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|$))|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|$)))|(?:(?:are|is)\s+not|'re\s+not)\s+(?:accepting|considering|entertaining|hiring|recruiting)\s+(?:applications?\s+from\s+)?(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|visa\s+holders?|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)\b|(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|$))|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom))(?=\s*(?:[,.;:!?)—–-]|$)))|(?:(?:overseas|international|non[-\s]?uk|foreign)\s+(?:applications?|applicants?|candidates?|nationals?|citizens?|workers?|staff|employees?|students?|graduates?|individuals?|people|nurses?|doctors?|teachers?|engineers?|carers?|professionals?|consultants?)|(?:applications?|applicants?|candidates?)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom)))\b[^,.;:\n]{0,35}\b(?:need\s+not\s+apply|(?:do\s+not|don't|cannot|can\s+not|can't|will\s+not|won't)\s+apply|(?:(?:are|is)\s+not|(?:will\s+not|won't|cannot|can\s+not|can't)\s+be)\s+(?:eligible|considered|accepted|shortlisted|progressed))\b|(?:overseas|international|non[-\s]?uk)\b[^.;:\n]{0,25},\s*need\s+not\s+apply\b)|(?:^|[.;:!?—–(\[]\s*)no\s+(?:(?:overseas|international|non[-\s]?uk)\s+(?:applicants?|candidates?|applications?)|applications?\s+from\s+(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom)))(?=\s*(?:[,.;:!?)—–-]|$))",
     re.IGNORECASE,
 )
+
+_OVERSEAS_CONDITIONAL_INSIDE_RE = re.compile(
+    r"\b(?:without|unless|until|except|lacking|who\s+(?:do\s+not|don't|have\s+not|haven't|lack|fail|are\s+not|aren't)|failing\s+to|prior\s+to|before\s+(?:obtaining|passing|gaining|achieving|completing|receiving|holding))\b",
+    re.IGNORECASE,
+)
+_OVERSEAS_CONDITIONAL_OR_AGENCY_TAIL_RE = re.compile(
+    r"^\s*(?:,\s*)?(?:unless|until|without|except(?:\s+(?:where|when|if|those|for\s+those))?|if\s+(?:they|you|applicants?|candidates?)\b|who\s+(?:do\s+not|don't|have\s+not|haven't|lack|fail|are\s+not|aren't)\b|lacking\b|failing\s+to\b|prior\s+to\b|before\s+(?:obtaining|passing|gaining|achieving|completing|receiving|holding)\b|(?:through|via|from)\s+(?:recruitment\s+|employment\s+|staffing\s+)?(?:agenc(?:y|ies)|recruiters?|headhunters?|third[-\s]?part(?:y|ies)|intermediaries)\b)",
+    re.IGNORECASE,
+)
+_OVERSEAS_VERB_FOR_TARGET_TAIL_RE = re.compile(
+    r"\b(?:eligible|considered|accepted|shortlisted|progressed|hired|recruited|employed)$",
+    re.IGNORECASE,
+)
+_OVERSEAS_ROLE_OR_SPONSORSHIP_FOR_TARGET_RE = re.compile(
+    r"^\s+for\s+(?:(?:this|the|our|any)\s+(?:(?:full[-\s]?time|part[-\s]?time|permanent|fixed[-\s]?term|advertised)\s+)?(?:role|post|position|vacancy|job|opportunity|employment|appointment)|(?:uk\s+|work\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+)?(?:visa\s+)?sponsorship|a\s+(?:uk\s+|work\s+|skilled\s+worker\s+)?visa|apply(?:ing)?|consideration|shortlisting|interview)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_qualified_or_perk_overseas_match(match_text: str, after_match: str) -> bool:
+    if _OVERSEAS_CONDITIONAL_INSIDE_RE.search(match_text):
+        return True
+    if _OVERSEAS_CONDITIONAL_OR_AGENCY_TAIL_RE.search(after_match):
+        return True
+    if (
+        _OVERSEAS_VERB_FOR_TARGET_TAIL_RE.search(match_text)
+        and re.match(r"^\s+for\b", after_match, re.IGNORECASE)
+        and not _OVERSEAS_ROLE_OR_SPONSORSHIP_FOR_TARGET_RE.search(after_match)
+    ):
+        return True
+    return False
+
+
+def _has_unqualified_direct_overseas_exclusion(text: str) -> bool:
+    s = str(text or "")
+    if not s:
+        return False
+    for m in _DIRECT_OVERSEAS_EXCLUSION_RE.finditer(s):
+        after = s[m.end():]
+        if not _is_qualified_or_perk_overseas_match(m.group(0), after):
+            return True
+    return False
 
 
 def _eval_not_open_overseas(text: str) -> str:
     s = str(text or "")
     if not s:
         return ""
-    if _DIRECT_OVERSEAS_EXCLUSION_RE.search(s):
+    if _has_unqualified_direct_overseas_exclusion(s):
         return "no"
     saw_ambiguous = False
     for m in _ANY_NOT_OPEN_OVERSEAS_RE.finditer(s):
@@ -803,14 +845,22 @@ def _eval_not_open_overseas(text: str) -> str:
             if _COORDINATED_OVERSEAS_PERSON_TAIL_RE.search(rest):
                 return "no"
             continue
-        if _OVERSEAS_APPLICANT_OR_PERSON_AFTER_RE.search(after):
+        pm = _OVERSEAS_APPLICANT_OR_PERSON_AFTER_RE.search(after)
+        if pm:
+            post_person = after[pm.end():]
+            if _OVERSEAS_CONDITIONAL_OR_AGENCY_TAIL_RE.search(post_person):
+                continue
             return "no"
         saw_ambiguous = True
     return "none" if saw_ambiguous else ""
 
 
 _IN_UK_OFFER_IMMEDIATE_TAIL_RE = re.compile(
-    r"^\s*(?:(?:(?:a|an|uk|work|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2|visa)\s+){0,4}(?:visas?|sponsorship|certificates?\s+of\s+sponsorship)\s+)?(?:(?:for|to)\s+(?:(?:all|eligible|qualified|registered|existing|current|suitable)\s+){0,2}(?:applicants?|candidates?|workers?|carers?|care\s+workers?|nurses?|doctors?|clinicians?|graduates?|students?|individuals?|people|those|anyone|visa\s+holders?|switchers?)\s+(?:(?:who\s+are|currently|presently)\s+){0,2}(?:(?:already|currently|presently|residing|living|based|located)\s+(?:in|within)\s+the\s+(?:uk|united\s+kingdom)|switch(?:ers?|ing)?\s+(?:from\s+(?:a\s+|an\s+|their\s+)?(?:student|graduate|psw|skilled\s+worker|health\s+and\s+care|tier\s*2|uk|existing|current)(?:\s*(?:,|\/|\bor\b|\band\b)\s*(?:student|graduate|psw|skilled\s+worker|health\s+and\s+care|tier\s*2))*\s+visas?|visas?|in[-\s]?country|within\s+the\s+uk))|if\s+(?:you|applicants?|candidates?)\s+(?:are\s+)?(?:already|currently|presently|residing|living|based|located)\s+(?:in|within)\s+the\s+(?:uk|united\s+kingdom))",
+    r"^\s*(?:(?:(?:a|an|uk|work|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2|visa)\s+){0,4}(?:visas?|sponsorship|certificates?\s+of\s+sponsorship)\s+)?(?:(?:for|to)\s+(?!(?:a|an|the|our)\s+(?:company|team|office|department|business|organisation|organization|practice|clinic|hospital|trust|branch|site|hub|headquarters|hq)\b)(?:[a-z0-9&/'-]+\s+){1,6}(?:(?:who\s+are|currently|presently)\s+){0,2}(?:(?:already|currently|presently)\s+(?:(?:working|living|residing|based|located|studying|employed|present|physically)\s+)?(?:in|within)\s+the\s+(?:uk|united\s+kingdom)|(?:working|living|residing|based|located)\s+(?:in|within)\s+the\s+(?:uk|united\s+kingdom)|switch(?:ers?|ing)?\s+(?:from\s+(?:a\s+|an\s+|their\s+)?(?:student|graduate|psw|post[-\s]?study\s+work|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2|uk|existing|current)(?:\s*(?:,|\/|\bor\b|\band\b)\s*(?:student|graduate|psw|post[-\s]?study\s+work|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2))*\s+visas?|visas?|in[-\s]?country|within\s+the\s+uk))|(?:for|to)\s+(?:(?:all|eligible|qualified|registered|existing|current|suitable)\s+){0,2}(?:(?:student|graduate|psw|post[-\s]?study\s+work|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2|uk)(?:\s*(?:,|\/|\bor\b|\band\b)\s*(?:student|graduate|psw|post[-\s]?study\s+work|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2))*\s+visa\s+holders?|(?:existing|current)\s+(?:uk\s+)?visa\s+holders?)(?:\s+(?:(?:already|currently|presently|living|residing|based|working)\s+)?(?:in|within)\s+the\s+(?:uk|united\s+kingdom))?\b|if\s+(?:you|applicants?|candidates?)\s+(?:are\s+)?(?:already|currently|presently)\s+(?:(?:working|living|residing|based|located|studying|employed)\s+)?(?:in|within)\s+the\s+(?:uk|united\s+kingdom))",
+    re.IGNORECASE,
+)
+_IN_UK_OVERSEAS_ONLY_SPONSOR_REFUSAL_RE = re.compile(
+    r"^\s*(?:(?:unfortunately|regrettably|sadly|please\s+note|note\s+that),?\s+)?(?:we|the\s+(?:company|trust|employer|organisation|organization))\s+(?:(?:unfortunately|regrettably|sadly|currently|presently)\s+)?(?:cannot|can\s+not|can't|do\s+not|don't|will\s+not|won't|(?:are|is)\s+(?:not\s+able|unable)\s+to)\s+(?:sponsor|(?:offer|provide|grant|issue|arrange)\s+(?:(?:uk|work|skilled\s+worker|health\s+(?:and|&)\s+care|tier\s*2|visa)\s+){0,3}(?:visas?|sponsorship|certificates?\s+of\s+sponsorship)\s+(?:to|for))\s+(?:(?:overseas|international|non[-\s]?uk)\s+(?:applicants?|candidates?|workers?|staff|nurses?|doctors?|carers?|individuals?|people)|(?:applicants?|candidates?|workers?|individuals?|people)\s+(?:from\s+|based\s+)?(?:overseas|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom)))\s*\.?$",
     re.IGNORECASE,
 )
 _IN_UK_OFFER_SCOPE_RE = re.compile(
@@ -830,7 +880,7 @@ _NATIONALITY_HARD_LIMIT_RE = re.compile(
     re.IGNORECASE,
 )
 _IN_UK_CONSISTENT_FOLLOWUP_RE = re.compile(
-    r"\b(?:overseas|international|abroad|outside\s+the\s+(?:uk|united\s+kingdom)|uk[-\s]+based(?:\s+(?:applicants?|candidates?|residents?|workers?|staff))?\s+only|uk[-\s]+residents?\s+only|(?:applicants?|candidates?)\s+(?:must\s+be\s+)?(?:already\s+)?(?:based|living|residing|located)\s+in\s+the\s+(?:uk|united\s+kingdom)|must\s+be\s+(?:a\s+)?uk\s+resident)\b",
+    r"\b(?:overseas|international|abroad|outside\s+(?:of\s+)?the\s+(?:uk|united\s+kingdom)|uk[-\s]+based(?:\s+(?:applicants?|candidates?|residents?|workers?|staff))?\s+only|uk[-\s]+residents?\s+only|(?:applicants?|candidates?)\s+(?:must\s+be\s+)?(?:already\s+)?(?:based|living|residing|located)\s+in\s+the\s+(?:uk|united\s+kingdom)|must\s+be\s+(?:a\s+)?uk\s+resident)\b",
     re.IGNORECASE,
 )
 _IN_UK_CONSISTENT_EXCLUSION_SHAPE_RE = re.compile(
@@ -877,6 +927,10 @@ def _unwrap_outer_parens(text: str) -> str:
     return s
 
 
+_LOC_COLON_END_RE = re.compile(r"\blocation$", re.IGNORECASE)
+_OPEN_BRACKET_RE = re.compile(r"[(\[]")
+
+
 def _split_top_level_tail(raw_tail: str) -> List[str]:
     s = str(raw_tail or "")
     out: List[str] = []
@@ -889,7 +943,7 @@ def _split_top_level_tail(raw_tail: str) -> List[str]:
             if depth > 0:
                 depth -= 1
         elif depth == 0:
-            is_loc_colon = ch == ":" and bool(re.search(r"\blocation$", s[start:i].strip(), re.IGNORECASE))
+            is_loc_colon = ch == ":" and bool(_LOC_COLON_END_RE.search(s[start:i].strip()))
             if ch in ";—–," or (ch == ":" and not is_loc_colon):
                 piece = s[start:i].strip()
                 if piece:
@@ -906,7 +960,7 @@ def _split_top_level_tail(raw_tail: str) -> List[str]:
                 if t:
                     refined.append(t)
         else:
-            m_open = re.search(r"[(\[]", chunk)
+            m_open = _OPEN_BRACKET_RE.search(chunk)
             first_open = m_open.start() if m_open else len(chunk)
             head = chunk[:first_open]
             tail = chunk[first_open:]
@@ -1178,7 +1232,7 @@ def _classify_restriction_sponsor_mention(text: str) -> str:
         return "no_mention"
     if _TRAILING_HARD_CLAUSE_EXCLUSION_RE.search(s):
         return "negated_mention"
-    if _DIRECT_OVERSEAS_EXCLUSION_RE.search(s):
+    if _has_unqualified_direct_overseas_exclusion(s):
         return "negated_mention"
     if _CONDITIONAL_NO_SPONSORSHIP_START_RE.search(s) and _TRAILING_COMMA_BLANKET_EXCLUSION_RE.search(s):
         return "negated_mention"
@@ -1205,7 +1259,7 @@ _CROSS_SENTENCE_ROLE_OPENER_RE = re.compile(
     re.IGNORECASE,
 )
 _CROSS_SENTENCE_EXCLUSION_SHAPE_RE = re.compile(
-    rf"^(?:[(\[]\s*)?(?:(?:sole\s+)?{_UK_OR_IRISH_SRC}[-\s]+(?:applicants?|candidates?|residents?|citizens?|nationals?|passport\s+holders?|based\s+(?:applicants?|candidates?|residents?|workers?|nationals?|citizens?))\s+only\b|(?:applicants?|candidates?)\s+from\s+the\s+(?:uk|united\s+kingdom)\s+only\b|{_UK_OR_IRISH_SRC}(?:,\s*irish)?(?:[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?))?(?:,|\s)+or\s+(?:(?:hold|have|with)\s+)?(?:settled|pre[-\s]?settled|indefinite\s+leave|ilr)\b[^.;\n]{{0,30}}\bonly\b|only\s+(?:sole\s+)?{_UK_OR_IRISH_SRC}[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?|passport\s+holders?|workers?)(?=\s*(?:$|[,.;:!—–-]|(?:will|can|may|should|(?:are\s+)?welcome|need\s+apply|need\s+to\s+apply|are\s+eligible)\b))|(?:(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity)\s+is\s+)?(?:only\s+open\s+to|(?:restricted|limited)\s+to)\s+(?:sole\s+)?{_UK_OR_IRISH_SRC}[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?|passport\s+holders?|workers?)\b|(?:(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity)\s+is\s+)?not\s+(?:open|available)\s+to\s+{_OVERSEAS_APPLICANT_NOUN_SRC}|{_UK_OR_IRISH_SRC}\s+(?:passport\s+holders?|passports?|citizenship)\s+(?:only|(?:is\s+|are\s+)?(?:required|needed|mandatory|essential))\b|(?:{_UK_OR_IRISH_SRC}[-\s]+(?:only|based\s+only))(?=\s*(?:[)\]]|$|(?:role|post|position)\b|[,.;:!—–-]\s*(?:$|sorry\b|unfortunately\b|regrettably\b|sadly\b|please\b|not\b|we\b|overseas\b|international\b|applicants?\b|candidates?\b|existing\b|right\b|must\b|valid\b|no\s+(?:sponsorship|visas?|overseas\s+(?:applicants?|candidates?))\b)))|(?:(?:all\s+|successful\s+)?(?:applicants?|candidates?)\s+|you\s+)?(?:must|need\s+to)\s+(?:be\s+(?:(?:a\s+)?(?:sole\s+)?{_UK_OR_IRISH_SRC}\s+(?:citizen|national|resident|passport\s+holder)s?|(?:british|irish))\b|(?:already\s+)?(?:have|hold|possess)\s+(?:(?:a|an)\s+)?(?:(?:valid|current|full|existing)\s+)?{_UK_OR_IRISH_SRC}\s+(?:passports?|work\s+permits?|citizenship)\b)|we\s+(?:(?:can|will)\s+)?only\s+(?:accept|consider|hire|recruit|employ)\s+(?:applications?\s+from\s+)?(?:sole\s+)?{_UK_OR_IRISH_SRC}[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?|passport\s+holders?|workers?|based\s+(?:applicants?|candidates?|residents?|workers?|nationals?|citizens?))\b|(?:(?:this|the)\s+)?(?:role|post|position|vacancy|job|opportunity|this|the\s+role)\s+is\s+(?:(?:a\s+)?{_UK_OR_IRISH_SRC}[-\s]+only\s+(?:role|post|position|vacancy|job)\b|(?:open\s+to\s+|for\s+)?(?:sole\s+)?{_UK_OR_IRISH_SRC}[-\s]+(?:applicants?|candidates?|residents?|citizens?|nationals?|passport\s+holders?|based\s+(?:applicants?|candidates?|residents?|workers?|nationals?|citizens?))\s+only\b|{_UK_OR_IRISH_SRC}[-\s]+only(?=\s*(?:$|[,.;:!—–-]))))",
+    rf"^(?:[(\[]\s*)?(?:(?:sole\s+)?{_UK_OR_IRISH_SRC}[-\s]+(?:applicants?|candidates?|residents?|citizens?|nationals?|passport\s+holders?|based\s+(?:applicants?|candidates?|residents?|workers?|nationals?|citizens?))\s+only\b|(?:applicants?|candidates?)\s+from\s+the\s+(?:uk|united\s+kingdom)\s+only\b|{_UK_OR_IRISH_SRC}(?:,\s*irish)?(?:[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?))?(?:,|\s)+or\s+(?:(?:hold|have|with)\s+)?(?:settled|pre[-\s]?settled|indefinite\s+leave|ilr)\b[^.;\n]{{0,30}}\bonly\b|only\s+(?:(?:for|open\s+to|available\s+(?:to|for))\s+)?(?:sole\s+)?{_UK_OR_IRISH_SRC}[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?|passport\s+holders?|workers?)(?=\s*(?:$|[,.;:!—–-]|(?:will|can|may|should|(?:are\s+)?welcome|need\s+apply|need\s+to\s+apply|are\s+eligible)\b))|(?:(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity)\s+is\s+)?(?:only\s+open\s+to|(?:restricted|limited)\s+to)\s+(?:sole\s+)?{_UK_OR_IRISH_SRC}[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?|passport\s+holders?|workers?)\b|(?:(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity)\s+is\s+)?not\s+(?:open|available)\s+to\s+{_OVERSEAS_APPLICANT_NOUN_SRC}|{_UK_OR_IRISH_SRC}\s+(?:passport\s+holders?|passports?|citizenship)\s+(?:only|(?:is\s+|are\s+)?(?:required|needed|mandatory|essential))\b|(?:{_UK_OR_IRISH_SRC}[-\s]+(?:only|based\s+only))(?=\s*(?:[)\]]|$|(?:role|post|position)\b|[,.;:!—–-]\s*(?:$|sorry\b|unfortunately\b|regrettably\b|sadly\b|please\b|not\b|we\b|overseas\b|international\b|applicants?\b|candidates?\b|existing\b|right\b|must\b|valid\b|no\s+(?:sponsorship|visas?|overseas\s+(?:applicants?|candidates?))\b)))|(?:(?:all\s+|successful\s+)?(?:applicants?|candidates?)\s+|you\s+)?(?:must|need\s+to)\s+(?:be\s+(?:(?:a\s+)?(?:sole\s+)?{_UK_OR_IRISH_SRC}\s+(?:citizen|national|resident|passport\s+holder)s?|(?:british|irish))\b|(?:already\s+)?(?:have|hold|possess)\s+(?:(?:a|an)\s+)?(?:(?:valid|current|full|existing)\s+)?{_UK_OR_IRISH_SRC}\s+(?:passports?|work\s+permits?|citizenship)\b)|we\s+(?:(?:can|will)\s+)?only\s+(?:accept|consider|hire|recruit|employ)\s+(?:applications?\s+from\s+)?(?:sole\s+)?{_UK_OR_IRISH_SRC}[-\s]+(?:applicants?|candidates?|citizens?|residents?|nationals?|passport\s+holders?|workers?|based\s+(?:applicants?|candidates?|residents?|workers?|nationals?|citizens?))\b|(?:(?:this|the)\s+)?(?:role|post|position|vacancy|job|opportunity|this|the\s+role)\s+is\s+(?:(?:a\s+)?{_UK_OR_IRISH_SRC}[-\s]+only\s+(?:role|post|position|vacancy|job)\b|(?:open\s+to\s+|for\s+)?(?:sole\s+)?{_UK_OR_IRISH_SRC}[-\s]+(?:applicants?|candidates?|residents?|citizens?|nationals?|passport\s+holders?|based\s+(?:applicants?|candidates?|residents?|workers?|nationals?|citizens?))\s+only\b|{_UK_OR_IRISH_SRC}[-\s]+only(?=\s*(?:$|[,.;:!—–-]))))",
     re.IGNORECASE,
 )
 _AMBIGUOUS_BARE_LABEL_RESTRICTION_RE = re.compile(
@@ -1217,6 +1271,8 @@ _AMBIGUOUS_BARE_LABEL_RESTRICTION_RE = re.compile(
 def _is_restriction_tail_harmless(matched_text: str, after_match: str, allow_rtw: bool = False) -> bool:
     if (_TRAILING_NATIONALITY_EXCLUSION_RE if allow_rtw else _TRAILING_APPLICANT_EXCLUSION_RE).search(after_match):
         return False
+    if re.search(r"\bnot\s+(?:open|available)\s+to\b", matched_text, re.IGNORECASE) and _OVERSEAS_CONDITIONAL_OR_AGENCY_TAIL_RE.search(after_match):
+        return True
     if re.search(r"\bonly$", matched_text, re.IGNORECASE) and _ONLY_VERB_NOT_APPLY_RE.search(after_match):
         return True
     if re.search(r"residents?$", matched_text, re.IGNORECASE) and _RESIDENCE_START_DATE_TAIL_RE.search(after_match):
@@ -2854,6 +2910,7 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
     sentences = [x["text"] for x in items]
     yes_sentence = ""
     yes_idx = -1
+    in_uk_followup_excused_in_loop = False
     prev_had_immigration_context = False
     consumed_faq_answer_idx = -1
     in_duty_section = False
@@ -2973,6 +3030,16 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
             continue
 
         if _is_explicit_sponsorship_refusal(eval_s):
+            if (
+                yes_sentence
+                and yes_idx >= 0
+                and _check_is_in_uk_scoped_offer(sentences[yes_idx])
+                and _IN_UK_OVERSEAS_ONLY_SPONSOR_REFUSAL_RE.search(eval_s)
+                and not _NATIONALITY_HARD_LIMIT_RE.search(eval_s)
+                and not _has_strict_preexisting_rtw(eval_s)
+            ):
+                in_uk_followup_excused_in_loop = True
+                continue
             return {"signal": "no", "sentence": s}
         if _SOFT_OR_CONDITIONAL_SENTENCE_RE.search(eval_s):
             continue
@@ -3001,7 +3068,7 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
         is_bare_dash_or_colon_no = bool(_BARE_LABEL_DASH_NO_REASSURANCE_RE.search(yes_s))
         is_bare_label_line = bool(_SPONSORSHIP_LABEL_ONLY_LINE_RE.search(re.sub(r"\s*[–—-]\s*$", "", yes_s)))
         is_in_uk_scoped_offer = _check_is_in_uk_scoped_offer(yes_s)
-        in_uk_followup_excused = False
+        in_uk_followup_excused = in_uk_followup_excused_in_loop
 
         same_sentence_ambiguous = False
         for tc in _extract_post_offer_tail_clauses(yes_s):

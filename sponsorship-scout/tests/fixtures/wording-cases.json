@@ -6364,6 +6364,118 @@
     {
       "text": "We offer visa sponsorship. Applicants must be Irish.",
       "want": "no"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship for Band 5 nurses. Overseas nurses without NMC registration will not be considered.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. International nurses will not be considered unless they have passed the CBT.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for registered nurses. We cannot consider overseas applicants without NMC registration.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Overseas candidates are not eligible for relocation support.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Overseas applicants are not eligible for the welcome bonus.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not employ overseas staff through agencies.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for doctors. Overseas doctors lacking GMC registration will not be shortlisted.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. International applicants who have not passed IELTS will not be considered.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Not open to overseas nurses without an NMC PIN.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Overseas applicants are not eligible for this role.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Overseas candidates are not eligible.",
+      "want": "no"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for senior care workers already in the UK. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for experienced care workers already in the UK. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care assistants already in the UK. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for support workers already in the UK. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for staff already in the UK. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers currently working in the UK. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for Graduate visa holders already in the UK. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for existing Skilled Worker visa holders in the UK. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for Student and Graduate visa holders. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for a team based in the UK. UK residents only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship, but only for UK citizens.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No applications from overseas.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Not open to applicants outside of the UK.",
+      "want": "no"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for candidates already in the UK. We cannot sponsor overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. We cannot sponsor overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas travel required.",
+      "want": "yes"
     }
   ]
 }

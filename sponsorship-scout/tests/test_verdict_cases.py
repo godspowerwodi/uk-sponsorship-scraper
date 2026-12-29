@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1532_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1532)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1532)
+    def test_all_1560_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1560)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1560)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1081,6 +1081,98 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         self.assertEqual(rev34_coord_switch["verdict"], "confirmed")
         self.assertTrue(rev34_coord_switch["in_uk_switch_only"])
 
+        # Rev 35 held-out combinatoric invariants (Claude Opus Blocker #1, #2, #3):
+        # (A) Exclusion x condition (NMC/GMC/CBT/IELTS/PIN/HCPC) or perk/agency tail MUST NEVER return "no" / ruled_out
+        cond_frames = [
+            lambda cond: f"We offer Skilled Worker visa sponsorship. Overseas nurses {cond} will not be considered.",
+            lambda cond: f"We offer Skilled Worker visa sponsorship. International nurses will not be considered {cond}.",
+            lambda cond: f"We offer Skilled Worker visa sponsorship. We cannot consider overseas applicants {cond}.",
+            lambda cond: f"We offer Skilled Worker visa sponsorship. Not open to overseas nurses {cond}.",
+            lambda cond: f"We offer Skilled Worker visa sponsorship. Overseas doctors {cond} will not be shortlisted.",
+        ]
+        conditions = [
+            "without NMC registration",
+            "without an active NMC PIN",
+            "without GMC registration",
+            "without HCPC registration",
+            "lacking IELTS/OET",
+            "who do not hold NMC registration",
+            "who have not passed the CBT",
+        ]
+        for make_desc in cond_frames:
+            for cond in conditions:
+                desc = make_desc(cond)
+                if "will not be considered without" in desc or "will not be considered who" in desc:
+                    continue
+                w = read_sponsorship_wording("Band 5 Staff Nurse", desc)
+                self.assertEqual(w["signal"], "yes", f"Rev35 conditional exclusion must stay 'yes': {desc!r} -> {w}")
+
+        for perk_or_agency in (
+            "International nurses will not be considered unless they have passed the CBT.",
+            "Overseas doctors will not be shortlisted until they hold full GMC registration.",
+            "Overseas candidates are not eligible for relocation support.",
+            "Overseas applicants are not eligible for the welcome bonus.",
+            "Overseas staff are not eligible for the cycle to work scheme.",
+            "We do not employ overseas staff through agencies.",
+            "We cannot hire overseas nurses via recruitment agencies.",
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": "Band 5 Staff Nurse",
+                "company": "NHS Foundation Trust",
+                "salary_min": 31000,
+                "salary_max": 37000,
+                "sponsor_routes": "Skilled Worker",
+                "description": f"We offer Skilled Worker visa sponsorship for this role. {perk_or_agency}",
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "confirmed", f"Rev35 perk/agency/cond '{perk_or_agency}' got {v}")
+
+        # (B) In-UK offer x varied job nouns & adjectives x overseas follow-up MUST NEVER return "no" / ruled_out
+        in_uk_roles = (
+            "senior care workers already in the UK",
+            "experienced care workers already in the UK",
+            "care assistants already in the UK",
+            "night care assistants already in the UK",
+            "support workers already in the UK",
+            "healthcare assistants currently based in the UK",
+            "staff already in the UK",
+            "team leaders currently working in the UK",
+            "care workers currently working in the UK",
+            "registered nurses living in the UK",
+            "Graduate visa holders already in the UK",
+            "existing Skilled Worker visa holders in the UK",
+            "Student and Graduate visa holders",
+        )
+        overseas_followups = (
+            "Not open to overseas applicants.",
+            "Overseas applicants need not apply.",
+            "We cannot consider applicants from outside of the UK.",
+            "We cannot sponsor overseas applicants.",
+        )
+        for role_phrase in in_uk_roles:
+            for followup in overseas_followups:
+                desc = f"We can sponsor Skilled Worker visas for {role_phrase}. {followup}"
+                w = read_sponsorship_wording("Senior Care Worker", desc)
+                self.assertEqual(w["signal"], "yes", f"Rev35 in-UK matrix must stay 'yes': {desc!r} -> {w}")
+                self.assertTrue(w.get("in_uk_scoped"), f"Rev35 in-UK matrix must set in_uk_scoped=True: {desc!r}")
+
+        for missed_refusal in (
+            "We offer visa sponsorship, but only for UK citizens.",
+            "We offer visa sponsorship. No overseas applicants.",
+            "We offer visa sponsorship. No applications from overseas.",
+            "We offer visa sponsorship. Not open to applicants outside of the UK.",
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": "Software Engineer",
+                "company": "Acme UK",
+                "salary_min": 60000,
+                "salary_max": 70000,
+                "sponsor_routes": "Skilled Worker",
+                "description": missed_refusal,
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "ruled_out", f"Rev35 refusal '{missed_refusal}' got {v}")
+
         care_paren_in_uk = evaluate_sponsorship_verdict({
             "title": "Senior Care Worker",
             "company": "Care UK",
@@ -1941,6 +2033,11 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship to applicants switching from a Student or Graduate visa. Not open to overseas applicants."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship and relocation support (UK residents only)."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We provide care for people living in the UK and offer visa sponsorship. Not open to overseas applicants."}, "as_of": "2027-01-02"},
+            # Rev 35 cross-process parity checks (NMC condition, perk limit, senior care worker in-UK, Graduate visa holders)
+            {"job": {"title": "Band 5 Staff Nurse", "company": "NHS Foundation Trust", "salary": "£31,000 - £37,000", "salary_max": 37000, "desc_plain": "We offer Skilled Worker visa sponsorship. Overseas nurses without NMC registration will not be considered."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Band 5 Staff Nurse", "company": "NHS Foundation Trust", "salary": "£31,000 - £37,000", "salary_max": 37000, "desc_plain": "We offer Skilled Worker visa sponsorship. Overseas candidates are not eligible for relocation support."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior Care Worker", "company": "Care Home Group", "salary": "£28,000", "salary_max": 28000, "desc_plain": "We can sponsor Skilled Worker visas for senior care workers already in the UK. Not open to overseas applicants."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We can sponsor Skilled Worker visas for Graduate visa holders already in the UK. We cannot sponsor overseas applicants."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
