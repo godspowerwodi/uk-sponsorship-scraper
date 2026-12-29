@@ -7304,6 +7304,134 @@
     {
       "text": "We offer visa sponsorship. No overseas applicants or executive search firms.",
       "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Overseas candidates will not be considered less favourably than UK candidates.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Overseas candidates will not be considered any differently.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Overseas candidates will not be considered a risk.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Applicants must be British Sign Language users.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Candidates must be British Council accredited.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be British Gas certified.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident once employed.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK applicants only will be interviewed in person; others by Teams.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Applicants must be British.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Applicants must be British or Irish.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident to apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK applicants only will be considered.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Full training is given. UK residents only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Salary is £50,000 per year. Not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. We are a friendly team of 40. Overseas applicants will not be considered.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Location: London. Not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "UK applicants only. The role is based in London. Salary is £50,000. We offer visa sponsorship.",
+      "want": "no"
+    },
+    {
+      "text": "Not open to overseas applicants. Full training is given. We are a friendly team of 40. We offer visa sponsorship.",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship provided</li><li>Pension scheme</li><li>28 days holiday</li><li>Not open to overseas applicants</li></ul>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>The role is based in London.</p><h3>Relocation support</h3><p>Not available to overseas applicants.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Our other roles are not open to overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers already in the UK. Full training is given. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Overseas applicants are not eligible for the staff discount.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Free accommodation is not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><h3>Who can apply?</h3><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><h3>Eligibility?</h3><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><h3>Can we sponsor?</h3><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><h3>How to apply</h3><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>£900 p.w.</p><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>£3,500 p.m.</p><p>Not open to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>£30,000 p.a. + bonus</p><p>Not open to overseas applicants.</p>",
+      "want": "no"
     }
   ]
 }

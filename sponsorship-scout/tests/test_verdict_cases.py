@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1767_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1767)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1767)
+    def test_all_1799_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1799)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1799)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1596,6 +1596,19 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             ("r41-recruitment-consultants", "We offer visa sponsorship. No overseas applicants or recruitment consultants."),
             ("r41-staffing-firms", "We offer visa sponsorship. No overseas applicants or staffing firms."),
             ("r41-executive-search-firms", "We offer visa sponsorship. No overseas applicants or executive search firms."),
+            # Rev 42 controls (Claude Opus R11 B1 controls + Idea R41 interrogative headings & p.w./p.m./bonus metadata)
+            ("r42-must-be-british", "We offer visa sponsorship for this role. Applicants must be British."),
+            ("r42-must-be-british-or-irish", "We offer visa sponsorship for this role. Applicants must be British or Irish."),
+            ("r42-uk-resident-to-apply", "We offer visa sponsorship for this role. You must be a UK resident to apply."),
+            ("r42-only-will-be-considered", "We offer visa sponsorship for this role. UK applicants only will be considered."),
+            ("r42-h3-who-can-apply-q", "<p>We offer visa sponsorship.</p><h3>Who can apply?</h3><p>Not open to overseas applicants.</p>"),
+            ("r42-h3-eligibility-q", "<p>We offer visa sponsorship.</p><h3>Eligibility?</h3><p>Not open to overseas applicants.</p>"),
+            ("r42-h3-can-we-sponsor-q", "<p>We offer visa sponsorship.</p><h3>Can we sponsor?</h3><p>Not open to overseas applicants.</p>"),
+            ("r42-h3-how-to-apply", "<p>We offer visa sponsorship.</p><h3>How to apply</h3><p>Not open to overseas applicants.</p>"),
+            ("r42-meta-pw", "<p>We offer visa sponsorship.</p><p>\u00a3900 p.w.</p><p>Not open to overseas applicants.</p>"),
+            ("r42-meta-pm", "<p>We offer visa sponsorship.</p><p>\u00a33,500 p.m.</p><p>Not open to overseas applicants.</p>"),
+            ("r42-meta-pa-bonus", "<p>We offer visa sponsorship.</p><p>\u00a330,000 p.a. + bonus</p><p>Not open to overseas applicants.</p>"),
+            ("r42-multi-bullet-sep", "<ul><li>Visa sponsorship provided</li><li>Pension scheme</li><li>28 days holiday</li><li>Not open to overseas applicants</li></ul>"),
         ):
             v = evaluate_sponsorship_verdict({
                 "title": "Software Engineer",
@@ -1606,7 +1619,70 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 "description": desc,
                 "as_of": "2027-01-02",
             })
-            self.assertEqual(v["verdict"], "ruled_out", f"Rev38 control [{label}] got {v}")
+            self.assertEqual(v["verdict"], "ruled_out", f"Rev38-42 control [{label}] got {v}")
+
+        # Rev 42 B1 genuine sponsors MUST stay confirmed
+        for label, desc in (
+            ("equal-opps-less-fav", "We offer visa sponsorship for this role. Overseas candidates will not be considered less favourably than UK candidates."),
+            ("equal-opps-diff", "We offer visa sponsorship for this role. Overseas candidates will not be considered any differently."),
+            ("equal-opps-risk", "We offer visa sponsorship for this role. Overseas candidates will not be considered a risk."),
+            ("bsl", "We offer visa sponsorship for this role. Applicants must be British Sign Language users."),
+            ("british-council", "We offer visa sponsorship for this role. Candidates must be British Council accredited."),
+            ("british-gas", "We offer visa sponsorship for this role. You must be British Gas certified."),
+            ("once-employed", "We offer visa sponsorship for this role. You must be a UK resident once employed."),
+            ("interviewed-in-person", "We offer visa sponsorship for this role. UK applicants only will be interviewed in person; others by Teams."),
+            ("staff-discount", "We offer visa sponsorship for this role. Overseas applicants are not eligible for the staff discount."),
+            ("free-accommodation", "We offer visa sponsorship for this role. Free accommodation is not available to overseas applicants."),
+            ("distant-perk-heading", "<p>We offer visa sponsorship.</p><p>The role is based in London.</p><h3>Relocation support</h3><p>Not available to overseas applicants.</p>"),
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": "Software Engineer",
+                "company": "Acme UK",
+                "salary_min": 60000,
+                "salary_max": 70000,
+                "sponsor_routes": "Skilled Worker",
+                "description": desc,
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "confirmed", f"Rev42 B1 sponsor [{label}] got {v}")
+
+        # Rev 42 B2 whole-advert bidirectional scan across 1-5 neutral filler sentences in BOTH orders
+        fillers = [
+            "The role is based in London.",
+            "Full training is given.",
+            "Salary is \u00a350,000 per year.",
+            "We are a friendly team of 40.",
+            "Location: London.",
+        ]
+        for restr in (
+            "UK applicants only.",
+            "UK residents only.",
+            "Not open to overseas applicants.",
+            "Overseas applicants will not be considered.",
+            "You must be a British citizen.",
+        ):
+            for count in range(1, 6):
+                mid = " ".join(fillers[:count])
+                fwd = f"We offer visa sponsorship. {mid} {restr}"
+                rev = f"{restr} {mid} We offer visa sponsorship."
+                self.assertEqual(read_sponsorship_wording("Software Engineer", fwd)["signal"], "no", f"Rev42 B2 fwd ({count}): {fwd!r}")
+                self.assertEqual(read_sponsorship_wording("Software Engineer", rev)["signal"], "no", f"Rev42 B2 rev ({count}): {rev!r}")
+
+        self.assertEqual(
+            read_sponsorship_wording("Software Engineer", "We offer visa sponsorship. The role is based in London. Our other roles are not open to overseas applicants.")["signal"],
+            "none",
+        )
+        rev42_distant_in_uk = evaluate_sponsorship_verdict({
+            "title": "Senior Care Worker",
+            "company": "Care UK",
+            "salary_min": 28000,
+            "salary_max": 30000,
+            "sponsor_routes": "Skilled Worker",
+            "description": "We can sponsor Skilled Worker visas for care workers already in the UK. Full training is given. Not open to overseas applicants.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(rev42_distant_in_uk["verdict"], "confirmed")
+        self.assertTrue(rev42_distant_in_uk["in_uk_only"])
 
         rev38_in_uk_for_role = evaluate_sponsorship_verdict({
             "title": "Software Engineer",
@@ -2527,6 +2603,15 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "<p>We offer visa sponsorship.</p><h3>Relocation support</h3><p>Overseas applicants are not eligible.</p>"}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "<p>We offer visa sponsorship.</p><h3>\u00a350,000 p.a.</h3><p>Not open to overseas applicants.</p>"}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship. No overseas applicants or recruitment consultants."}, "as_of": "2027-01-02"},
+            # Rev 42 cross-process parity checks (B1 equal-opps/BSL/once employed/interviewed, B2 whole-advert bidirectional scan, Idea interrogative headings & p.w./p.m.)
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. Overseas candidates will not be considered less favourably than UK candidates."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. Applicants must be British Sign Language users."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. You must be a UK resident once employed."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. UK applicants only will be interviewed in person; others by Teams."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship. The role is based in London. UK applicants only."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "Not open to overseas applicants. Full training is given. We offer visa sponsorship."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "<p>We offer visa sponsorship.</p><h3>Who can apply?</h3><p>Not open to overseas applicants.</p>"}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "<p>We offer visa sponsorship.</p><p>\u00a330,000 p.a. + bonus</p><p>Not open to overseas applicants.</p>"}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
