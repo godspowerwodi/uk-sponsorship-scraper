@@ -4856,6 +4856,210 @@
     {
       "text": "Visa sponsorship available - No visa fees. Note: Only\nUK citizens may apply.",
       "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident or we will sponsor your visa.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You must be a UK resident or we will sponsor your visa.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident or we can offer sponsorship.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You must be a UK resident or we can offer sponsorship.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must hold a UK passport, or we can sponsor your visa.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You must hold a UK passport, or we can sponsor your visa.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen unless you need sponsorship.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You must be a UK citizen unless you need sponsorship.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen or we will arrange a Skilled Worker visa.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You must be a UK citizen or we will arrange a Skilled Worker visa.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. UK citizens only, not open to those who have a visa or require sponsorship.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK citizens only, not open to those who have a visa or require sponsorship.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only — those who require sponsorship need not apply.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only — those who require sponsorship need not apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must be UK citizens or eligible for sponsorship; UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants must be UK citizens or eligible for sponsorship; UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident by your start date; UK citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You must be a UK resident by your start date; UK citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to be a UK citizen.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa fees\nYou do not need to be a UK citizen.",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No visa fees</li><li>You do not need to be a UK citizen.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to be British.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa fees\nYou do not need to be British.",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No visa fees</li><li>You do not need to be British.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. There is no need to be British.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa fees\nThere is no need to be British.",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No visa fees</li><li>There is no need to be British.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to have a UK passport.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa fees\nYou do not need to have a UK passport.",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No visa fees</li><li>You do not need to have a UK passport.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. This role is not only open to UK applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa fees\nThis role is not only open to UK applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No visa fees</li><li>This role is not only open to UK applicants.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to already have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa fees\nYou do not need to already have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No visa fees</li><li>You do not need to already have the right to work in the UK.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You don't have to be British.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa fees\nYou don't have to be British.",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No visa fees</li><li>You don't have to be British.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Applicants need not hold a British passport.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa fees\nApplicants need not hold a British passport.",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No visa fees</li><li>Applicants need not hold a British passport.</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to drive; UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants from the UK only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Only UK applicants welcome.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. British citizenship required.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. British citizenship required.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. We are a leading UK care provider.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK driving licence required.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. UK residents only for the relocation bonus.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK residents only for the relocation bonus.",
+      "want": "yes"
     }
   ]
 }
