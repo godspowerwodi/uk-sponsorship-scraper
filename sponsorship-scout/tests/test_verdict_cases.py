@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1298_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1298)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1298)
+    def test_all_1327_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1327)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1327)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -821,6 +821,69 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "We offer visa sponsorship. Great team (UK citizens only).",
         ):
             self.assertEqual(read_sponsorship_wording("Software Engineer", no_text)["signal"], "no", f"Rev28 NO '{no_text}'")
+        # Rev 29 (Claude R25 Blocking 1 & 2 + Non-blocking 1 & 2)
+        rev29_named_perks = (
+            "Relocation support",
+            "Cycle to work scheme",
+            "Private healthcare",
+            "Season ticket loan",
+            "Dental cover",
+            "Gym membership",
+            "Electric vehicle scheme",
+            "Company car",
+        )
+        rev29_unlisted_perks = ("Perkbox", "Blue Light Card", "Wellhub", "Octopus EV")
+        rev29_puncts = (
+            lambda p: f"{p} (UK residents only)",
+            lambda p: f"{p} - UK residents only",
+            lambda p: f"{p}: UK residents only",
+            lambda p: f"{p}, UK residents only",
+        )
+        rev29_layouts = (
+            lambda line: f"We offer visa sponsorship. {line}.",
+            lambda line: f"<p>We offer visa sponsorship.</p><p>{line}.</p>",
+            lambda line: f"<ul><li>Visa sponsorship provided</li><li>{line}</li><li>Pension</li></ul>",
+        )
+        for perk in rev29_named_perks:
+            for fmt in rev29_puncts:
+                line = fmt(perk)
+                for lay in rev29_layouts:
+                    text = lay(line)
+                    self.assertEqual(read_sponsorship_wording("Software Engineer", text)["signal"], "yes", f"Rev29 named-perk '{text}'")
+        for perk in rev29_unlisted_perks:
+            for fmt in rev29_puncts:
+                line = fmt(perk)
+                for lay in rev29_layouts:
+                    text = lay(line)
+                    self.assertEqual(read_sponsorship_wording("Software Engineer", text)["signal"], "none", f"Rev29 unlisted-perk '{text}'")
+            self.assertEqual(
+                read_sponsorship_wording("Software Engineer", f"Visa sponsorship available - No visa fees. {perk} (UK residents only).")["signal"],
+                "none",
+                f"Rev29 bare-label unlisted-perk '{perk}'",
+            )
+        for ok_r29 in (
+            "We offer visa sponsorship. London office, not open to overseas remote workers.",
+            "We offer visa sponsorship. Hybrid working, not open to overseas contractors.",
+            "We offer visa sponsorship. London office, not open to overseas agencies.",
+            "We offer visa sponsorship. London office, not open to overseas home working.",
+            "We offer visa sponsorship. London office, not open to international secondments.",
+            "We offer visa sponsorship. If you do not need sponsorship, you must hold a UK passport or settled status.",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", ok_r29)["signal"], "yes", f"Rev29 OK '{ok_r29}'")
+        for no_r29 in (
+            "We offer visa sponsorship. Company car (UK only) — UK applicants only.",
+            "We offer visa sponsorship. Relocation support (UK residents only) — UK applicants only.",
+            "We offer visa sponsorship. London office, UK residents only.",
+            "We offer visa sponsorship. This role - UK residents only.",
+            "We offer visa sponsorship. London office, not open to overseas work permit holders.",
+            "We offer visa sponsorship. London office, not open to overseas working visa holders.",
+            "We offer visa sponsorship. Not open to overseas students.",
+            "We offer visa sponsorship. Not open to overseas graduates.",
+            "We offer visa sponsorship. This role is not open to overseas applicants.",
+            "We offer visa sponsorship. We only accept applications from UK citizens.",
+            "We offer visa sponsorship. Applicants must be UK or Irish citizens.",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", no_r29)["signal"], "no", f"Rev29 NO '{no_r29}'")
         for headcount_ok in (
             "No. Vacancies: 4 | 40 hours per week",
             "No. Vacancies: 4, full training, no experience needed",

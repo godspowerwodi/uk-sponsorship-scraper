@@ -5428,6 +5428,122 @@
     {
       "text": "Visa sponsorship available - No visa fees. Must be a UK resident for tax purposes.",
       "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Relocation support (UK residents only).",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Cycle to work scheme - UK residents only.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Private healthcare (UK residents only).",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship provided</li><li>Cycle to work scheme (UK residents only)</li><li>Pension</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>Season ticket loan — UK residents only.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Dental cover: UK residents only.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Gym membership, UK residents only.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Private healthcare (UK residents only).",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Perkbox (UK residents only).",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. Blue Light Card - UK residents only.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. Wellhub: UK residents only.",
+      "want": "none"
+    },
+    {
+      "text": "<ul><li>We offer visa sponsorship.</li><li>Octopus EV (UK residents only)</li></ul>",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. Company car (UK only) — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Relocation support (UK residents only) — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, UK residents only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. This role - UK residents only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to overseas remote workers.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Hybrid working, not open to overseas contractors.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to overseas agencies.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to overseas home working.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to international secondments.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to overseas work permit holders.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to overseas working visa holders.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Not open to overseas students.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Not open to overseas graduates.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. If you do not need sponsorship, you must hold a UK passport or settled status.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. This role is not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. We only accept applications from UK citizens.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Applicants must be UK or Irish citizens.",
+      "want": "no"
     }
   ]
 }
