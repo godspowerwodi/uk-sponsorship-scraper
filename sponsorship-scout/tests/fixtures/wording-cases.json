@@ -3136,6 +3136,190 @@
     {
       "text": "- Visa sponsorship available\n- No longer offered by the Trust",
       "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available for this role at this time",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available for this role due to salary threshold",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not currently available for this role at this time",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Cannot be offered for this role at this time",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No longer available for this role at this time",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unavailable for this role at this time",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we cannot offer for this role at this time",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we cannot offer this to candidates outside the UK",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately we cannot offer this because of funding",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available to applicants outside the UK",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available because of salary threshold",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not offered to non-UK residents",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available to overseas citizens",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available to overseas nationals",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No longer accepting overseas applicants",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Never offered due to policy",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not yet available due to policy",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nUnable to offer due to salary threshold.",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Unable to offer due to budget",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nUnable to offer this role remotely.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnable to offer this role on a part-time basis.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnable to provide it remotely.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No. 1-year fixed term contract",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1-year fixed term contract",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No.1-year contract",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No.12-month contract",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No.1-2 years experience required",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No. 1 FTE",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No. 1 x full-time post",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No.100% remote",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No.1, British citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1, UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1! You must have right to work.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 1: UK only",
+      "want": "no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No.1 day nursery group",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo.1 day nursery group",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 2 employer in the UK",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. 100 in the Sunday Times",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo weekends: Monday to Friday only",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo uniform required: smart casual",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo night shifts: days only",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo driving licence needed: public transport nearby",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nUnfortunately not all applicants will receive a response",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNot yet considered nursing? Full training.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNot yet worked in care? Full training.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNot yet offered a role? Apply now.",
+      "want": "yes"
     }
   ]
 }

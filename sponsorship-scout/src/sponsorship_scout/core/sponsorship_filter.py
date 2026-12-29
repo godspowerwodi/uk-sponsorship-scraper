@@ -537,14 +537,6 @@ _FAQ_NO_ANSWER_RE = re.compile(
     re.IGNORECASE,
 )
 
-_UNABLE_REFUSAL_FRAG_SRC = (
-    r"unable(?:\s*(?=$|[.!,;–—()|/•·\]-])|\s+to\s+(?:sponsor\b|(?:offer|provide|support|issue|grant|arrange)"
-    r"(?:\s+(?:this|it)\b|\s+(?:at\s+(?:this\s+time|present|the\s+moment)|currently|presently|"
-    r"for\s+(?:this|the)\s+(?:role|post|position|vacancy|job))\b|"
-    r"\s+(?:any\s+|uk\s+|work\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|visa\s+){0,4}"
-    r"(?:visas?|sponsorship|certificates?\s+of\s+sponsorship)\b|\s*(?=$|[.!,;–—()|/•·\]-]))))"
-)
-
 _KNOWN_NEXT_FIELD_LABEL_SRC = (
     r"(?:location|salary|pay|compensation|remuneration|job\s+type|contract(?:\s+type)?|employment\s+type|"
     r"work(?:ing)?\s+(?:pattern|hours?|type|arrangement)|hours?|duration|department|team|category|sector|"
@@ -553,33 +545,55 @@ _KNOWN_NEXT_FIELD_LABEL_SRC = (
 
 _END_PUNCT_OR_META_SRC = rf"(?:\s*(?=$|[.!,;–—()|/•·\]-])|\s+(?={_KNOWN_NEXT_FIELD_LABEL_SRC}))"
 
-_ROLE_TIME_REASON_TAIL_SRC = (
-    rf"(?:{_END_PUNCT_OR_META_SRC}|\s+(?:(?:for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)|"
-    rf"for\s+this|at\s+(?:this\s+time|present|the\s+moment)|currently|presently|sorry|apologies|unfortunately|regrettably|sadly)(?={_END_PUNCT_OR_META_SRC})|"
-    r"due\s+to\b|by\s+(?:the\s+|this\s+|our\s+)?(?:trust|employer|company|organisation|organization|hospital|council|school|university)\b|"
-    r"(?:to|for)\s+(?:overseas|international|non[-\s]?uk|visa[-\s]?requiring)\s+(?:applicants?|candidates?|hires?|workers?|staff|individuals?)\b|"
-    r"to\s+(?:be\s+)?sponsor(?:ed)?\b))"
+_ROLE_TIME_UNIT_SRC = (
+    r"(?:for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)|for\s+this|"
+    r"at\s+(?:this\s+time|present|the\s+moment)|currently|presently|"
+    r"by\s+(?:the\s+|this\s+|our\s+)?(?:trust|employer|company|organisation|organization|hospital|council|school|university)|"
+    r"(?:to|for)\s+(?:(?:overseas|international|non[-\s]?uk|visa[-\s]?requiring)\s+(?:applicants?|candidates?|hires?|workers?|staff|individuals?|residents?|nationals?|citizens?)|"
+    r"(?:applicants?|candidates?|individuals?|people)\s+(?:from\s+)?outside\s+(?:the\s+)?(?:uk|united\s+kingdom))|"
+    r"to\s+(?:be\s+)?sponsor(?:ed)?|sorry|apologies|unfortunately|regrettably|sadly)"
 )
 
-_NO_NUM_RANK_EXEMPT_SRC = (
-    r"(?:\d+|\s+1)(?!\s*\.|\s+(?:years?|yrs?|months?|mths?|weeks?|wks?|days?|hours?|hrs?|minutes?|mins?)\b)\b"
+_OPEN_REASON_TAIL_SRC = r"(?:due\s+to|because\s+of|owing\s+to|as\s+a\s+result\s+of)\b"
+
+_ROLE_TIME_REASON_TAIL_SRC = (
+    rf"(?:(?:\s*,?\s+{_ROLE_TIME_UNIT_SRC}\b){{0,3}}(?:{_END_PUNCT_OR_META_SRC}|\s+{_OPEN_REASON_TAIL_SRC}))"
+)
+
+_NO_NUM_RANK_BODY_SRC = (
+    r"\d{1,3}(?=\s+(?:rated|ranked|employer|provider|care|"
+    r"day\s+(?:nurser(?:y|ies)|care|cent(?:re|er)s?|schools?)|nurser(?:y|ies)|"
+    r"hospital|trust|company|organisation|organization|school|university|brand|choice|award|"
+    r"leading|best|most|top|uk|british|group|place|workplace|for\s+[a-z]|"
+    r"in\s+the\s+(?:uk|sunday\s+times|times|country|world|region|sector|industry))\b)"
+)
+
+_NO_NUM_RANK_EXEMPT_SRC = rf"(?:\s*{_NO_NUM_RANK_BODY_SRC})"
+
+_UNABLE_REFUSAL_FRAG_SRC = (
+    rf"unable(?:{_ROLE_TIME_REASON_TAIL_SRC}|\s+to\s+(?:sponsor(?:\s+(?:visas?|candidates?|applicants?|you|international|overseas|(?:this|the)\s+(?:role|post|position|vacancy|job))\b|{_ROLE_TIME_REASON_TAIL_SRC})|"
+    rf"(?:offer|provide|support|issue|grant|arrange)(?:\s+(?:this|it){_ROLE_TIME_REASON_TAIL_SRC}|"
+    r"\s+(?:a\s+|an\s+|any\s+|uk\s+|work\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|visa\s+){0,4}(?:visas?|sponsorship|cos|certificates?\s+of\s+sponsorship)\b|"
+    rf"\s+(?:overseas|international|non[-\s]?uk|visa[-\s]?requiring)\s+(?:applicants?|candidates?|hires?|workers?|staff|individuals?|residents?|nationals?|citizens?)\b|{_ROLE_TIME_REASON_TAIL_SRC})))"
 )
 
 _COMPLETE_NEG_TAIL_SRC = (
     rf"(?:{_ROLE_TIME_REASON_TAIL_SRC}|\s+(?:(?:been\s+)?(?:available|offered|provided|supported|eligible|possible|applicable|included|on\s+offer|sponsoring|considered|guaranteed)){_ROLE_TIME_REASON_TAIL_SRC})"
 )
 
-_KV_NEG_NOT_FRAG_SRC = (
-    rf"not\s+(?:at\s+(?:this\s+time|present|the\s+moment)\b|yet{_COMPLETE_NEG_TAIL_SRC}|on\s+this\s+occasion\b|"
+_KV_NEG_NOT_CORE_SRC = (
+    r"not\s+(?:at\s+(?:this\s+time|present|the\s+moment)\b|on\s+this\s+occasion\b|"
     r"(?:currently|presently)(?:\s+(?:available|offered|provided|supported|eligible|possible|sponsoring|in\s+place|on\s+offer)\b|\s*(?=$|[.!,;–—()|/•·\]-]))|"
     r"for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)\b|for\s+this\b|"
     r"available(?!\s+for\s+(?:100%\s+|fully\s+)?(?:remote|home|hybrid)\b)\b|offered\b|provided\b|supported\b|"
     r"eligible(?!\s+for\s+(?:100%\s+|fully\s+)?(?:remote|home|hybrid|bonus)\b)\b|applicable\b|included\b|possible\b|on\s+offer\b)"
 )
 
+_KV_NEG_NOT_FRAG_SRC = rf"(?:not\s+yet{_COMPLETE_NEG_TAIL_SRC}|{_KV_NEG_NOT_CORE_SRC})"
+
 _KV_NEG_CANNOT_BE_FRAG_SRC = (
-    rf"(?:never{_COMPLETE_NEG_TAIL_SRC}|(?:cannot|can\s+not|can't|will\s+not|won't)\s+be\s+(?:offered|provided|supported|granted|issued|arranged|sponsored)\b|"
-    r"(?:is|are)\s+not\s+(?:currently\s+|presently\s+)?(?:available|offered|provided|supported|eligible|possible|applicable|included|on\s+offer)\b)"
+    rf"(?:never{_COMPLETE_NEG_TAIL_SRC}|(?:cannot|can\s+not|can't|will\s+not|won't)\s+be\s+(?:offered|provided|supported|granted|issued|arranged|sponsored){_ROLE_TIME_REASON_TAIL_SRC}|"
+    rf"(?:is|are)\s+not\s+(?:currently\s+|presently\s+)?(?:available|offered|provided|supported|eligible|possible|applicable|included|on\s+offer){_ROLE_TIME_REASON_TAIL_SRC})"
 )
 
 _KV_NEG_WE_CANNOT_VERB_SRC = (
@@ -587,7 +601,7 @@ _KV_NEG_WE_CANNOT_VERB_SRC = (
     rf"sponsor(?:\s+(?:visas?|candidates?|applicants?|you|international|overseas|(?:this|the)\s+(?:role|post|position|vacancy|job))\b|{_ROLE_TIME_REASON_TAIL_SRC})|"
     rf"(?:offer|provide|support|issue|grant|arrange)(?:\s+(?:this|it){_ROLE_TIME_REASON_TAIL_SRC}|"
     r"\s+(?:a\s+|an\s+|any\s+|uk\s+|work\s+|skilled\s+worker\s+|health\s+(?:and|&)\s+care\s+|tier\s*2\s+|visa\s+){0,4}(?:visas?|sponsorship|cos|certificates?\s+of\s+sponsorship)\b|"
-    rf"\s+(?:overseas|international|non[-\s]?uk|visa[-\s]?requiring)\s+(?:applicants?|candidates?|hires?|workers?|staff|individuals?)\b|{_ROLE_TIME_REASON_TAIL_SRC}))"
+    rf"\s+(?:overseas|international|non[-\s]?uk|visa[-\s]?requiring)\s+(?:applicants?|candidates?|hires?|workers?|staff|individuals?|residents?|nationals?|citizens?)\b|{_ROLE_TIME_REASON_TAIL_SRC}))"
 )
 
 _KV_NEG_WE_CANNOT_SRC = (
@@ -1539,31 +1553,39 @@ _BARE_KV_POS_ANSWER_RE = re.compile(
 _BULLET_END_OR_REFUSAL_TAIL_SRC = _ROLE_TIME_REASON_TAIL_SRC
 
 _BULLET_NO_CONT_SRC = (
-    rf"no(?:\s*[.!]?$|\s*(?:[!,;–—]|\.(?!{_NO_NUM_RANK_EXEMPT_SRC})|\s+-)(?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s*(?:[|/•·\]]|\([^)]{{1,40}}\)[.!]?$)|(?:\s+|-)longer(?:\s+(?:available|offered|provided|supported|eligible|possible|sponsoring){_BULLET_END_OR_REFUSAL_TAIL_SRC}|\s+(?:sponsor(?:s|ing)?|offer(?:ing)?|provid(?:ing)?|accept(?:ing)?|issu(?:ing)?|grant(?:ing)?)\s+(?:a\s+|an\s+|any\s+|uk\s+|work\s+|skilled\s+worker\s+|visa\s+|sponsored\s+){{0,3}}(?:visas?|sponsorship|cos|certificates?\s+of\s+sponsorship|applicants?|candidates?)\b|{_BULLET_END_OR_REFUSAL_TAIL_SRC})|\s+for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)\b)"
+    rf"no(?:\s*[.!]?$|\s*(?:[!,;–—]|\.(?!{_NO_NUM_RANK_EXEMPT_SRC})|\s+-)(?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s*(?:[|/•·\]]|\([^)]{{1,40}}\)[.!]?$)|(?:\s+|-)longer(?:\s+(?:available|offered|provided|supported|eligible|possible|sponsoring){_BULLET_END_OR_REFUSAL_TAIL_SRC}|\s+(?:sponsor(?:s|ing)?|offer(?:ing)?|provid(?:ing)?|accept(?:ing)?|issu(?:ing)?|grant(?:ing)?)\s+(?:a\s+|an\s+|any\s+|uk\s+|work\s+|skilled\s+worker\s+|visa\s+|sponsored\s+|overseas\s+|international\s+|non[-\s]?uk\s+|visa[-\s]?requiring\s+){{0,3}}(?:visas?|sponsorship|cos|certificates?\s+of\s+sponsorship|applicants?|candidates?|hires?|workers?|residents?|nationals?|citizens?)\b|{_BULLET_END_OR_REFUSAL_TAIL_SRC})|\s+for\s+(?:this|the)\s+(?:role|post|position|vacancy|job|opportunity|contract)\b)"
+)
+
+_BULLET_NON_NO_BRANCH_SRC = (
+    rf"(?:{_KV_NEG_NONE_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC}|n/a{_BULLET_END_OR_REFUSAL_TAIL_SRC}|false{_BULLET_END_OR_REFUSAL_TAIL_SRC}|unavailable{_BULLET_END_OR_REFUSAL_TAIL_SRC}|ineligible{_BULLET_END_OR_REFUSAL_TAIL_SRC}|not\s+yet{_COMPLETE_NEG_TAIL_SRC}|{_KV_NEG_NOT_CORE_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC}|(?:currently|presently)\s+(?:(?:unavailable|ineligible|{_KV_NEG_NOT_CORE_SRC}){_BULLET_END_OR_REFUSAL_TAIL_SRC}|not\s+yet{_COMPLETE_NEG_TAIL_SRC}|{_UNABLE_REFUSAL_FRAG_SRC})|{_KV_NEG_CANNOT_BE_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC})"
 )
 
 _BULLET_KV_NEG_ANSWER_RE = re.compile(
-    rf"^(?:(?:unfortunately|regrettably|sadly),?\s+(?:not[.!]?$|{_BULLET_NO_CONT_SRC}|{_KV_NEG_WE_CANNOT_SRC}|{_KV_NEG_NONE_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC}|n/a{_BULLET_END_OR_REFUSAL_TAIL_SRC}|false{_BULLET_END_OR_REFUSAL_TAIL_SRC}|unavailable{_BULLET_END_OR_REFUSAL_TAIL_SRC}|ineligible{_BULLET_END_OR_REFUSAL_TAIL_SRC}|{_KV_NEG_NOT_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC}|{_KV_NEG_CURRENTLY_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC}|{_KV_NEG_CANNOT_BE_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC}|{_UNABLE_REFUSAL_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC})|{_BULLET_NO_CONT_SRC}|{_KV_NEG_NONE_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC}|n/a{_BULLET_END_OR_REFUSAL_TAIL_SRC}|false{_BULLET_END_OR_REFUSAL_TAIL_SRC}|unavailable{_BULLET_END_OR_REFUSAL_TAIL_SRC}|ineligible{_BULLET_END_OR_REFUSAL_TAIL_SRC}|{_KV_NEG_NOT_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC}|{_KV_NEG_CURRENTLY_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC}|{_KV_NEG_CANNOT_BE_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC}|{_UNABLE_REFUSAL_FRAG_SRC}{_BULLET_END_OR_REFUSAL_TAIL_SRC})",
+    rf"^(?:(?:unfortunately|regrettably|sadly),?\s+(?:not[.!]?$|{_BULLET_NO_CONT_SRC}|{_KV_NEG_WE_CANNOT_SRC}|{_BULLET_NON_NO_BRANCH_SRC})|{_BULLET_NO_CONT_SRC}|{_BULLET_NON_NO_BRANCH_SRC})",
     re.IGNORECASE,
 )
 
 _LABEL_REASSURANCE_NEXT_LINE_RE = re.compile(
-    rf"^(?:no\.{_NO_NUM_RANK_EXEMPT_SRC}|no-(?:fee|fees|cost|costs|charge|charges|nonsense|obligation|hassle|pressure|strings|ego|blame|bias|jargon|faff|tie|clawback|deposit|commission|micromanagement)\b|no\s+(?:longer\s+than\b|work\s+on\s+weekends\b|weekends\b|weekend\s+work\b|(?:visa|sponsorship)\s+(?:fees?|costs?|charges?|clawbacks?|repayments?|needed|required|experience)|(?:existing\s+|current\s+)?right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?\s+(?:is\s+)?(?:required|needed|necessary))|not\s+(?:currently|presently|yet)\s+in\s+the\s+(?:uk|united\s+kingdom)\s*\?)",
+    rf"^(?:no\.{_NO_NUM_RANK_EXEMPT_SRC}|no-(?:fee|fees|cost|costs|charge|charges|nonsense|obligation|hassle|pressure|strings|ego|blame|bias|jargon|faff|tie|clawback|deposit|commission|micromanagement)\b|no\s+(?:longer\s+than\b|work\s+on\s+weekends\b|weekends\b|weekend\s+work\b|uniform\b|night\s+shifts?\b|driving\s+licen[cs]e\b|(?:visa|sponsorship)\s+(?:fees?|costs?|charges?|clawbacks?|repayments?|needed|required|experience)|(?:existing\s+|current\s+)?right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?\s+(?:is\s+)?(?:required|needed|necessary))|not\s+(?:(?:currently|presently)\s+in\s+the\s+(?:uk|united\s+kingdom)\s*\?|yet\s+(?:in\s+the\s+(?:uk|united\s+kingdom)|(?:considered|worked|offered|provided|experienced|applied|qualified|registered|graduated|decided|sure)\b)[^?\n]{{0,60}}\?))",
     re.IGNORECASE,
 )
 
 _NO_LEADIN_ANSWER_BRANCH_SRC = (
-    rf"no(?:\s*$|\s*(?:[!,;–—]|\.(?!{_NO_NUM_RANK_EXEMPT_SRC})|\s+-)(?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s*(?:[|/•·)\]]|\([^)]{{1,40}}\))|\s+{_NO_SPACE_CONT_SRC}|\s+{_COLON_FIELD_LOOKAHEAD_SRC})"
+    rf"no(?:\s*$|\s*(?:[!,;–—]|\.(?!{_NO_NUM_RANK_EXEMPT_SRC})|\s+-)(?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s*(?:[|/•·)\]]|\([^)]{{1,40}}\))|\s+{_NO_SPACE_CONT_SRC}|\s+(?={_KNOWN_NEXT_FIELD_LABEL_SRC}))"
 )
 
 _NO_ANSWER_BRANCH_SRC = (
-    rf"no(?:\s*$|\s*(?:[!,;–—]|\.(?!{_NO_NUM_RANK_EXEMPT_SRC})|\s+-)(?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s*(?:[!,;–—)|/•·\]-]|\.(?!{_NO_NUM_RANK_EXEMPT_SRC}))\s*(?:$|{_NO_PUNCT_CONT_SRC})|\s*(?:[|/•·)\]]|\([^)]{{1,40}}\))|\s+{_NO_SPACE_CONT_SRC}|\s+{_COLON_FIELD_LOOKAHEAD_SRC})"
+    rf"no(?:\s*$|\s*(?:[!,;–—]|\.(?!{_NO_NUM_RANK_EXEMPT_SRC})|\s+-)(?!{_KV_NO_STD_EXEMPT_AFTER_PUNCT_SRC})|\s*(?:[!,;–—)|/•·\]-]|\.(?!{_NO_NUM_RANK_EXEMPT_SRC}))\s*(?:$|{_NO_PUNCT_CONT_SRC})|\s*(?:[|/•·)\]]|\([^)]{{1,40}}\))|\s+{_NO_SPACE_CONT_SRC}|\s+(?={_KNOWN_NEXT_FIELD_LABEL_SRC}))"
 )
 
 _LABEL_NEG_ANSWER_START_RE = re.compile(
-    rf"^(?:(?:unfortunately|regrettably|sadly),?\s+(?:{_NO_LEADIN_ANSWER_BRANCH_SRC}|{_KV_NEG_WE_CANNOT_SRC}|not\b(?!\s+(?:only|just|merely|simply|a\s+problem|an\s+issue|a\s+barrier|required|needed|necessary)\b)|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_KV_NEG_CANNOT_BE_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC}|{_KV_NEG_NONE_FRAG_SRC}|unavailable\b|ineligible\b)|{_NO_ANSWER_BRANCH_SRC}|{_KV_NEG_NONE_FRAG_SRC}|n/a\b|false\b|unavailable\b|ineligible\b|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_KV_NEG_CANNOT_BE_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC})",
+    rf"^(?:(?:unfortunately|regrettably|sadly),?\s+(?:{_NO_LEADIN_ANSWER_BRANCH_SRC}|{_KV_NEG_WE_CANNOT_SRC}|not\b(?!\s+(?:only|just|merely|simply|a\s+problem|an\s+issue|a\s+barrier|required|needed|necessary|all\s+(?:applicants?|candidates?|submissions?|applications?)|every\s+(?:applicant|candidate|application))\b)|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_KV_NEG_CANNOT_BE_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC}|{_KV_NEG_NONE_FRAG_SRC}|unavailable\b|ineligible\b)|{_NO_ANSWER_BRANCH_SRC}|{_KV_NEG_NONE_FRAG_SRC}|n/a\b|false\b|unavailable\b|ineligible\b|{_KV_NEG_CURRENTLY_FRAG_SRC}|{_KV_NEG_NOT_FRAG_SRC}|{_KV_NEG_CANNOT_BE_FRAG_SRC}|{_UNABLE_REFUSAL_FRAG_SRC})",
     re.IGNORECASE,
 )
+_NO_TITLECASE_NEXT_FIELD_RE = re.compile(
+    r"^No\s+(?!(?:(?:Visa|Sponsorship)\s+(?:Fees?|Costs?|Charges?|Clawbacks?|Repayments?|Needed|Required|Experience)|(?:Existing\s+|Current\s+)?Right\s+to\s+[Ww]ork|UK\s+[Dd]riving)\b)[A-Z][A-Za-z0-9/&()-]*(?:\s+[A-Za-z0-9/&()-]+){0,4}\s*:"
+)
+
 _LABEL_POS_ANSWER_START_RE = re.compile(
     r"^(?:yes\b|true\b|available\b|offered\b|provided\b|supported\b|eligible\b)",
     re.IGNORECASE,
@@ -1581,7 +1603,7 @@ _NEGATED_CONTINUATION_START_RE = re.compile(
     re.IGNORECASE,
 )
 _SENTENCE_SPLIT_LINE_RE = re.compile(
-    r"(?<=[!?])\s+(?!(?:yes|no)(?:\s*(?:[,./)]|or\s+no\b)|\s*$))|(?<=\.)(?<!\bno\.)\s+(?!(?:yes|no)(?:\s*(?:[,./)]|or\s+no\b)|\s*$))|(?<=\bno\.)\s+(?!1(?!\s*\.|\s+(?:years?|yrs?|months?|mths?|weeks?|wks?|days?|hours?|hrs?|minutes?|mins?)\b)\b)(?!(?:yes|no)(?:\s*(?:[,./)]|or\s+no\b)|\s*$))",
+    rf"(?<=[!?])\s+(?!(?:yes|no)(?:\s*(?:[,./)]|or\s+no\b)|\s*$))|(?<=\.)(?<!\bno\.)\s+(?!(?:yes|no)(?:\s*(?:[,./)]|or\s+no\b)|\s*$))|(?<=\bno\.)\s+(?!{_NO_NUM_RANK_BODY_SRC})(?!(?:yes|no)(?:\s*(?:[,./)]|or\s+no\b)|\s*$))",
     re.IGNORECASE,
 )
 
@@ -1693,6 +1715,7 @@ def _extract_structured_wording_items(raw_text: Any) -> List[Dict[str, Any]]:
                         else (
                             _LABEL_NEG_ANSWER_START_RE.search(curr_plain)
                             or bool(re.match(r"^No\s+Right\s+to\s+work\b", curr_plain))
+                            or bool(_NO_TITLECASE_NEXT_FIELD_RE.search(curr_plain))
                             or _LABEL_POS_ANSWER_START_RE.search(curr_plain)
                         )
                     )

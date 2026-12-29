@@ -56,14 +56,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_784_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 784)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 784)
+    def test_all_830_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 830)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 830)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
 
-    def test_rev4_version_merge_invariant_surrogate_and_linear_perf(self) -> None:
+    def test_rev14_version_merge_invariant_surrogate_and_linear_perf(self) -> None:
         self.assertEqual(get_verdict_rules_version("2026-12-28"), "v7:pre2027")
         self.assertEqual(get_verdict_rules_version("2027-01-02"), "v7:2027tsl")
 
@@ -85,6 +85,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "No. 2 years experience required", "No. 12 month contract", "No. 3 years UK driving licence needed",
             "No. 1 year UK residency required", "No. 1 year experience required", "No.2 years experience required",
             "No.12 month contract", "No. 1 month notice required", "No. 1. You must have right to work in the UK.",
+            "No. 1-year fixed term contract", "No.1-year contract", "No.12-month contract",
+            "No. 1 FTE", "No. 1 x full-time post", "No.100% remote", "No. 1, UK applicants only.",
             "None", "None.", "None whatsoever", "None at this time", "None at present", "None at the moment",
             "None currently", "None presently", "None right now", "None available", "None offered",
             "None provided", "None for this role", "None for the role",
@@ -153,18 +155,66 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     res = read_sponsorship_wording("Software Engineer", text)
                     self.assertEqual(res["signal"], "no", f"Lead-in newline refusal '{text}' got {res}")
 
+        # Combinatoric multi-tail INV-A: role x time x reason combinations MUST return "no" across newline, bullet, <td>, <h3><p>
+        multi_tail_heads = [
+            "Not available",
+            "Not currently available",
+            "Cannot be offered",
+            "No longer available",
+            "Unavailable",
+            "Unable to offer",
+            "Unfortunately we cannot offer",
+        ]
+        multi_tails = [
+            "for this role at this time",
+            "at this time for this role",
+            "for this role due to salary threshold",
+            "for this role because of funding",
+            "for this role to overseas applicants",
+            "to non-UK residents at this time",
+            "to applicants outside the UK",
+            "by the Trust for this role",
+        ]
+        for head in multi_tail_heads:
+            for tail in multi_tails:
+                ans = f"{head} {tail}"
+                for layout, text in (
+                    ("newline", f"Visa sponsorship available\n{ans}"),
+                    ("bullet", f"- Visa sponsorship available\n- {ans}"),
+                    ("td", f"<table><tr><td>Visa sponsorship available</td><td>{ans}</td></tr></table>"),
+                    ("h3p", f"<h3>Visa sponsorship available</h3><p>{ans}</p>"),
+                ):
+                    res = read_sponsorship_wording("Software Engineer", text)
+                    self.assertEqual(res["signal"], "no", f"INV-A multi-tail [{layout}] '{text}' got {res}")
+
         # INV-B: Combinatoric positive reassurance, benefit, and unrelated policy lines MUST stay "yes" across layouts
         positive_next_lines = [
             "No.1 rated care provider",
             "No. 1 employer in the UK",
+            "No.1 day nursery group",
+            "No. 2 employer in the UK",
+            "No. 100 in the Sunday Times",
             "No work on weekends",
             "No longer than 30 minutes commute",
+            "No weekends: Monday to Friday only",
+            "No uniform required: smart casual",
+            "No night shifts: days only",
+            "No driving licence needed: public transport nearby",
+            "No experience required: full training",
+            "No UK driving licence needed: public transport nearby",
             "No visa fees",
             "No sponsorship fees",
             "No-fee sponsorship",
             "Never worked in care: full training",
             "Not yet in the UK? We can help you relocate.",
             "Not currently in the UK? We can help you relocate.",
+            "Not yet considered nursing? Full training.",
+            "Not yet worked in care? Full training.",
+            "Not yet offered a role? Apply now.",
+            "Unfortunately not all applicants will receive a response",
+            "Unable to offer this role remotely.",
+            "Unable to offer this role on a part-time basis.",
+            "Unable to provide it remotely.",
             "Never a dull day",
             "Pension and 28 days holiday",
         ]
