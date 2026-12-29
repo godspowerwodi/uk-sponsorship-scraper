@@ -923,7 +923,7 @@ _PURPOSE_CLAUSE_VERBS_SRC = (
 _TRAILING_PURPOSE_CLAUSE_RE = re.compile(rf"^{_PURPOSE_CLAUSE_VERBS_SRC}\s+(.+)$", re.IGNORECASE)
 _AFTER_PURPOSE_CLAUSE_RE = re.compile(rf"^\s*,?\s*{_PURPOSE_CLAUSE_VERBS_SRC}\s+([^.;!\n]+?)\s*[.!?]*$", re.IGNORECASE)
 _PURPOSE_ROLE_OR_REASON_NOUN_RE = re.compile(
-    r"\b(?:work|working|tasks?|duties|operations?|administration|admin|investigation|funding|reasons?|purposes?|grounds?|compliance|security|vetting|clearance|project|projects|delivery|team|teams|department|departments|unit|units|division|divisions|service|services|practice|employment|appointment|appointments|contract|contracts|client|clients|customer|customers|programme|program|intake|cohort|years?|months?|weeks?|days?)\b",
+    r"\b(?:roles?|positions?|jobs?|opportunit(?:y|ies)|work|working|tasks?|duties|operations?|administration|admin|investigation|funding|reasons?|purposes?|grounds?|compliance|security|vetting|clearance|project|projects|delivery|team|teams|department|departments|unit|units|division|divisions|service|services|practice|employment|appointment|appointments|contract|contracts|client|clients|customer|customers|programme|program|intake|cohort|years?|months?|weeks?|days?)\b",
     re.IGNORECASE,
 )
 _RESTRICTION_LABEL_PREFIX_RE = re.compile(
@@ -931,31 +931,77 @@ _RESTRICTION_LABEL_PREFIX_RE = re.compile(
     re.IGNORECASE,
 )
 _FOR_EXPLICIT_ROLE_OPENER_RE = re.compile(
-    r"^\s*for\s+(?:(?:this|the|all)\s+(?:(?:uk[-\s]?based|permanent|fixed[-\s]?term|temporary|full[-\s]?time|part[-\s]?time)\s+)?(?:roles?|posts?|positions?|vacancies|jobs?|opportunities)|uk[-\s]?based\s+(?:roles?|posts?|positions?)|security\s+reasons)\b",
+    r"^\s*(?:(?:for|in)\s+(?:(?:this|the|all|our)\s+(?:[a-z0-9&/'-]+\s+){0,3}(?:roles?|posts?|positions?|vacancies|jobs?|opportunities)|uk[-\s]?based\s+(?:roles?|posts?|positions?)|security\s+reasons)\b|(?:residency|residence|nationality|citizenship|passport|security|eligibility|requirements?)\s*:)",
     re.IGNORECASE,
 )
-_PRE_QUESTION_CLAUSE_SPLIT_RE = re.compile(r"(?:[;—–]|\s+-\s+|\((?=[^)]*$)|\[(?=[^\]]*$))")
+_CONDITIONAL_UK_RESIDENT_LEAD_RE = re.compile(
+    r"^\s*(?:if|where|when)\s+(?:you|applicants?|candidates?)\s+(?:are(?:\s+already)?|already\s+(?:live|reside|are))\s+(?:a\s+)?(?:uk|british)\s+(?:resident|citizen|national|passport\s+holder)s?\b",
+    re.IGNORECASE,
+)
+_HARMLESS_ALT_TAIL_RE = re.compile(
+    r"^\s*(?:,\s*(?:a\s+|an\s+|valid\s+|current\s+)?(?:brp|biometric\s+residence\s+permit|e[-\s]?visa|share\s+code)\s*)?(?:,?\s*or\s+(?:(?:be\s+)?(?:willing|able|prepared|planning|happy|ready)\s+to\s+(?:relocate|move)|relocat(?:e|ing)|mov(?:e|ing)\s+to\s+the\s+(?:uk|united\s+kingdom)|(?:an?\s+)?(?:overseas|international)\s+(?:applicants?|candidates?|nurses?|doctors?|workers?|clinicians?|engineers?|professionals?|graduates?|students?|talent|hires?|staff)\b|(?:(?:have|hold|provide|show|present)\s+)?(?:(?:a|an|valid)\s+)?(?:(?:proof|evidence)\s+of\s+)?(?:right\s+to\s+work(?:\s+in\s+the\s+(?:uk|united\s+kingdom))?|brp|biometric\s+residence\s+permit|e[-\s]?visa|share\s+code)\b))\b",
+    re.IGNORECASE,
+)
+_PRE_QUESTION_DELIM_RE = re.compile(r"[;—–]|\s+-\s+|\(|\[")
+_INLINE_Q_TAIL_RE = re.compile(
+    r"[,:]\s*(?:(?:any|got|have(?:\s+you)?(?:\s+got)?|do\s+you\s+have)\s+(?:questions?|queries|enquiries|inquiries)|questions?|queries|enquiries|inquiries|(?:can|could|may|will|would|do|does|did|are|is|should|must|have|has|what|when|where|who|how|why)\s+[^,:]{1,80})$",
+    re.IGNORECASE,
+)
+_REAL_QUESTION_START_RE = re.compile(
+    r"^(?:(?:can|could|may|might|will|would|shall|should|do|does|did|are|is|am|was|were|have|has|had|must|need|who|what|when|where|why|how|which|whose)\b|if\s+you\b|for\s+(?:this|the)\s+role\s*,\s*(?:can|could|may|will|would|do|does|are|is|must|need)\b)",
+    re.IGNORECASE,
+)
 
 
-def _extract_question_split_candidates(raw_cand: str) -> List[str]:
+def _extract_question_split_candidates(raw_cand: str) -> List[Tuple[str, bool]]:
     s = str(raw_cand or "").strip()
     if not s:
         return []
     if "?" not in s:
-        return [s]
-    out: List[str] = []
+        return [(s, False)]
+    out: List[Tuple[str, bool]] = []
+    seen: set = set()
+
+    def _push(txt: str, unsplit_pre_q: bool) -> None:
+        t = str(txt or "").strip()
+        if not t or "?" in t:
+            return
+        key = (unsplit_pre_q, t)
+        if key in seen:
+            return
+        seen.add(key)
+        out.append((t, unsplit_pre_q))
+
     q_idx = s.rfind("?")
     pre_q = s[:q_idx].strip()
     post_q = s[q_idx + 1:].strip()
-    if pre_q:
-        pre_segs = _PRE_QUESTION_CLAUSE_SPLIT_RE.split(pre_q)
-        if len(pre_segs) > 1:
-            for seg in pre_segs[:-1]:
-                cleaned = seg.strip()
-                if cleaned and "?" not in cleaned:
-                    out.append(cleaned)
+    if pre_q and _WHOLE_ADVERT_EXCLUSION_PREFILTER_RE.search(pre_q):
+        last_close_paren = pre_q.rfind(")")
+        last_close_bracket = pre_q.rfind("]")
+        start = 0
+        has_split = False
+        for m in _PRE_QUESTION_DELIM_RE.finditer(pre_q):
+            tok = m.group(0)
+            if tok == "(" and m.start() < last_close_paren:
+                continue
+            if tok == "[" and m.start() < last_close_bracket:
+                continue
+            if m.start() > start:
+                seg = pre_q[start: m.start()].strip()
+                if seg:
+                    _push(seg, False)
+                    has_split = True
+            start = m.end()
+        tail_seg = pre_q[start:].strip() if start < len(pre_q) else ""
+        if tail_seg:
+            tail_offset = max(0, len(tail_seg) - 160)
+            qm = _INLINE_Q_TAIL_RE.search(tail_seg[tail_offset:])
+            if qm and tail_offset + qm.start() > 0:
+                _push(tail_seg[: tail_offset + qm.start()], False)
+            elif not has_split and not _REAL_QUESTION_START_RE.search(tail_seg):
+                _push(tail_seg, True)
     if post_q:
-        out.append(post_q)
+        _push(post_q, False)
     return out
 _UK_APPLICANTS_ONLY_SUBJ_RE = re.compile(
     r"^(?:uk|british|irish)[-\s]+(?:(?:applicants?|candidates?|residents?|citizens?|nationals?|based)\s+)?only\b",
@@ -1594,11 +1640,11 @@ _PRE_MATCH_NEGATION_RE = re.compile(
     re.IGNORECASE,
 )
 _RESIDENCE_START_DATE_TAIL_RE = re.compile(
-    r"^\s+(?:(?:by|before|prior\s+to|upon|at)\s+(?:your\s+|the\s+)?start(?:\s+date|ing)?|before\s+joining|on\s+day\s+one|for\s+tax\s+purposes|(?:once|after|when|while)\s+(?:employed|hired|appointed|in\s+post|working|you\s+(?:start|join|begin|commence|are\s+employed))|upon\s+(?:employment|appointment|starting|joining)|during\s+(?:your\s+)?employment)\b",
+    r"^\s+(?:(?:by|before|prior\s+to|upon|at|from)\s+(?:your\s+|the\s+)?(?:time\s+of\s+)?(?:start(?:\s+date|ing)?|joining|commencement|commencing|employment|appointment|day\s+one)|before\s+joining|on\s+day\s+one|for\s+tax\s+purposes|(?:once|after|when|while)\s+(?:employed|hired|appointed|in\s+post|working|you\s+(?:start|join|begin|commence|are\s+employed))|upon\s+(?:employment|appointment|starting|joining)|during\s+(?:your\s+)?employment)\b",
     re.IGNORECASE,
 )
 _RESIDENCE_START_DATE_SENTENCE_RE = re.compile(
-    r"\b(?:residents?|based|living|residing|located)\b[^.;\n]{0,35}\b(?:(?:by|before|prior\s+to|upon|at)\s+(?:your\s+|the\s+)?start(?:\s+date|ing)?|before\s+joining|on\s+day\s+one|for\s+tax\s+purposes|(?:once|after|when|while)\s+(?:employed|hired|appointed|in\s+post|working|you\s+(?:start|join|begin|commence|are\s+employed))|upon\s+(?:employment|appointment|starting|joining)|during\s+(?:your\s+)?employment)\b",
+    r"\b(?:residents?|based|living|residing|located)\b[^.;\n]{0,35}\b(?:(?:by|before|prior\s+to|upon|at|from)\s+(?:your\s+|the\s+)?(?:time\s+of\s+)?(?:start(?:\s+date|ing)?|joining|commencement|commencing|employment|appointment|day\s+one)|before\s+joining|on\s+day\s+one|for\s+tax\s+purposes|(?:once|after|when|while)\s+(?:employed|hired|appointed|in\s+post|working|you\s+(?:start|join|begin|commence|are\s+employed))|upon\s+(?:employment|appointment|starting|joining)|during\s+(?:your\s+)?employment)\b",
     re.IGNORECASE,
 )
 _ONLY_VERB_NOT_APPLY_RE = re.compile(
@@ -1722,7 +1768,7 @@ def _classify_restriction_sponsor_mention(text: str) -> str:
 
 
 _CROSS_SENTENCE_ROLE_OPENER_RE = re.compile(
-    r"^\s*(?:(?:\d{1,4}\s*[–—-]\s*|for\s+(?:(?:this|the|all)\s+(?:(?:uk[-\s]?based|permanent|fixed[-\s]?term|temporary|full[-\s]?time|part[-\s]?time)\s+)?(?:roles?|posts?|positions?|vacancies|jobs?|opportunities)|uk[-\s]?based\s+(?:roles?|posts?|positions?)|security\s+reasons)|(?:please\s+)?note(?:\s+that)?|nb|important|sorry|strictly|open\s+to|unfortunately|regrettably|sadly|no(?=\s*[,:—–-]))(?:\s*[:,—–-]\s*|\s+|$))+",
+    r"^\s*(?:(?:\d{1,4}\s*[–—-]\s*|for\s+(?:(?:this|the|all)\s+(?:(?:uk[-\s]?based|permanent|fixed[-\s]?term|temporary|full[-\s]?time|part[-\s]?time)\s+)?(?:roles?|posts?|positions?|vacancies|jobs?|opportunities)|uk[-\s]?based\s+(?:roles?|posts?|positions?)|security\s+reasons)|(?:residency|residence|nationality|citizenship|passport|security|eligibility|requirements?)(?=\s*:)|(?:please\s+)?note(?:\s+that)?|nb|important|sorry|strictly|open\s+to|unfortunately|regrettably|sadly|no(?=\s*[,:—–-]))(?:\s*[:,—–-]\s*|\s+|$))+",
     re.IGNORECASE,
 )
 _CROSS_SENTENCE_EXCLUSION_SHAPE_RE = re.compile(
@@ -1807,6 +1853,8 @@ def _eval_cross_sentence_nationality_exclusion(text: str) -> str:
     if overseas_cls == "none" and not _NATIONALITY_HARD_LIMIT_RE.search(s) and not _has_strict_preexisting_rtw(s):
         return "none"
     overseas_verdict = "" if overseas_cls == "harmless" else overseas_cls
+    if _CONDITIONAL_UK_RESIDENT_LEAD_RE.search(s):
+        return overseas_verdict or "none"
     had_explicit_role_context = bool(_FOR_EXPLICIT_ROLE_OPENER_RE.search(s))
     core = _CROSS_SENTENCE_ROLE_OPENER_RE.sub("", s).strip()
     if not core:
@@ -1847,6 +1895,8 @@ def _eval_cross_sentence_nationality_exclusion(text: str) -> str:
                     had_explicit_role_context = True
     if _is_restriction_tail_harmless(m.group(0), after_match, True):
         return overseas_verdict
+    if _HARMLESS_ALT_TAIL_RE.search(after_match) and not _has_strict_preexisting_rtw(after_match) and not _has_secondary_exclusion_tail(after_match, True):
+        return overseas_verdict
     if not had_explicit_role_context and not _has_secondary_exclusion_tail(after_match, True):
         after_purpose_cls = _classify_after_purpose_tail(after_match)
         if after_purpose_cls == "perk":
@@ -1881,6 +1931,8 @@ def _eval_ambiguous_bare_label_restriction(text: str) -> str:
     if overseas_cls == "none" and not has_rtw and not _NATIONALITY_HARD_LIMIT_RE.search(s):
         return "none"
     overseas_verdict = "" if overseas_cls == "harmless" else overseas_cls
+    if _CONDITIONAL_UK_RESIDENT_LEAD_RE.search(s):
+        return overseas_verdict or "none"
     had_explicit_role_context = bool(_FOR_EXPLICIT_ROLE_OPENER_RE.search(s))
     ambiguous_group_prefix = False
     if not has_rtw:
@@ -1891,6 +1943,8 @@ def _eval_ambiguous_bare_label_restriction(text: str) -> str:
             return overseas_verdict
         after_m = s[m.end():]
         if _is_restriction_tail_harmless(m.group(0), after_m):
+            return overseas_verdict
+        if _HARMLESS_ALT_TAIL_RE.search(after_m) and not _has_strict_preexisting_rtw(after_m) and not _has_secondary_exclusion_tail(after_m, False):
             return overseas_verdict
         tm = _TRAILING_NATIONALITY_EXCLUSION_RE.search(s)
         if tm and tm.start() > 0 and not _has_secondary_exclusion_tail(s[tm.end():], False):
@@ -3751,17 +3805,22 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
             if not raw_cand:
                 continue
             has_q = "?" in raw_cand
-            for part in _extract_question_split_candidates(raw_cand):
+            for part, unsplit_pre_q in _extract_question_split_candidates(raw_cand):
                 if not _WHOLE_ADVERT_EXCLUSION_PREFILTER_RE.search(part):
                     continue
                 if idx > (1 if has_separate_title else 0) and (idx - 1) != yes_idx and not has_q and _is_short_unpunct_or_meta_abbrev(items[idx - 1]):
                     type_a_candidates.append(_pair_short_label_candidate(items[idx - 1], items[idx], _is_intervening_bridge(idx - 1)))
                 else:
-                    type_a_candidates.append({"text": part, "force_none_if_harmless": False})
+                    type_a_candidates.append({"text": part, "force_none_if_harmless": False, "unsplit_pre_q": unsplit_pre_q})
             seen_type_a_idx.add(idx)
         type_a_ambiguous_none = same_sentence_ambiguous
         for cand_obj in type_a_candidates:
-            for cand in _extract_question_split_candidates(cand_obj["text"]):
+            split_cands = (
+                [(cand_obj["text"], bool(cand_obj["unsplit_pre_q"]))]
+                if "unsplit_pre_q" in cand_obj
+                else _extract_question_split_candidates(cand_obj["text"])
+            )
+            for cand, unsplit_pre_q in split_cands:
                 if is_in_uk_scoped_offer and (
                     _is_in_uk_consistent_followup(cand) or _is_in_uk_overseas_only_sponsor_refusal(cand)
                 ):
@@ -3769,6 +3828,9 @@ def read_sponsorship_wording(title_or_text: str, raw_desc: Optional[str] = None)
                     continue
                 verdict = _eval_cross_sentence_nationality_exclusion(cand)
                 if verdict == "no":
+                    if unsplit_pre_q:
+                        type_a_ambiguous_none = True
+                        continue
                     return {"signal": "no", "sentence": f"{sentences[yes_idx]} {cand}", "in_uk_scoped": False}
                 if verdict == "none" or (verdict == "" and cand_obj["force_none_if_harmless"]):
                     type_a_ambiguous_none = True

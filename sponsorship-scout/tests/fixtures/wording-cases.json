@@ -7720,6 +7720,126 @@
     {
       "text": "We offer visa sponsorship for this role. To apply for this role, you must be a UK resident to claim the reward.",
       "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK applicants only, any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK applicants only: questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Not open to overseas applicants, any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident, any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Must be a British citizen, any questions? Contact recruitment@acme.co.uk.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. UK applicants only, any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. UK applicants only: questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. Not open to overseas applicants, any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. You must be a UK resident, any questions? Email us.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. UK applicants only?",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. UK applicants only?",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Can overseas candidates apply?",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Must I be British? No, sponsorship is provided.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Relocation support (UK residents only), any questions? Email us.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident or relocate to the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident or be willing to relocate.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must be a UK resident at the time of starting.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must have a UK passport or proof of right to work.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must have a valid UK passport, BRP or eVisa for identity checks.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Applicants must be UK residents or overseas nurses with NMC registration.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. You must be a UK resident or relocate to the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. You must have a valid UK passport, BRP or eVisa for identity checks.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. If you are a UK resident, you must hold a UK passport for fast-track checks.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Applicants must be British citizens or hold settled status.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. You must have a UK passport or existing right to work in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Residency: UK only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Nationality: British only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. For our UK roles, you must be a UK resident to claim the reward.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. In this role, you must be a UK resident to claim the reward.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. The role is based in London. Full training is given. Residency: UK only.",
+      "want": "no"
     }
   ]
 }
