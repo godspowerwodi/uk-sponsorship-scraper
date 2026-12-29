@@ -6596,6 +6596,114 @@
     {
       "text": "We can sponsor Skilled Worker visas for care workers already in the UK. Overseas applicants cannot be sponsored.",
       "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship to overseas applicants. Relocation support is not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship, but relocation support is not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "<li>Visa sponsorship provided</li><li>Relocation support is not available to overseas applicants</li>",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship for this role.</p><p>Relocation support is not available to overseas applicants.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. The welcome bonus is not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. The cycle to work scheme is not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Part-time hours are not available to Student visa holders.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Relocation support: not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Some of our other roles are not open to overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Summer internships are not open to overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Our employee assistance programme is not available to overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. On-site interviews are not available to overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship, but this role is not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>This nursing post is not available to overseas applicants.</p>",
+      "want": "no"
+    },
+    {
+      "text": "<li>Visa sponsorship provided</li><li>This vacancy is not open to overseas applicants</li>",
+      "want": "no"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. Without NMC registration, overseas nurses will not be considered; overseas applicants will not be hired.",
+      "want": "no"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. Overseas candidates are not eligible for relocation support or for this role.",
+      "want": "none"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for candidates already in the UK. We do not currently sponsor overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship only to candidates in the UK. Overseas applicants will not be considered.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for our staff based in the UK. UK residents only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for our employees based in the UK. Not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. We cannot consider applications from overseas for this role.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants please.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Sorry, no overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. We are only considering UK applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers already in the UK. Due to Home Office rules we cannot sponsor overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers already in the UK. We cannot sponsor overseas applicants, sorry.",
+      "want": "yes"
     }
   ]
 }
