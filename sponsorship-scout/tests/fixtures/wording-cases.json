@@ -3915,6 +3915,146 @@
       "text": "Visa sponsorship available - No visa needed, you must be a UK citizen",
       "want": "no",
       "note": "Rev18 R4: must be a UK citizen -> no"
+    },
+    {
+      "text": "Visa sponsorship available: No. Hours: 37.5",
+      "want": "no",
+      "note": "Rev19 R15-1: colon No. Hours -> no"
+    },
+    {
+      "text": "Salary: £30,000. Visa sponsorship available: No. Hours: 37.5. Location: Leeds",
+      "want": "no",
+      "note": "Rev19 R15-1: mid-text colon No. Hours -> no"
+    },
+    {
+      "text": "Visa sponsorship available: No. Post does not meet the salary threshold.",
+      "want": "no",
+      "note": "Rev19 R15-1: colon No. Post does not meet -> no"
+    },
+    {
+      "text": "Visa sponsorship available: No. Role is fixed term",
+      "want": "no",
+      "note": "Rev19 R15-1: colon No. Role is fixed term -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. Roles are not eligible",
+      "want": "no",
+      "note": "Rev19 R15-1: dash No. Roles are not eligible -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. Posts are fixed-term",
+      "want": "no",
+      "note": "Rev19 R15-1: newline No. Posts are fixed-term -> no"
+    },
+    {
+      "text": "Visa sponsorship: No. Hours: 37.5",
+      "want": "no",
+      "note": "Rev19 R15-1: bare colon No. Hours -> no"
+    },
+    {
+      "text": "Visa sponsorship available: No. Vacancies: 4",
+      "want": "no",
+      "note": "Rev19 R15-1: colon No. Vacancies -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No. Vacancies are currently closed",
+      "want": "no",
+      "note": "Rev19 R15-1: dash No. Vacancies prose -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. Please do not include salary expectations or sponsorship requirements in your CV.",
+      "want": "yes",
+      "note": "Rev19 R15-2: applicant instruction do not include sponsorship requirements stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Do not provide your passport or sponsorship documents at this stage.",
+      "want": "yes",
+      "note": "Rev19 R15-2: applicant instruction do not provide sponsorship documents stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Candidates are not eligible for bonus or sponsorship until probation",
+      "want": "yes",
+      "note": "Rev19 R15-2: candidates not eligible until probation stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa needed. Must have right to work in the UK.",
+      "want": "no",
+      "note": "Rev19 R15-3: bare dash + Must have RTW -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa needed\nUK applicants only",
+      "want": "no",
+      "note": "Rev19 R15-3: 3-line label + No visa needed + UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available: No. of vacancies 4. UK applicants only.",
+      "want": "no",
+      "note": "Rev19 Idea-P0: colon No. of vacancies + UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Existing right to work required.",
+      "want": "no",
+      "note": "Rev19 Idea-P0: bare dash + Existing right to work required -> no"
+    },
+    {
+      "text": "Visa sponsorship: Yes, no visa fees. UK applicants only.",
+      "want": "no",
+      "note": "Rev19 Idea-P1: KV Yes + no visa fees + UK applicants only -> no"
+    },
+    {
+      "text": "Full visa sponsorship provided, no visa fees. UK applicants only.",
+      "want": "no",
+      "note": "Rev19 Idea-P1: full provided + no visa fees + UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship is available with no visa fees. UK applicants only.",
+      "want": "no",
+      "note": "Rev19 Mkt: passive offer + no visa fees + UK applicants only -> no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only.",
+      "want": "no",
+      "note": "Rev19 Mkt: We offer + UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. This is a UK-based role only.",
+      "want": "yes",
+      "note": "Rev19 Mkt: UK-based role only stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship. UK-based office only.",
+      "want": "yes",
+      "note": "Rev19 Mkt: UK-based office only stays yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Cannot offer remote working",
+      "want": "yes",
+      "note": "Rev19 R15-NB: subjectless bullet Cannot offer remote working stays yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Cannot provide accommodation",
+      "want": "yes",
+      "note": "Rev19 R15-NB: subjectless bullet Cannot provide accommodation stays yes"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not available for remote work or CoS",
+      "want": "no",
+      "note": "Rev19 Idea-P2: bullet Not available for remote work or CoS -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not able to offer as we do not hold a licence",
+      "want": "no",
+      "note": "Rev19 Idea-P2: bullet Not able to offer as no licence -> no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. of vacancies</li><li>4</li><li>UK applicants only</li></ul>",
+      "want": "no",
+      "note": "Rev19 Idea-P2: 4-li No. of vacancies / 4 / UK applicants only -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nNo visa fees\nUK applicants only",
+      "want": "no",
+      "note": "Rev19 Idea-P2: No. of vacancies + No visa fees + UK applicants only -> no"
     }
   ]
 }

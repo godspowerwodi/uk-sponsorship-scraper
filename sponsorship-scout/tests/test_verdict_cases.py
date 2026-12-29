@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_949_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 949)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 949)
+    def test_all_977_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 977)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 977)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -386,6 +386,37 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         ):
             res = read_sponsorship_wording("Software Engineer", text)
             self.assertEqual(res["signal"], "no", f"Rev18 INV-A '{text}' got {res}")
+
+        # Rev 19 INV-A: Explicit "No." followed by prose/fields MUST return "no" across colon, dash, newline, bullet & <td>
+        for ans in (
+            "No. Hours: 37.5",
+            "No. Post does not meet the salary threshold.",
+            "No. Role is fixed term",
+            "No. Roles are not eligible",
+            "No. Posts are fixed-term",
+        ):
+            for layout, text in (
+                ("colon", f"Visa sponsorship available: {ans}"),
+                ("dash", f"Visa sponsorship available - {ans}"),
+                ("newline", f"Visa sponsorship available\n{ans}"),
+                ("bullet", f"- Visa sponsorship available\n- {ans}"),
+                ("td", f"<table><tr><td>Visa sponsorship available</td><td>{ans}</td></tr></table>"),
+            ):
+                res = read_sponsorship_wording("Software Engineer", text)
+                self.assertEqual(res["signal"], "no", f"Rev19 INV-A [{layout}] '{text}' got {res}")
+
+        # Rev 19 INV-B: Applicant instructions & non-employer subjects + subjectless unrelated bullets MUST stay "yes"
+        for text in (
+            "We offer visa sponsorship. Please do not include salary expectations or sponsorship requirements in your CV.",
+            "We offer visa sponsorship. Do not provide your passport or sponsorship documents at this stage.",
+            "We offer visa sponsorship. Candidates are not eligible for bonus or sponsorship until probation",
+            "Visa sponsorship available - No visa fees. This is a UK-based role only.",
+            "We offer visa sponsorship. UK-based office only.",
+            "- Visa sponsorship available\n- Cannot offer remote working",
+            "- Visa sponsorship available\n- Cannot provide accommodation",
+        ):
+            res = read_sponsorship_wording("Software Engineer", text)
+            self.assertEqual(res["signal"], "yes", f"Rev19 INV-B '{text}' got {res}")
 
         # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
         perf_probes = [
