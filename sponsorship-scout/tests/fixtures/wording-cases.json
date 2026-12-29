@@ -5740,6 +5740,154 @@
     {
       "text": "We offer visa sponsorship. Remote, UK residents only.",
       "want": "no"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers already in the UK. This role is not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship is available for care workers who are already in the UK. UK based applicants only.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship to applicants switching from a Student visa. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available for in-country switchers. UK residents only.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship to applicants switching from a Student visa. Overseas applicants need not apply.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers already in the UK. UK citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship to applicants switching from a Student visa. British passport holders only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship to applicants switching from a Student visa. This is not open to foreign nationals.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Overseas applicants need not apply.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. We cannot consider overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Overseas candidates will not be considered.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. We do not accept applications from overseas.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. This role is not available to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Not open to applicants from overseas.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. This is not open to foreign nationals.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Overseas applicants need not apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. We cannot consider overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Overseas candidates will not be considered.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. We do not accept applications from overseas.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. This role is not available to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Not open to applicants from overseas.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. This is not open to foreign nationals.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK or Irish passport holder required.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK passport holder required.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. If you do not need sponsorship, we only hire UK citizens.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. If you do not need sponsorship, you must have settled status (UK applicants only).",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. If you do not need sponsorship please apply - UK residents only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Not open to overseas relocation or applicants.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Not open to overseas consultants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Pension: UK citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Pension (UK or Irish passport holders only).",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Private healthcare - only open to UK citizens.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Company car (UK citizens only).",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK and Irish citizens only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Must hold UK citizenship.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Sole British nationals only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Annual bonus (UK residents only).",
+      "want": "yes"
     }
   ]
 }

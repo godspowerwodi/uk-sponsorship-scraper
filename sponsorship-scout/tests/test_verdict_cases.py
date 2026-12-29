@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1376_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1376)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1376)
+    def test_all_1413_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1413)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1413)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -977,6 +977,60 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                     "yes",
                     f"Rev30 B4 unlisted title '{unlisted_title}'",
                 )
+        # Rev 31 (Claude R27 Blocking 1 & 2 + Idea/Marketing conditions) end-to-end verdict checks
+        care_in_uk = evaluate_sponsorship_verdict({
+            "title": "Senior Care Worker",
+            "company": "Care UK",
+            "salary_min": 28000,
+            "salary_max": 30000,
+            "sponsor_routes": "Skilled Worker",
+            "description": "We can sponsor Skilled Worker visas for care workers already in the UK. This role is not open to overseas applicants.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(care_in_uk["verdict"], "confirmed")
+        self.assertTrue(care_in_uk["in_uk_only"])
+
+        care_in_uk_citizens = evaluate_sponsorship_verdict({
+            "title": "Senior Care Worker",
+            "company": "Care UK",
+            "salary_min": 28000,
+            "salary_max": 30000,
+            "sponsor_routes": "Skilled Worker",
+            "description": "We can sponsor Skilled Worker visas for care workers already in the UK. UK citizens only.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(care_in_uk_citizens["verdict"], "ruled_out")
+
+        swe_switch = evaluate_sponsorship_verdict({
+            "title": "Software Engineer",
+            "company": "Acme Tech",
+            "salary_min": 55000,
+            "salary_max": 65000,
+            "sponsor_routes": "Skilled Worker",
+            "description": "We offer visa sponsorship to applicants switching from a Student visa. Not open to overseas applicants.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(swe_switch["verdict"], "confirmed")
+
+        for overseas_excl in (
+            "Overseas applicants need not apply.",
+            "We cannot consider overseas applicants.",
+            "Overseas candidates will not be considered.",
+            "We do not accept applications from overseas.",
+            "This role is not available to overseas applicants.",
+            "Not open to applicants from overseas.",
+            "This is not open to foreign nationals.",
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": "Software Engineer",
+                "company": "Acme Tech",
+                "salary_min": 70000,
+                "salary_max": 75000,
+                "sponsor_routes": "Skilled Worker",
+                "description": f"Visa sponsorship available - No visa fees. {overseas_excl}",
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "ruled_out", f"Rev31 B2 '{overseas_excl}' got {v}")
         for headcount_ok in (
             "No. Vacancies: 4 | 40 hours per week",
             "No. Vacancies: 4, full training, no experience needed",
