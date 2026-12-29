@@ -6836,6 +6836,174 @@
     {
       "text": "We can sponsor Skilled Worker visas for candidates already in the UK. We cannot sponsor overseas applicants for this role.",
       "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship provided</li><li>Relocation support – not available to overseas applicants</li><li>Pension</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship provided</li><li>Relocation support &ndash; not available to overseas applicants</li><li>Pension</li></ul>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Relocation support — not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Relocation support; not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Relocation support is offered but is not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. We offer relocation support but this is not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Relocation support is offered; however, it is not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Relocation support is offered, but it isn't available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Our other roles – not open to overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. Our Glasgow roles — not open to overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. Employee assistance programme – not available to overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship and relocation support — not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship and relocation support; not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship and our employee assistance programme – not available to overseas applicants.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. This role — not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. London office – not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. This role is remote but not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Relocation support is available, but this role is not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship — not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship but it is not available to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship; however, it is not available to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Hybrid working is not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Remote working is not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Remote working (not available to overseas applicants).",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Flexible working – not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. This Manchester role is not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. We cannot accept overseas applicants for this Glasgow role.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Our vacancy is not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. £5,000 relocation support (not available to overseas applicants).",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship, £5,000 relocation support, not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship, UK based, not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship, full-time, not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship, £50,000, not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship, full-time permanent role, not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants or agencies.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants and no third parties.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants / agencies.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants and agencies.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. No overseas applicants, no agencies.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. This role in Glasgow is not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. This Edinburgh role is not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for this role. This role in Reading is not open to overseas applicants.",
+      "want": "no"
     }
   ]
 }
