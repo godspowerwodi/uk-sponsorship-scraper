@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1271_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1271)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1271)
+    def test_all_1298_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1298)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1298)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -794,6 +794,33 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "Visa sponsorship available - No visa fees. You do not need to have a UK degree and candidates must be based in the UK.",
         ):
             self.assertNotEqual(read_sponsorship_wording("Care Worker", no_yes)["signal"], "yes")
+        # Rev 28 (Claude R24 Blocking 1 & 2 + Non-blocking + Idea Board Rev 27 VETO)
+        for ok_text in (
+            "We offer visa sponsorship. London office, not open to overseas remote working.",
+            "We offer visa sponsorship. This is a hybrid role, not open to overseas working.",
+            "We offer visa sponsorship. Remote working is within the UK, not open to international remote work.",
+            "We offer visa sponsorship. UK-based role, not open to international travel or assignments.",
+            "We offer visa sponsorship. UK applicants only need to provide proof of address, but all applicants must have the right to work in the UK.",
+            "We offer visa sponsorship. This role is UK only, with no international travel, but you must have the right to work in the UK.",
+            "Visa sponsorship available - No visa fees. By the start date, you must have the right to work in the UK.",
+            "Visa sponsorship available - No visa fees. Before joining, you must have the right to work in the UK.",
+            "We offer visa sponsorship. Must be a UK resident for tax purposes.",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", ok_text)["signal"], "yes", f"Rev28 OK '{ok_text}'")
+        for no_text in (
+            "We offer visa sponsorship. London office, not open to overseas applicants.",
+            "We offer visa sponsorship. London office, not open to overseas.",
+            "We offer visa sponsorship. This role is UK only, with no international travel, but you must be a UK citizen.",
+            "Visa sponsorship available - No visa fees. This role is UK only, with no international travel, but you must have the right to work in the UK.",
+            "We offer visa sponsorship. You must be a UK resident or we will sponsor you, but overseas candidates cannot apply.",
+            "We offer visa sponsorship. UK citizens only, candidates requiring a visa cannot apply.",
+            "We offer visa sponsorship. British citizens only, we cannot accept visa holders.",
+            "We offer visa sponsorship. You must be a UK resident or we will sponsor you, but applicants from outside the UK are not eligible.",
+            "We offer visa sponsorship. You must be a UK resident or we will sponsor you; overseas, need not apply.",
+            "We offer visa sponsorship. You must be a UK resident or we will sponsor you, but international candidates will not be considered.",
+            "We offer visa sponsorship. Great team (UK citizens only).",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", no_text)["signal"], "no", f"Rev28 NO '{no_text}'")
         for headcount_ok in (
             "No. Vacancies: 4 | 40 hours per week",
             "No. Vacancies: 4, full training, no experience needed",
@@ -821,6 +848,7 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             ("dash_no_fee_token", lambda n: "Visa sponsorship - no-fee " + "a" * n),
             ("offer_dash_no_fee_token", lambda n: "We offer visa sponsorship - no-fee " + "a" * n),
             ("unclosed_paren_lines", lambda n: "visa (\n" * n),
+            ("or_flood", lambda n: "Visa sponsorship available. " + ("UK citizens only" + " or x" * max(1, n // 5))[:n] + " visa"),
         ]
         for name, make in perf_probes:
             read_sponsorship_wording("Software Engineer", make(100))

@@ -5320,6 +5320,114 @@
     {
       "text": "Visa sponsorship available - No visa fees. You do not need to have a UK degree and candidates must be based in the UK.",
       "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to overseas remote working.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. This is a hybrid role, not open to overseas working.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Remote working is within the UK, not open to international remote work.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. UK-based role, not open to international travel or assignments.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to overseas relocation.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to overseas candidates.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to overseas.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. London office, not open to international applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only need to provide proof of address, but all applicants must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. This role is UK only, with no international travel, but you must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "<p>We offer visa sponsorship.</p><p>This role is UK only, with no international travel, but you must have the right to work in the UK.</p>",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. This role is UK only, with no international travel, but you must be a UK citizen.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only need to provide proof of address, but only British citizens are eligible.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. This role is UK only, with no international travel, but you must have the right to work in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident or we will sponsor you, but overseas candidates cannot apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK citizens only, candidates requiring a visa cannot apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. British citizens only, we cannot accept visa holders.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident or we will sponsor you, but applicants from outside the UK are not eligible.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident or we will sponsor you; overseas, need not apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident or we will sponsor you, but international candidates will not be considered.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Great team (UK citizens only).",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Great team (UK citizens only).",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. By the start date, you must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Before joining, you must have the right to work in the UK.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. Must be a UK resident for tax purposes.",
+      "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. Must be a UK resident for tax purposes.",
+      "want": "yes"
     }
   ]
 }
