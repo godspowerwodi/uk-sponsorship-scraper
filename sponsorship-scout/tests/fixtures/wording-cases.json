@@ -5060,6 +5060,146 @@
     {
       "text": "Visa sponsorship available - No visa fees. UK residents only for the relocation bonus.",
       "want": "yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to have care experience, but you must have the right to work in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nYou do not need to have care experience, but you must have the right to work in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. of vacancies: 4</li><li>You do not need to have care experience, but you must have the right to work in the UK.</li></ul>",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to have experience but must be a UK citizen.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nYou do not need to have experience but must be a UK citizen.",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. of vacancies: 4</li><li>You do not need to have experience but must be a UK citizen.</li></ul>",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to have a degree, but you must be a British citizen.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nYou do not need to have a degree, but you must be a British citizen.",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. of vacancies: 4</li><li>You do not need to have a degree, but you must be a British citizen.</li></ul>",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to be a nurse but you must already have the right to work in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nYou do not need to be a nurse but you must already have the right to work in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. of vacancies: 4</li><li>You do not need to be a nurse but you must already have the right to work in the UK.</li></ul>",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to have a degree, however you must be a British citizen.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nYou do not need to have a degree, however you must be a British citizen.",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. of vacancies: 4</li><li>You do not need to have a degree, however you must be a British citizen.</li></ul>",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. You do not need to be British — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo. of vacancies: 4\nYou do not need to be British — UK applicants only.",
+      "want": "no"
+    },
+    {
+      "text": "<ul><li>Visa sponsorship available</li><li>No. of vacancies: 4</li><li>You do not need to be British — UK applicants only.</li></ul>",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen or hold a Skilled Worker visa.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen or have a work visa.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen or need us to sponsor you.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen or be sponsored by us.",
+      "want": "none"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK resident, otherwise we will sponsor your visa.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen or eligible for sponsorship (no visa fees).",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. You must be a UK citizen, or we can sponsor your visa with no visa fees.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. UK citizens only (no visa fees).",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK citizens only and nobody on a visa or eligible for sponsorship.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK citizens only and nobody on a visa or eligible for sponsorship.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK applicants only, excluding anyone needing a visa or eligible for sponsorship.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK applicants only, excluding anyone needing a visa or eligible for sponsorship.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Only UK applicants are welcome.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. UK citizens only for the SC-cleared team.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship. UK residents only for the relocation bonus, not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship. Company car (UK only) — applicants must be British.",
+      "want": "no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa fees. UK driving licence required and candidates must be based in the UK.",
+      "want": "none"
     }
   ]
 }

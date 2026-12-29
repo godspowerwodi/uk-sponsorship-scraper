@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1206_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1206)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1206)
+    def test_all_1241_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1241)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1241)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -720,6 +720,48 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "Visa sponsorship available - No visa fees. UK driving licence required.",
         ):
             self.assertEqual(read_sponsorship_wording("Care Worker", harmless_uk)["signal"], "yes")
+        # Rev 26 (Claude R22 Blocking 1 & 2 + Idea Board VETO)
+        for tail in (
+            "You do not need to have care experience, but you must have the right to work in the UK.",
+            "You do not need to have experience but must be a UK citizen.",
+            "You do not need to have a degree, but you must be a British citizen.",
+            "You do not need to be a nurse but you must already have the right to work in the UK.",
+            "You do not need to have a degree, however you must be a British citizen.",
+            "You do not need to be British — UK applicants only.",
+        ):
+            for text in (
+                f"Visa sponsorship available - No visa fees. {tail}",
+                f"Visa sponsorship available\nNo. of vacancies: 4\n{tail}",
+                f"<ul><li>Visa sponsorship available</li><li>No. of vacancies: 4</li><li>{tail}</li></ul>",
+            ):
+                self.assertEqual(read_sponsorship_wording("Care Worker", text)["signal"], "no", f"Rev26 '{text}'")
+        for alt_none in (
+            "You must be a UK citizen or hold a Skilled Worker visa.",
+            "You must be a UK citizen or have a work visa.",
+            "You must be a UK citizen or need us to sponsor you.",
+            "You must be a UK citizen or be sponsored by us.",
+        ):
+            self.assertNotEqual(read_sponsorship_wording("Software Engineer", f"We offer visa sponsorship. {alt_none}")["signal"], "no")
+        for alt_yes in (
+            "You must be a UK resident, otherwise we will sponsor your visa.",
+            "You must be a UK citizen or eligible for sponsorship (no visa fees).",
+            "You must be a UK citizen, or we can sponsor your visa with no visa fees.",
+            "UK citizens only for the SC-cleared team.",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", f"We offer visa sponsorship. {alt_yes}")["signal"], "yes")
+        for neg_no in (
+            "UK citizens only (no visa fees).",
+            "UK citizens only and nobody on a visa or eligible for sponsorship.",
+            "UK applicants only, excluding anyone needing a visa or eligible for sponsorship.",
+            "Only UK applicants are welcome.",
+            "UK residents only for the relocation bonus, not open to overseas applicants.",
+            "Company car (UK only) — applicants must be British.",
+        ):
+            self.assertEqual(read_sponsorship_wording("Software Engineer", f"We offer visa sponsorship. {neg_no}")["signal"], "no")
+        self.assertEqual(
+            read_sponsorship_wording("Care Worker", "Visa sponsorship available - No visa fees. UK driving licence required and candidates must be based in the UK.")["signal"],
+            "none",
+        )
         for headcount_ok in (
             "No. Vacancies: 4 | 40 hours per week",
             "No. Vacancies: 4, full training, no experience needed",
