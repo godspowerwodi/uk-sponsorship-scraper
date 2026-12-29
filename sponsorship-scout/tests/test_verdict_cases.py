@@ -56,14 +56,14 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_872_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 872)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 872)
+    def test_all_887_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 887)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 887)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
 
-    def test_rev15_version_merge_invariant_surrogate_and_linear_perf(self) -> None:
+    def test_rev16_version_merge_invariant_surrogate_and_linear_perf(self) -> None:
         self.assertEqual(get_verdict_rules_version("2026-12-28"), "v7:pre2027")
         self.assertEqual(get_verdict_rules_version("2027-01-02"), "v7:2027tsl")
 
@@ -75,7 +75,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
 
         # INV-A: Every mergeable negative answer yields "no" when merged under a sponsorship label
         merge_answers = [
-            "No", "No.", "No!", "No, sorry", "No, apologies", "No, unfortunately", "No, regrettably", "No, sadly",
+            "No", "No.", "No!", "No: UK applicants only", "No: UK only", "No: must have right to work",
+            "No, sorry", "No, apologies", "No, unfortunately", "No, regrettably", "No, sadly",
             "No - UK only", "No - UK applicants only", "No - UK residents only", "No - UK citizens only",
             "No, right to work required", "No, existing right to work required", "No, current right to work required",
             "No - right to work in the UK required", "No - existing right to work in the UK is required",
@@ -105,6 +106,8 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "Presently unable to provide", "Unable", "Unable.", "Unable to sponsor",
             "Unable to offer", "Unable to provide.", "Unable to offer at this time",
             "Unfortunately, no", "Regrettably, not at present", "Sadly, currently unable to offer",
+            "We cannot offer this", "Not for overseas applicants",
+            "No visa required, UK citizens only", "No visa needed. British citizens only",
         ]
         for ans in merge_answers:
             self.assertIsNotNone(_LABEL_NEG_ANSWER_START_RE.search(ans), f"Must accept: {ans}")
@@ -316,6 +319,18 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 text = f"{label} - {no1}"
                 res = read_sponsorship_wording("Software Engineer", text)
                 self.assertEqual(res["signal"], "yes", f"INV-B [dash] '{text}' must remain 'yes', got {res}")
+            for unable_perk in (
+                "unable to offer hybrid working",
+                "unable to offer remote working",
+                "Unable to provide accommodation",
+            ):
+                for layout, text in (
+                    ("dash", f"{label} - {unable_perk}"),
+                    ("colon", f"{label}: {unable_perk}"),
+                    ("offer-dash", f"We offer visa sponsorship - {unable_perk}"),
+                ):
+                    res = read_sponsorship_wording("Software Engineer", text)
+                    self.assertEqual(res["signal"], "yes", f"INV-B [{layout}] '{text}' must remain 'yes', got {res}")
 
         # Non-tautological PERF-1 10x scaling checks in Python (N=500 vs N=5000)
         perf_probes = [

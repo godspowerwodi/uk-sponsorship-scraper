@@ -3530,6 +3530,81 @@
       "text": "Visa sponsorship available\nNot yet offered to overseas applicants?",
       "want": "none",
       "note": "Rev15: rhetorical Not yet...? guard rejects overseas refusal object"
+    },
+    {
+      "text": "Visa sponsorship available - unable to offer hybrid working",
+      "want": "yes",
+      "note": "Rev16: dash unable to offer hybrid stays yes"
+    },
+    {
+      "text": "We offer visa sponsorship - unable to offer remote working",
+      "want": "yes",
+      "note": "Rev16: dash unable to offer remote stays yes"
+    },
+    {
+      "text": "Visa sponsorship available: Unable to provide accommodation",
+      "want": "yes",
+      "note": "Rev16: colon unable to provide accommodation stays yes"
+    },
+    {
+      "text": "Visa sponsorship available - No visa required, UK citizens only",
+      "want": "no",
+      "note": "Rev16: dash No visa required + UK citizens only -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNo visa needed. British citizens only",
+      "want": "no",
+      "note": "Rev16: newline No visa needed + British citizens only -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No visa needed, we handle everything",
+      "want": "yes",
+      "note": "Rev16: dash genuine No visa needed reassurance stays yes"
+    },
+    {
+      "text": "Visa sponsorship available\nNo: UK applicants only",
+      "want": "no",
+      "note": "Rev16: newline No: UK applicants only -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- No: UK only",
+      "want": "no",
+      "note": "Rev16: bullet No: UK only -> no"
+    },
+    {
+      "text": "<table><tr><td>Visa sponsorship available</td><td>No: must have right to work</td></tr></table>",
+      "want": "no",
+      "note": "Rev16: table No: must have right to work -> no"
+    },
+    {
+      "text": "Visa sponsorship available - No: UK only",
+      "want": "no",
+      "note": "Rev16: dash No: UK only -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nWe cannot offer this",
+      "want": "no",
+      "note": "Rev16: newline bare We cannot offer this -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- We cannot offer this",
+      "want": "no",
+      "note": "Rev16: bullet bare We cannot offer this -> no"
+    },
+    {
+      "text": "Visa sponsorship available: We cannot offer this",
+      "want": "no",
+      "note": "Rev16: colon bare We cannot offer this -> no"
+    },
+    {
+      "text": "Visa sponsorship available\nNot for overseas applicants",
+      "want": "no",
+      "note": "Rev16: newline Not for overseas applicants -> no"
+    },
+    {
+      "text": "- Visa sponsorship available\n- Not for overseas applicants",
+      "want": "no",
+      "note": "Rev16: bullet Not for overseas applicants -> no"
     }
   ]
 }
