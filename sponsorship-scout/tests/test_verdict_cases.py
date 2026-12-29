@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1560_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1560)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1560)
+    def test_all_1590_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1590)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1590)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1102,10 +1102,10 @@ class VerdictAndShortageParityTests(unittest.TestCase):
         for make_desc in cond_frames:
             for cond in conditions:
                 desc = make_desc(cond)
-                if "will not be considered without" in desc or "will not be considered who" in desc:
+                if "will not be considered who" in desc:
                     continue
                 w = read_sponsorship_wording("Band 5 Staff Nurse", desc)
-                self.assertEqual(w["signal"], "yes", f"Rev35 conditional exclusion must stay 'yes': {desc!r} -> {w}")
+                self.assertEqual(w["signal"], "yes", f"Rev35/36 conditional exclusion must stay 'yes': {desc!r} -> {w}")
 
         for perk_or_agency in (
             "International nurses will not be considered unless they have passed the CBT.",
@@ -1172,6 +1172,119 @@ class VerdictAndShortageParityTests(unittest.TestCase):
                 "as_of": "2027-01-02",
             })
             self.assertEqual(v["verdict"], "ruled_out", f"Rev35 refusal '{missed_refusal}' got {v}")
+
+        # Rev 36 paired minimal-diff tests (Claude Opus R5 + Idea Board):
+        for label, desc in (
+            ("without-nmc", "We offer Skilled Worker visa sponsorship. Overseas applicants without NMC registration will not be considered."),
+            ("with-no-nmc", "We offer Skilled Worker visa sponsorship. Overseas applicants with no NMC registration will not be considered."),
+            ("pre-match-without", "We offer Skilled Worker visa sponsorship. Without NMC registration, overseas nurses will not be considered."),
+            ("must-hold-or", "We offer Skilled Worker visa sponsorship. Overseas nurses must hold an NMC PIN or they will not be considered."),
+            ("to-receive-bonus", "We offer Skilled Worker visa sponsorship. Overseas applicants are not eligible to receive the welcome bonus."),
+            ("consider-for-reloc", "We offer Skilled Worker visa sponsorship. We cannot consider overseas candidates for relocation support."),
+            ("who-red-list", "We offer Skilled Worker visa sponsorship. We do not recruit international nurses from countries on the WHO red list."),
+            ("after-closing", "We offer Skilled Worker visa sponsorship. International applicants will not be considered after the closing date."),
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": "Band 5 Staff Nurse",
+                "company": "NHS Foundation Trust",
+                "salary_min": 31000,
+                "salary_max": 37000,
+                "sponsor_routes": "Skilled Worker",
+                "description": desc,
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "confirmed", f"Rev36 paired-harmless [{label}] got {v}")
+
+        for label, desc in (
+            ("this-role", "We offer Skilled Worker visa sponsorship for this role. Overseas applicants are not eligible for this role."),
+            ("this-band5-post", "We offer Skilled Worker visa sponsorship for this role. Overseas applicants are not eligible for this Band 5 post."),
+            ("this-nursing-role", "We offer Skilled Worker visa sponsorship for this role. Overseas applicants will not be considered for this nursing role."),
+            ("these-roles", "We offer Skilled Worker visa sponsorship for this role. Overseas applicants cannot be considered for these roles."),
+            ("for-employment", "We offer Skilled Worker visa sponsorship for this role. Overseas applicants are not eligible for employment."),
+            ("without-rtw", "We offer Skilled Worker visa sponsorship for this role. We cannot consider overseas applicants without the right to work in the UK."),
+            ("except-british-passport", "We offer Skilled Worker visa sponsorship for this role. Not open to overseas applicants, except those with British passports."),
+            ("grad-visa-subject-verb", "We offer Skilled Worker visa sponsorship. Graduate visa holders are not eligible for this role."),
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": "Band 5 Staff Nurse",
+                "company": "NHS Foundation Trust",
+                "salary_min": 31000,
+                "salary_max": 37000,
+                "sponsor_routes": "Skilled Worker",
+                "description": desc,
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "ruled_out", f"Rev36 paired-refusal [{label}] got {v}")
+
+        for label, desc in (
+            ("our-team", "We offer visa sponsorship for our team based in the UK. UK residents only."),
+            ("our-growing-team", "We offer visa sponsorship for our growing team based in the UK. UK residents only."),
+            ("our-london-office", "We offer visa sponsorship for our London office based in the UK. Not open to overseas applicants."),
+            ("roles-based-in-uk", "We offer visa sponsorship for roles based in the UK. Not open to overseas applicants."),
+            ("jobs-based-in-uk", "We offer visa sponsorship for jobs based in the UK. Overseas applicants need not apply."),
+            ("join-our-team", "We offer visa sponsorship for engineers to join our team based in the UK. UK residents only."),
+            ("joining-company", "We offer visa sponsorship for engineers joining a company based in the UK. Not open to overseas applicants."),
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": "Software Engineer",
+                "company": "Acme UK",
+                "salary_min": 60000,
+                "salary_max": 70000,
+                "sponsor_routes": "Skilled Worker",
+                "description": desc,
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "ruled_out", f"Rev36 paired-location [{label}] got {v}")
+            self.assertFalse(v["in_uk_switch_only"], f"Rev36 paired-location [{label}] must not set in_uk_switch_only")
+
+        for label, desc in (
+            ("unseen-chartered", "We offer Skilled Worker visa sponsorship. Overseas engineers without chartered status will not be considered."),
+            ("unseen-transport-pass", "We offer Skilled Worker visa sponsorship. Overseas candidates are not eligible for the local transport pass."),
+            ("unseen-pre-approved", "We offer Skilled Worker visa sponsorship. Unless pre-approved by the regional board, overseas applicants will not be considered."),
+        ):
+            w = read_sponsorship_wording("Software Engineer", desc)
+            self.assertEqual(w["signal"], "none", f"Rev36 tri-state fail-safe [{label}] got {w}")
+            v = evaluate_sponsorship_verdict({
+                "title": "Software Engineer",
+                "company": "Acme UK",
+                "salary_min": 60000,
+                "salary_max": 70000,
+                "sponsor_routes": "Skilled Worker",
+                "description": desc,
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "likely", f"Rev36 tri-state fail-safe [{label}] got {v}")
+
+        only_to_in_uk = evaluate_sponsorship_verdict({
+            "title": "Software Engineer",
+            "company": "Acme UK",
+            "salary_min": 60000,
+            "salary_max": 70000,
+            "sponsor_routes": "Skilled Worker",
+            "description": "Sponsorship is available only to candidates already in the UK. Overseas applicants cannot be considered.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(only_to_in_uk["verdict"], "unlikely")
+        self.assertIn("already in the UK", only_to_in_uk["verdict_reasons"][0])
+
+        for label, desc in (
+            ("who-are-in-uk", "We offer visa sponsorship to care workers who are in the UK. Not open to overseas applicants."),
+            ("same-sent-but-cannot-sponsor", "We can sponsor Skilled Worker visas for care workers already in the UK, but we cannot sponsor overseas applicants."),
+            ("time-qualified-at-this-time", "We can sponsor Skilled Worker visas for care workers already in the UK. We cannot sponsor overseas applicants at this time."),
+            ("passive-not-available", "We can sponsor Skilled Worker visas for care workers already in the UK. Sponsorship is not available to overseas applicants."),
+            ("passive-cannot-be-sponsored", "We can sponsor Skilled Worker visas for care workers already in the UK. Overseas applicants cannot be sponsored."),
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": "Software Engineer",
+                "company": "Acme UK",
+                "salary_min": 60000,
+                "salary_max": 70000,
+                "sponsor_routes": "Skilled Worker",
+                "description": desc,
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "confirmed", f"Rev36 in-UK [{label}] got {v}")
+            self.assertTrue(v["in_uk_switch_only"], f"Rev36 in-UK [{label}] must set in_uk_switch_only=True")
 
         care_paren_in_uk = evaluate_sponsorship_verdict({
             "title": "Senior Care Worker",
@@ -2038,6 +2151,12 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Band 5 Staff Nurse", "company": "NHS Foundation Trust", "salary": "£31,000 - £37,000", "salary_max": 37000, "desc_plain": "We offer Skilled Worker visa sponsorship. Overseas candidates are not eligible for relocation support."}, "as_of": "2027-01-02"},
             {"job": {"title": "Senior Care Worker", "company": "Care Home Group", "salary": "£28,000", "salary_max": 28000, "desc_plain": "We can sponsor Skilled Worker visas for senior care workers already in the UK. Not open to overseas applicants."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We can sponsor Skilled Worker visas for Graduate visa holders already in the UK. We cannot sponsor overseas applicants."}, "as_of": "2027-01-02"},
+            # Rev 36 cross-process parity checks (tri-state fail-safe, paired minimal diffs, passive & same-sentence in-UK)
+            {"job": {"title": "Band 5 Staff Nurse", "company": "NHS Foundation Trust", "salary": "£31,000 - £37,000", "salary_max": 37000, "desc_plain": "We offer Skilled Worker visa sponsorship for this role. Overseas applicants are not eligible for this Band 5 post."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for our growing team based in the UK. UK residents only."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer Skilled Worker visa sponsorship. Overseas engineers without chartered status will not be considered."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior Care Worker", "company": "Care Home Group", "salary": "£28,000", "salary_max": 28000, "desc_plain": "We can sponsor Skilled Worker visas for care workers already in the UK, but we cannot sponsor overseas applicants."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Senior Care Worker", "company": "Care Home Group", "salary": "£28,000", "salary_max": 28000, "desc_plain": "We can sponsor Skilled Worker visas for care workers already in the UK. Sponsorship is not available to overseas applicants."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}

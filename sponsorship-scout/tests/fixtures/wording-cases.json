@@ -6476,6 +6476,126 @@
     {
       "text": "We offer visa sponsorship. No overseas travel required.",
       "want": "yes"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship for this role. Overseas applicants are not eligible for this Band 5 post.",
+      "want": "no"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship for this role. Overseas applicants will not be considered for this nursing role.",
+      "want": "no"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship for this role. Overseas applicants cannot be considered for these roles.",
+      "want": "no"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship for this role. Overseas applicants are not eligible for employment.",
+      "want": "no"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship for this role. We cannot consider overseas applicants without the right to work in the UK.",
+      "want": "no"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship for this role. Not open to overseas applicants, except those with British passports.",
+      "want": "no"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. Graduate visa holders are not eligible for this role.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for roles based in the UK. Not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for jobs based in the UK. Overseas applicants need not apply.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for engineers to join our team based in the UK. UK residents only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for our team based in the UK. UK residents only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for our growing team based in the UK. UK residents only.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for our London office based in the UK. Not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer visa sponsorship for engineers joining a company based in the UK. Not open to overseas applicants.",
+      "want": "no"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. Overseas nurses must hold an NMC PIN or they will not be considered.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. Overseas applicants with no NMC registration will not be considered.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. Without NMC registration, overseas nurses will not be considered.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. Overseas applicants are not eligible to receive the welcome bonus.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. We cannot consider overseas candidates for relocation support.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. We do not recruit international nurses from countries on the WHO red list.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. International applicants will not be considered after the closing date.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. Overseas engineers without chartered status will not be considered.",
+      "want": "none"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. Overseas candidates are not eligible for the local transport pass.",
+      "want": "none"
+    },
+    {
+      "text": "We offer Skilled Worker visa sponsorship. Unless pre-approved by the regional board, overseas applicants will not be considered.",
+      "want": "none"
+    },
+    {
+      "text": "Sponsorship is available only to candidates already in the UK. Overseas applicants cannot be considered.",
+      "want": "yes"
+    },
+    {
+      "text": "We offer visa sponsorship to care workers who are in the UK. Not open to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers already in the UK, but we cannot sponsor overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers already in the UK. We cannot sponsor overseas applicants at this time.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers already in the UK. Sponsorship is not available to overseas applicants.",
+      "want": "yes"
+    },
+    {
+      "text": "We can sponsor Skilled Worker visas for care workers already in the UK. Overseas applicants cannot be sponsored.",
+      "want": "yes"
     }
   ]
 }
