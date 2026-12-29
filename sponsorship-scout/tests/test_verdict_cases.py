@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1617_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1617)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1617)
+    def test_all_1650_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1650)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1650)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1366,6 +1366,104 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             self.assertEqual(v["verdict"], "confirmed", f"Rev37 in-UK [{label}] got {v}")
             self.assertTrue(v["in_uk_switch_only"], f"Rev37 in-UK [{label}] must set in_uk_switch_only=True")
 
+        # Rev 38 connector x layout x word-order matrix (Claude Opus B1 & B2 + Idea AC1-AC4)
+        for perk in ("Relocation support", "A relocation package", "The welcome bonus", "The cycle to work scheme"):
+            for conn in (
+                f"{perk} is not available to overseas applicants",
+                f"{perk} (not available to overseas applicants)",
+                f"{perk} [not available to overseas applicants]",
+                f"{perk}, not available to overseas applicants",
+                f"{perk} - not available to overseas applicants",
+                f"{perk}: not available to overseas applicants",
+                f"{perk} is only available to UK residents and not available to overseas applicants",
+            ):
+                for layout, desc in (
+                    ("next-sent", f"We offer visa sponsorship for this role. {conn}."),
+                    ("same-sent", f"We offer visa sponsorship and {conn[0].lower()}{conn[1:]}."),
+                    ("li", f"<ul><li>Visa sponsorship provided</li><li>{conn}</li><li>Pension</li></ul>"),
+                ):
+                    w = read_sponsorship_wording("Software Engineer", desc)
+                    self.assertEqual(w["signal"], "yes", f"Rev38 perk matrix [{layout}] {desc!r} -> {w}")
+
+        self.assertEqual(
+            read_sponsorship_wording(
+                "Software Engineer",
+                "We offer visa sponsorship for this role. Overseas applicants are not eligible for relocation support or the welcome bonus.",
+            )["signal"],
+            "yes",
+        )
+
+        for other_subj in ("Our employee assistance programme", "Our other roles", "Our Glasgow roles", "The internship role"):
+            copula = "are" if other_subj.lower().endswith("roles") else "is"
+            for conn in (
+                f"{other_subj} {copula} not open to overseas applicants",
+                f"{other_subj} (not open to overseas applicants)",
+                f"{other_subj}, not open to overseas applicants",
+                f"{other_subj} - not open to overseas applicants",
+                f"{other_subj} {copula} only available locally and not open to overseas applicants",
+            ):
+                for layout, desc in (
+                    ("next-sent", f"We offer visa sponsorship for this role. {conn}."),
+                    ("same-sent", f"We offer visa sponsorship and {conn[0].lower()}{conn[1:]}."),
+                    ("li", f"<ul><li>Visa sponsorship provided</li><li>{conn}</li></ul>"),
+                ):
+                    w = read_sponsorship_wording("Software Engineer", desc)
+                    self.assertEqual(w["signal"], "none", f"Rev38 other/unlisted matrix [{layout}] {desc!r} -> {w}")
+
+        for rev_other in (
+            "We offer visa sponsorship for this role. Overseas applicants cannot be considered for our other roles.",
+            "We offer visa sponsorship for this role. Overseas applicants cannot be considered for our Glasgow roles.",
+            "We offer visa sponsorship for this role. International candidates will not be considered for the internship role.",
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": "Software Engineer",
+                "company": "Acme UK",
+                "salary_min": 60000,
+                "salary_max": 70000,
+                "sponsor_routes": "Skilled Worker",
+                "description": rev_other,
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "likely", f"Rev38 other-role reverse {rev_other!r} -> {v}")
+
+        for label, desc in (
+            ("london-office-comma", "We offer visa sponsorship. London office, not open to overseas applicants."),
+            ("offer-paren-not-open", "We offer visa sponsorship (not open to overseas applicants)."),
+            ("not-currently-open", "We offer visa sponsorship for this role. This role is not currently open to overseas applicants."),
+            ("isnt-available", "We offer visa sponsorship for this role. This role isn't available to overseas applicants."),
+            ("wont-be-open", "We offer visa sponsorship for this role. This role won't be open to overseas applicants."),
+            ("no-overseas-and-agencies", "We offer visa sponsorship. No overseas applicants and no agencies."),
+            ("comma-and-nmc-hired", "We offer Skilled Worker visa sponsorship. Without NMC registration, overseas nurses will not be considered, and overseas applicants will not be hired."),
+            ("comma-and-perk-plus-role", "We offer visa sponsorship. Relocation support is not available to overseas applicants, and this role is not open to overseas applicants."),
+            ("software-eng-role", "We offer visa sponsorship for this role. This Software Engineer role is not open to overseas applicants."),
+            ("senior-swe-role", "We offer visa sponsorship for this role. This senior software engineer role is not available to overseas applicants."),
+            ("role-in-london", "We offer visa sponsorship for this role. This role in London is not open to overseas applicants."),
+            ("apps-for-this-role", "We offer visa sponsorship for this role. Applications for this role are not open to overseas applicants."),
+            ("the-role-itself", "We offer visa sponsorship for this role. The role itself is not open to overseas applicants."),
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": "Software Engineer",
+                "company": "Acme UK",
+                "salary_min": 60000,
+                "salary_max": 70000,
+                "sponsor_routes": "Skilled Worker",
+                "description": desc,
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "ruled_out", f"Rev38 control [{label}] got {v}")
+
+        rev38_in_uk_for_role = evaluate_sponsorship_verdict({
+            "title": "Software Engineer",
+            "company": "Acme UK",
+            "salary_min": 60000,
+            "salary_max": 70000,
+            "sponsor_routes": "Skilled Worker",
+            "description": "We can sponsor Skilled Worker visas for candidates already in the UK. We cannot sponsor overseas applicants for this role.",
+            "as_of": "2027-01-02",
+        })
+        self.assertEqual(rev38_in_uk_for_role["verdict"], "confirmed")
+        self.assertTrue(rev38_in_uk_for_role["in_uk_switch_only"])
+
         care_paren_in_uk = evaluate_sponsorship_verdict({
             "title": "Senior Care Worker",
             "company": "Care UK",
@@ -2242,6 +2340,11 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. Our employee assistance programme is not available to overseas applicants."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. Some of our other roles are not open to overseas applicants."}, "as_of": "2027-01-02"},
             {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "<li>Visa sponsorship provided</li><li>This vacancy is not open to overseas applicants</li>"}, "as_of": "2027-01-02"},
+            # Rev 38 cross-process parity checks (bracket/comma/and perk subjects, other-roles reverse, contractions)
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "<ul><li>Visa sponsorship provided</li><li>Relocation support (not available to overseas applicants)</li><li>Pension</li></ul>"}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship and relocation support, not available to overseas applicants."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. Overseas applicants cannot be considered for our other roles."}, "as_of": "2027-01-02"},
+            {"job": {"title": "Software Engineer", "company": "Acme UK", "salary": "£65,000", "salary_max": 65000, "desc_plain": "We offer visa sponsorship for this role. This role is not currently open to overseas applicants."}, "as_of": "2027-01-02"},
         ]
         all_inputs = [
             {**c["job"], "as_of": c.get("as_of") or "2026-12-28"}
