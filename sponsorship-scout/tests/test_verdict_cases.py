@@ -56,9 +56,9 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             )
             self.assertEqual(res["verdict_label"], VERDICT_LABELS[res["verdict"]])
 
-    def test_all_1413_wording_cases(self) -> None:
-        self.assertEqual(len(self.wording_cases), 1413)
-        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1413)
+    def test_all_1467_wording_cases(self) -> None:
+        self.assertEqual(len(self.wording_cases), 1467)
+        self.assertEqual(len({c["text"] for c in self.wording_cases}), 1467)
         for c in self.wording_cases:
             res = read_sponsorship_wording(c["text"])
             self.assertEqual(res["signal"], c["want"], f"Wording '{c['text']}' expected {c['want']}, got {res}")
@@ -1011,6 +1011,31 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             "as_of": "2027-01-02",
         })
         self.assertEqual(swe_switch["verdict"], "confirmed")
+        self.assertFalse(swe_switch["in_uk_only"])
+        self.assertTrue(swe_switch["in_uk_switch_only"])
+        self.assertTrue(
+            any("In-UK applicants only: this advert states sponsorship is for candidates already in the UK" in r for r in swe_switch["verdict_reasons"])
+        )
+
+        # Rev 32 end-to-end regressions (Idea AC2/AC3 + Marketing #2 + Auditor BLK-1/3/4/5)
+        for label, title, desc in (
+            ("team-already-in-uk", "Software Engineer", "We offer visa sponsorship as our team is already in the UK. UK residents only."),
+            ("care-grad-visa-excl", "Senior Care Worker", "We can sponsor Skilled Worker visas for care workers already in the UK. Not open to overseas applicants or Graduate visa holders."),
+            ("switch-s2-british-passport", "Software Engineer", "We offer visa sponsorship to applicants switching from a Student visa. UK-based applicants only. British passport holders only."),
+            ("uk-slash-irish-passport", "Software Engineer", "We offer visa sponsorship. UK/Irish passport holder required."),
+            ("same-sentence-overseas", "Software Engineer", "We offer visa sponsorship, however overseas applicants need not apply."),
+            ("html5-quest-entity", "Software Engineer", "Do you offer visa sponsorship&quest; No."),
+        ):
+            v = evaluate_sponsorship_verdict({
+                "title": title,
+                "company": "Acme UK",
+                "salary_min": 55000,
+                "salary_max": 65000,
+                "sponsor_routes": "Skilled Worker",
+                "description": desc,
+                "as_of": "2027-01-02",
+            })
+            self.assertEqual(v["verdict"], "ruled_out", f"Rev32 [{label}] got {v}")
 
         for overseas_excl in (
             "Overseas applicants need not apply.",
@@ -1059,6 +1084,7 @@ class VerdictAndShortageParityTests(unittest.TestCase):
             ("offer_dash_no_fee_token", lambda n: "We offer visa sponsorship - no-fee " + "a" * n),
             ("unclosed_paren_lines", lambda n: "visa (\n" * n),
             ("or_flood", lambda n: "Visa sponsorship available. " + ("UK citizens only" + " or x" * max(1, n // 5))[:n] + " visa"),
+            ("leading_concessive_redos", lambda n: "Important " * max(1, n // 10) + "we offer visa sponsorship."),
         ]
         for name, make in perf_probes:
             read_sponsorship_wording("Software Engineer", make(100))
