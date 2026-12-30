@@ -1203,6 +1203,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
         ref_bucket_checked: Dict[str, int] = {}
         ref_bucket_employers: Dict[str, Set[str]] = {}
         ref_candidates: Dict[str, Tuple[str, Dict, str]] = {}  # job_id -> (bucket, job_dict, reason)
+        expired_stored_delete_ids: Set[str] = set()
         reread_attempted_ids: Set[str] = set()
         reread_succeeded = 0
         reread_failed = 0
@@ -1282,6 +1283,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                 closing_iso = parse_date_to_iso(job.get("closing_date") or "") or extract_closing_date(job.get("description") or "")
                 if closing_iso and closing_iso < today_iso:
                     excluded_expired += 1
+                    expired_stored_delete_ids.add(job_id)
                     continue
                 job["closing_date"] = closing_iso or None
 
@@ -1493,7 +1495,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
         for jid, (bkt, j, rsn) in ref_candidates.items():
             ref_by_bucket.setdefault(bkt, []).append((jid, j, rsn))
 
-        immediate_delete_ids: Set[str] = set()
+        immediate_delete_ids: Set[str] = set(expired_stored_delete_ids)
         for bkt, items in ref_by_bucket.items():
             b_chk = ref_bucket_checked.get(bkt, 0)
             b_emp = len(ref_bucket_employers.get(bkt, set()))
@@ -1534,14 +1536,7 @@ async def run_engine(config: Config, search_terms: List[str] = None):
         if excluded_expired:
             print(f"[{profile.name}] Filtered out {excluded_expired} expired closing-date roles.")
 
-        # Atomic _meta updates ONLY AFTER all brakes & circuit-breakers have passed!
-        if store.usable:
-            store.set_meta("register_count", {"count": len(sponsors)})
-            if _LAST_PRIVATE_SOURCES_COUNT > 0:
-                store.set_meta("private_sources_count", {"count": _LAST_PRIVATE_SOURCES_COUNT})
-        store.save()
-
-        if new_jobs or immediate_delete_ids:
+        if new_jobs or immediate_delete_ids or reread_attempted_ids:
             before_dedup = len(new_jobs)
             new_jobs = deduplicate_cross_source_jobs(
                 new_jobs,
@@ -1563,6 +1558,13 @@ async def run_engine(config: Config, search_terms: List[str] = None):
             print(f"[{profile.name}] Processed {len(new_jobs)} jobs.\n")
         else:
             print(f"[{profile.name}] No new jobs today.\n")
+
+        # Atomic _meta + job_sources save ONLY AFTER all brakes, circuit-breakers, AND job touches/writes have succeeded!
+        if store.usable:
+            store.set_meta("register_count", {"count": len(sponsors)})
+            if _LAST_PRIVATE_SOURCES_COUNT > 0:
+                store.set_meta("private_sources_count", {"count": _LAST_PRIVATE_SOURCES_COUNT})
+        store.save()
 
 
 async def run_discovery(names: int = 4000, workable_names: int = 80, teamtailor_names: int = 300) -> None:

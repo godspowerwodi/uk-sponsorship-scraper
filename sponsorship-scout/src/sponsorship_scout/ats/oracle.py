@@ -34,7 +34,7 @@ def is_uk_posting(row: Dict) -> bool:
     return not country and is_uk_location(str(row.get("PrimaryLocation") or ""))
 
 
-def job_from_detail(detail: Dict, url: str, company: str) -> Optional[Dict]:
+def job_from_detail(detail: Dict, url: str, company: str, listing_row: Optional[Dict] = None) -> Optional[Dict]:
     """Builds the job, or returns None when the advert has no usable text."""
     if not isinstance(detail, dict):
         return None
@@ -50,15 +50,54 @@ def job_from_detail(detail: Dict, url: str, company: str) -> Optional[Dict]:
     description = "\n".join(parts).strip()
     if len(description) < 80:
         return None
-    place = clean_whitespace(str(detail.get("PrimaryLocation") or ""))
-    office = next((o for o in detail.get("workLocation") or [] if isinstance(o, dict) and str(o.get("Country") or "").upper() == "GB"), {})
-    town = clean_whitespace(str(office.get("TownOrCity") or ""))
-    if place.lower() in ("", "united kingdom", "uk") and town:
-        place = town
-    if "united kingdom" not in place.lower() and not re.search(r"\buk\b", place, re.I):
-        place = f"{place}, UK" if place else "United Kingdom"
+
+    row_fallback = listing_row if isinstance(listing_row, dict) else {}
+    primary_place = clean_whitespace(str(detail.get("PrimaryLocation") or row_fallback.get("PrimaryLocation") or ""))
+    primary_country = str(
+        detail.get("PrimaryLocationCountry") or row_fallback.get("PrimaryLocationCountry") or ""
+    ).strip().upper()
+    primary_is_uk = primary_country == "GB" or (not primary_country and is_uk_location(primary_place))
+
+    work_locs = list(detail.get("workLocation") or []) + list(row_fallback.get("workLocation") or [])
+    gb_office = next(
+        (o for o in work_locs if isinstance(o, dict) and str(o.get("Country") or "").strip().upper() == "GB"),
+        {},
+    )
+    gb_town = clean_whitespace(
+        str(gb_office.get("TownOrCity") or gb_office.get("LocationName") or gb_office.get("Name") or "")
+    )
+
+    sec_locs = (
+        list(detail.get("secondaryLocations") or [])
+        + list(detail.get("SecondaryLocations") or [])
+        + list(row_fallback.get("secondaryLocations") or [])
+        + list(row_fallback.get("SecondaryLocations") or [])
+    )
+    gb_secondary = next(
+        (
+            o for o in sec_locs
+            if isinstance(o, dict) and str(o.get("CountryCode") or o.get("Country") or "").strip().upper() == "GB"
+        ),
+        {},
+    )
+    gb_sec_name = clean_whitespace(
+        str(gb_secondary.get("Name") or gb_secondary.get("LocationName") or gb_secondary.get("TownOrCity") or "")
+    )
+
+    if primary_is_uk:
+        place = gb_town if primary_place.lower() in ("", "united kingdom", "uk") and gb_town else primary_place
+        if "united kingdom" not in place.lower() and not re.search(r"\buk\b", place, re.I):
+            place = f"{place}, UK" if place else "United Kingdom"
+    elif gb_secondary or gb_office:
+        place = gb_sec_name or gb_town or "United Kingdom"
+        if "united kingdom" not in place.lower() and not re.search(r"\buk\b", place, re.I):
+            place = f"{place}, UK"
+    else:
+        # No UK evidence -> pass foreign location through unchanged (NEVER append ', UK'!)
+        place = primary_place
+
     if str(detail.get("WorkplaceTypeCode") or "").upper() == "ORA_REMOTE":
-        place += " (Remote)"
+        place = f"{place} (Remote)" if place else "Remote"
     return {
         "title": clean_whitespace(str(detail.get("Title") or "")),
         "company": company,
@@ -267,7 +306,7 @@ async def fetch_oracle_details(
             state,
         )
         items = (data or {}).get("items") or []
-        job = job_from_detail(items[0], url, company) if items else None
+        job = job_from_detail(items[0], url, company, listing_row=row) if items else None
         if job and job["title"]:
             job["_is_reread"] = True
             job["_reread_attempted"] = True
@@ -309,7 +348,7 @@ async def fetch_oracle_details(
             state,
         )
         items = (data or {}).get("items") or []
-        job = job_from_detail(items[0], url, company) if items else None
+        job = job_from_detail(items[0], url, company, listing_row=row) if items else None
         if job and job["title"]:
             jobs.append(job)
         elif is_stored_item:

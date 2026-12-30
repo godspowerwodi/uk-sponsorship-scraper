@@ -1188,6 +1188,107 @@ class EngineTests(Base):
         self.assertEqual(len(db.db["jobs"]), 1)
         self.assertGreater(db.db["jobs"][0]["last_seen_at"], old_seen)
 
+    def test_expired_stored_job_deleted_same_run_full_and_reread_blank_and_future(self):
+        # B1: Expired stored job MUST be deleted on the SAME run via immediate_delete_ids
+        # (for both full records and re-reads, whether stored closing_date was blank or future),
+        # WITHOUT counting toward the refusal breaker or writing to rejected_jobs!
+        for label, is_reread, stored_closing in [
+            ("full_blank_stored", False, ""),
+            ("full_future_stored", False, "2027-01-20"),
+            ("reread_blank_stored", True, ""),
+            ("reread_future_stored", True, "2027-01-20"),
+        ]:
+            u = f"https://boards.greenhouse.io/acme/jobs/exp-{label}"
+            db = FakeSupabase(jobs=[{
+                "id": jid(u), "title": "Software Engineer", "company": "Acme Limited", "location": "London, UK",
+                "url": u, "visa_routes": "Skilled Worker", "description": LONG,
+                "closing_date": stored_closing or None,
+                "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": ago(hours=3),
+            }])
+            incoming = self.job(u, comp="Acme Limited")
+            incoming["closing_date"] = "2026-12-20"
+            if is_reread:
+                incoming["_is_reread"] = True
+                incoming["_reread_attempted"] = True
+            self.go({("greenhouse", "acme"): [incoming]}, {"acme"}, db=db)
+            self.assertEqual(db.db["jobs"], [], f"Expired stored job not deleted on same run: {label}")
+            self.assertEqual(db.db.get("rejected_jobs", []), [], f"Expired job must not enter rejected_jobs: {label}")
+            self.assertEqual(self.store.rejected, {}, f"Expired job must not enter store.rejected: {label}")
+
+        # 25 expired stored jobs in one run must NOT trip the 15% refusal breaker!
+        urls = [f"https://boards.greenhouse.io/acme/jobs/bulk-exp-{i}" for i in range(25)]
+        db_bulk = FakeSupabase(jobs=[{
+            "id": jid(u), "title": "Software Engineer", "company": "Acme Limited", "location": "London, UK",
+            "url": u, "visa_routes": "Skilled Worker", "description": LONG,
+            "closing_date": "2027-01-20",
+            "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": ago(hours=3),
+        } for u in urls])
+        incoming_bulk = [dict(self.job(u, comp="Acme Limited"), closing_date="2026-12-20") for u in urls]
+        self.go({("greenhouse", "acme"): incoming_bulk}, {"acme"}, db=db_bulk)
+        self.assertEqual(db_bulk.db["jobs"], [])
+        self.assertEqual(db_bulk.db.get("rejected_jobs", []), [])
+        self.assertEqual(self.store.rejected, {})
+
+    def test_oracle_foreign_relocation_deleted_and_foreign_primary_with_gb_secondary_kept(self):
+        # B2: Oracle job_from_detail MUST NOT append ', UK' to foreign locations;
+        # relocated stored Oracle job is deleted on first run, while foreign primary + GB secondary uses the GB location!
+        url_reloc = "https://fa-eqid-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/9001"
+        foreign_detail = {
+            "Title": "Senior Software Engineer",
+            "PrimaryLocation": "Bengaluru, India",
+            "PrimaryLocationCountry": "IN",
+            "ExternalDescriptionStr": f"<p>{LONG}</p>",
+        }
+        parsed_foreign = oracle.job_from_detail(foreign_detail, url_reloc, "Acme Limited")
+        self.assertIsNotNone(parsed_foreign)
+        self.assertEqual(parsed_foreign["location"], "Bengaluru, India")
+        self.assertNotIn("UK", parsed_foreign["location"])
+
+        # End-to-end through run_engine: stored Oracle job re-read as Bengaluru, India MUST be deleted on first run!
+        db = FakeSupabase(jobs=[{
+            "id": jid(url_reloc), "title": "Senior Software Engineer", "company": "Acme Limited",
+            "location": "London, UK", "url": url_reloc, "visa_routes": "Skilled Worker", "description": LONG,
+            "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": ago(hours=3),
+        }])
+        parsed_foreign["_is_reread"] = True
+        parsed_foreign["_reread_attempted"] = True
+        self.go({("greenhouse", "acme"): [parsed_foreign]}, {"acme"}, db=db)
+        self.assertEqual(db.db["jobs"], [], "Relocated Oracle job must be deleted on the first run")
+
+        # Foreign primary + GB secondary location -> uses GB secondary location (NOT 'Bengaluru, India, UK')!
+        url_sec = "https://fa-eqid-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/9002"
+        sec_detail = {
+            "Title": "Data Engineer",
+            "PrimaryLocation": "Bengaluru, India",
+            "PrimaryLocationCountry": "IN",
+            "secondaryLocations": [{"CountryCode": "GB", "Name": "London"}],
+            "ExternalDescriptionStr": f"<p>{LONG}</p>",
+        }
+        parsed_sec = oracle.job_from_detail(sec_detail, url_sec, "Acme Limited")
+        self.assertIsNotNone(parsed_sec)
+        self.assertEqual(parsed_sec["location"], "London, UK")
+
+        # Foreign primary + GB workLocation fallback (and listing_row secondaryLocations fallback)
+        work_detail = {
+            "Title": "Data Engineer",
+            "PrimaryLocation": "Bengaluru, India",
+            "PrimaryLocationCountry": "IN",
+            "workLocation": [{"Country": "GB", "TownOrCity": "Manchester"}],
+            "ExternalDescriptionStr": f"<p>{LONG}</p>",
+        }
+        parsed_work = oracle.job_from_detail(work_detail, url_sec, "Acme Limited")
+        self.assertEqual(parsed_work["location"], "Manchester, UK")
+
+        # UK primary with PrimaryLocationCountry='GB' still appends ', UK' cleanly
+        uk_detail = {
+            "Title": "Data Engineer",
+            "PrimaryLocation": "Leeds",
+            "PrimaryLocationCountry": "GB",
+            "ExternalDescriptionStr": f"<p>{LONG}</p>",
+        }
+        parsed_uk = oracle.job_from_detail(uk_detail, url_sec, "Acme Limited")
+        self.assertEqual(parsed_uk["location"], "Leeds, UK")
+
     def test_stored_blank_description_jobs_emitted_as_touches_on_workday_and_workable_caps(self):
         # B2: Stored job with blank description (in all_stored_ids, NOT in existing_ids) survives 2 complete reads even on cap/500!
         wd_url = "https://gsk.wd3.myworkdayjobs.com/Careers/job/London/E_0"
