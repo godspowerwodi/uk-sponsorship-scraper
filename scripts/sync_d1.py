@@ -157,7 +157,7 @@ UK_LOC_RE = re.compile(
     r"berkshire|hampshire|hertfordshire|devon|cornwall|somerset|dorset|wiltshire|oxfordshire|"
     r"cambridgeshire|norfolk|suffolk|yorkshire|lancashire|cheshire|staffordshire|warwickshire|"
     r"buckinghamshire|bedfordshire|northamptonshire|leicestershire|nottinghamshire|derbyshire|"
-    r"gloucestershire|worcestershire|shropshire|cumbria|northumberland|tyne and wear|merseyside|"
+    r"gloucestershire|worcestershire|shropshire|cumbria|northumberland|tyne\s+(?:and|&)\s+wear|merseyside|"
     r"west midlands|greater manchester|west yorkshire|south yorkshire)\b",
     re.I,
 )
@@ -553,6 +553,77 @@ def apply_verdict_to_record(rec: Dict[str, Any], as_of: str) -> Dict[str, Any]:
     return v_info
 
 
+_ADZUNA_AD_ID_RE = re.compile(r"/(?:ad|details|land/ad)/(\d+)", re.IGNORECASE)
+
+_DIRECT_ATS_DOMAINS = (
+    "greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com",
+    "workable.com", "rippling.com", "myworkdayjobs.com", "teamtailor.com", "oraclecloud.com",
+)
+
+
+def _d1_source_bucket(url: Any) -> str:
+    u = str(url or "").lower()
+    for d in _DIRECT_ATS_DOMAINS + PUBLIC_SECTOR_DOMAINS + ("reed.co.uk", "adzuna.co.uk"):
+        if d in u:
+            return d
+    m = re.match(r"https?://([^/?#]+)", u)
+    return m.group(1) if m else "other"
+
+
+def _d1_source_priority(url: Any) -> int:
+    u = str(url or "").lower()
+    if any(d in u for d in _DIRECT_ATS_DOMAINS):
+        return 3
+    if any(d in u for d in PUBLIC_SECTOR_DOMAINS):
+        return 2
+    return 1
+
+
+def _stable_row_id_order(row: Dict[str, Any]) -> Tuple[str, str]:
+    """Oldest created_at first, then lexicographically smallest id (never uses last_seen_at!)."""
+    return (str(row.get("created_at") or "9999-99-99"), str(row.get("id") or ""))
+
+
+def _source_group_rank(rows: List[Dict[str, Any]]) -> Tuple[int, int, str, str]:
+    """Stable, last_seen_at-free winning-source rank for a semantic dedup group.
+
+    Direct ATS (3) > Public Portals (2) > Reed/Adzuna (1), then sponsorship_confirmed,
+    then oldest created_at, then smallest id. We invert oldest_created_at / smallest_id
+    by sorting on a separate key tuple in prepare_uk_records().
+    """
+    prio = max(_d1_source_priority(r.get("url")) for r in rows)
+    confirmed = 1 if any(r.get("sponsorship_confirmed") for r in rows) else 0
+    oldest_created, smallest_id = min(_stable_row_id_order(r) for r in rows)
+    return (prio, confirmed, oldest_created, smallest_id)
+
+
+def _pick_winning_source_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Partition rows by source host/platform, pick ONE winning source deterministically
+    without using last_seen_at, and return ALL distinct-URL sibling rows from that source.
+    """
+    by_source: Dict[str, List[Dict[str, Any]]] = {}
+    for r in rows:
+        by_source.setdefault(_d1_source_bucket(r.get("url")), []).append(r)
+
+    def _sort_key(item: Tuple[str, List[Dict[str, Any]]]):
+        prio, confirmed, oldest_created, smallest_id = _source_group_rank(item[1])
+        return (-prio, -confirmed, oldest_created, smallest_id, item[0])
+
+    winner_bucket, winner_rows = min(by_source.items(), key=_sort_key)
+    return winner_rows
+
+
+def _canonical_url_or_ad_key(raw_url: str) -> str:
+    url_low = raw_url.lower()
+    if "jobs.nhs.uk" in url_low:
+        return url_low.split("?")[0].split("#")[0].rstrip("/")
+    if "adzuna.co.uk" in url_low:
+        m = _ADZUNA_AD_ID_RE.search(url_low)
+        if m:
+            return f"adzuna_ad|{m.group(1)}"
+    return url_low.rstrip("/")
+
+
 def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[str, Dict[str, Any]]:
     deduped_url: Dict[str, Dict[str, Any]] = {}
     for row in raw_rows:
@@ -568,25 +639,26 @@ def prepare_uk_records(raw_rows: List[Dict[str, Any]], today_utc: str) -> Dict[s
         if is_ineligible_skilled_worker_title(str(row.get("title") or "")):
             continue
 
-        url_low = raw_url.lower()
-        canon_key = (
-            url_low.split("?")[0].split("#")[0].rstrip("/")
-            if "jobs.nhs.uk" in url_low
-            else url_low.rstrip("/")
-        )
+        canon_key = _canonical_url_or_ad_key(raw_url)
         existing = deduped_url.get(canon_key)
-        if not existing or _row_preference_rank(row) > _row_preference_rank(existing):
+        # Deterministically keep oldest created_at (tie-break smallest id) when collapsing identical URL / Adzuna ad_id
+        if not existing or _stable_row_id_order(row) < _stable_row_id_order(existing):
             deduped_url[canon_key] = row
 
-    deduped: Dict[str, Dict[str, Any]] = {}
+    grouped: Dict[str, List[Dict[str, Any]]] = {}
     for canon_url, row in deduped_url.items():
         sem_key = build_semantic_dedup_key(row) or f"url|{canon_url}"
-        existing = deduped.get(sem_key)
-        if not existing or _row_preference_rank(row) > _row_preference_rank(existing):
-            deduped[sem_key] = row
+        grouped.setdefault(sem_key, []).append(row)
+
+    kept_rows: List[Dict[str, Any]] = []
+    for sem_key, group_rows in grouped.items():
+        if len(group_rows) == 1:
+            kept_rows.append(group_rows[0])
+        else:
+            kept_rows.extend(_pick_winning_source_rows(group_rows))
 
     records: Dict[str, Dict[str, Any]] = {}
-    for row in deduped.values():
+    for row in kept_rows:
         jid = str(row["id"])
         title = clean_space(row.get("title")) or "UK Sponsored Role"
         company = clean_space(row.get("company")) or "Verified Sponsor"
@@ -821,12 +893,24 @@ def run_sync(
     batch_size: int = 25,
     max_upserts: int = 25000,
     max_verdict_refreshes: int = 25000,
+    max_sibling_growth_pct: Optional[float] = None,
+    max_sibling_growth_rows: Optional[int] = None,
+    max_dedupe_deletes: Optional[int] = None,
 ) -> Dict[str, Any]:
     today_utc = normalize_as_of_date(as_of)
     target_verdict_version = get_verdict_rules_version(today_utc)
     t0 = time.time()
 
     records = prepare_uk_records(raw_rows, today_utc)
+    raw_live_ids = {
+        str(r.get("id") or "").strip()
+        for r in raw_rows
+        if r.get("id")
+        and r.get("url")
+        and is_uk_job(r)
+        and not (str(r.get("closing_date") or "").strip()[:10] and str(r.get("closing_date") or "").strip()[:10] < today_utc)
+        and not is_ineligible_skilled_worker_title(str(r.get("title") or ""))
+    }
     print(f"    Prepared {len(raw_rows)} raw rows -> {len(records)} live UK deduplicated jobs")
 
     if not dry_run:
@@ -921,18 +1005,38 @@ def run_sync(
             after_reasons[jid] = v_info["verdict_reasons"]
 
         refresh_target_cnt = min(len(stale_verdict_candidates), max_verdict_refreshes) if allow_verdict_refresh else 0
+        dedupe_deletes = [jid for jid in to_delete if jid in raw_live_ids]
+        net_growth_rows = len(records) - len(existing_map)
+        net_growth_pct = (net_growth_rows / len(existing_map) * 100.0) if existing_map else 0.0
         est_writes = {
             "content_upserts": min(len(changed_upserts), max_upserts),
             "narrow_verdict_updates": refresh_target_cnt,
             "deletes": len(to_delete),
+            "dedupe_deletes": len(dedupe_deletes),
             "summary_meta": 1,
         }
         print_dry_run_verdict_report(records, existing_verdict, after_verdicts, after_reasons, est_writes, today_utc)
+        print(
+            f"Dry-run delta summary: existing={len(existing_map)}, prepared={len(records)}, "
+            f"net_growth={net_growth_rows:+d} ({net_growth_pct:+.2f}%), "
+            f"total_deletes={len(to_delete)}, dedupe_deletes={len(dedupe_deletes)}"
+        )
+        gate_failures: List[str] = []
+        if max_sibling_growth_pct is not None and existing_map and net_growth_pct > max_sibling_growth_pct:
+            gate_failures.append(f"net_growth_pct {net_growth_pct:.2f}% > {max_sibling_growth_pct:.2f}%")
+        if max_sibling_growth_rows is not None and net_growth_rows > max_sibling_growth_rows:
+            gate_failures.append(f"net_growth_rows {net_growth_rows} > {max_sibling_growth_rows}")
+        if max_dedupe_deletes is not None and len(dedupe_deletes) > max_dedupe_deletes:
+            gate_failures.append(f"dedupe_deletes {len(dedupe_deletes)} > {max_dedupe_deletes}")
         return {
             "dry_run": True,
             "before_counts": dict(Counter(existing_verdict.get(jid, "unindexed") for jid in records)),
             "after_counts": dict(Counter(after_verdicts.values())),
             "estimated_writes": est_writes,
+            "dedupe_deletes": len(dedupe_deletes),
+            "net_growth_rows": net_growth_rows,
+            "net_growth_pct": round(net_growth_pct, 2),
+            "gate_failures": gate_failures,
         }
 
     # 1. Delete stale / expired rows in batches of 80 (AFTER DELETE trigger archives stubs automatically)
@@ -1078,6 +1182,9 @@ def main() -> int:
     parser.add_argument("--batch-size", type=int, default=25, help="Rows per D1 content upsert batch (default: 25).")
     parser.add_argument("--max-upserts", type=int, default=25000, help="Safety cap on content upserts per run.")
     parser.add_argument("--max-verdict-refreshes", type=int, default=25000, help="Safety cap on narrow verdict refreshes per run (default: 25000).")
+    parser.add_argument("--max-sibling-growth-pct", type=float, default=None, help="Dry-run gate: fail non-zero if net row growth %% exceeds this threshold.")
+    parser.add_argument("--max-sibling-growth-rows", type=int, default=None, help="Dry-run gate: fail non-zero if net row growth exceeds this row count.")
+    parser.add_argument("--max-dedupe-deletes", type=int, default=None, help="Dry-run gate: fail non-zero if dedupe-caused deletes exceed this count.")
     args = parser.parse_args()
 
     supa_url = os.getenv("SUPABASE_URL", "").strip()
@@ -1106,7 +1213,7 @@ def main() -> int:
     raw_rows = fetch_all_supabase_metadata(supa_url, supa_key)
     d1 = D1Client(cf_account, cf_token, cf_db_id)
 
-    run_sync(
+    result = run_sync(
         d1,
         raw_rows,
         lambda ids: fetch_supabase_descriptions_by_ids(supa_url, supa_key, ids),
@@ -1117,7 +1224,13 @@ def main() -> int:
         batch_size=args.batch_size,
         max_upserts=args.max_upserts,
         max_verdict_refreshes=args.max_verdict_refreshes,
+        max_sibling_growth_pct=args.max_sibling_growth_pct,
+        max_sibling_growth_rows=args.max_sibling_growth_rows,
+        max_dedupe_deletes=args.max_dedupe_deletes,
     )
+    if args.dry_run and result.get("gate_failures"):
+        print(f"DRY-RUN GATE FAILED: {'; '.join(result['gate_failures'])}")
+        return 2
     return 0
 
 

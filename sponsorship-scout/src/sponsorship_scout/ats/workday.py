@@ -1,5 +1,4 @@
 import asyncio
-import os
 import random
 import re
 import time
@@ -16,42 +15,30 @@ from .html_utils import sanitize_jd_html
 from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted_at
 from ..core.db_cache import get_job_id_from_url
 from ..core.location_filter import is_uk_location
+from ..core.source_store import get_store
 from ..core.sponsorship_filter import extract_closing_date, parse_date_to_iso
 
-# Workday's global standard UUID for United Kingdom across CXS tenants
 WORKDAY_UK_COUNTRY_ID = "29247e57dbaf46fb855b224e03170bc7"
 
-# High-coverage, Cloudflare-polite ceilings across all curated UK Workday sponsors.
-# Stage 1 always discovers ALL UK listings (and refreshes every cached job's last_seen_at).
-# Stage 2 backfills uncached full JDs round-robin across all boards, bounded cleanly by
-# per-board / per-run caps AND a global wall-clock ceiling so GitHub Actions stays fast.
-MAX_LISTING_PAGES_PER_BOARD = 30        # Up to 600 UK jobs/company (20 per page)
-MAX_UNCACHED_DETAILS_PER_BOARD = 120    # Backfills FTSE 100 / Big 4 boards thoroughly
-MAX_UNCACHED_DETAILS_PER_RUN = 600      # Global per-run detail budget (auto-backfills across 6h runs)
-MAX_STAGE1_WALL_SECONDS = 420           # 7-minute safety cap for Stage 1 discovery
-MAX_WORKDAY_WALL_SECONDS = 660          # 11-minute total cap for Phase 1c on GitHub Actions
+MAX_LISTING_PAGES_PER_BOARD = 30
+MAX_UNCACHED_DETAILS_PER_RUN = 600
+MAX_WORKDAY_WALL_SECONDS = 660
 
-# Single global IP-paced coordinator settings.
-# Cloudflare's Workday WAF enforces a shared per-IP rate-limit bucket AND TLS/header bot checks
-# across *.myworkdayjobs.com clusters (wd1/wd3/wd5/wd12/wd103) on datacenter IPs (GitHub Actions).
-# We combine:
-#   1. curl_cffi Chrome TLS/HTTP2 impersonation (no JA3/User-Agent mismatch, never python-requests UA)
-#   2. Per-tenant session warmup GET to obtain real PLAY_SESSION / CALYPSO_CSRF_TOKEN cookies
-#   3. Deterministic 2-slice rotation (15 boards/run, every board scanned every 12h — 4x inside 48h TTL)
-#   4. 1 request in flight at a time, interleaved across clusters, with true global 429 cooldowns.
 BASE_LISTING_DELAY_RANGE = (1.5, 2.3)
 BASE_DETAIL_DELAY_RANGE = (1.3, 2.0)
-RETRY_429_BACKOFFS = (30.0, 65.0)       # Quiet global IP pause matching Cloudflare sliding windows
-GLOBAL_429_CONSECUTIVE_FAIL_LIMIT = 3   # Pause Workday cleanly after 3 exhausted 429 sequences
-WORKDAY_SLICE_COUNT = 2                 # Rotate 15 boards per 6h run (override with WORKDAY_FULL_SCAN=1)
 _FALLBACK_BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
+WORKDAY_QUERY_MODE_RANK: Dict[str, int] = {
+    "unfiltered": 4,
+    "country": 3,
+    "offices": 2,
+    "text": 1,
+}
+WORKDAY_MODE_RESET_STREAK = 4
 
-# Reject US/Canadian/non-UK city homonyms when scanning office-level `locations` facets
-# (e.g. "AL-Birmingham", "Cambridge MA", "New Hampshire", "London, ON", "Rochester - High Point Dr")
 _NON_UK_OFFICE_FACET_RE = re.compile(
     r"^(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)\s*[-–,]"
     r"|\b(?:USA|United\s+States|Canada|Ontario|Nova\s+Scotia|New\s+Hampshire|New\s+Jersey|New\s+York|Massachusetts|Pennsylvania|California|Virginia|Ohio|Texas|Illinois|Michigan|Indiana|Alabama|Georgia|Florida|Connecticut|Maryland)\b"
@@ -61,15 +48,10 @@ _NON_UK_OFFICE_FACET_RE = re.compile(
 )
 
 
-def _find_uk_facet_filter(facets) -> Tuple[Optional[str], List[str], int, bool]:
-    """
-    Walk Workday's nested facets tree to find the cleanest UK filter.
+def _find_uk_facet_filter(facets) -> Tuple[Optional[str], List[str], int, bool, bool]:
+    """Walk Workday's nested facets tree to find the cleanest UK filter.
 
-    Returns: (facet_param, facet_ids, est_count, is_country_faceted)
-    - Tier 1 (exact): United Kingdom country UUID (`locationCountry` / `WORKDAY_UK_COUNTRY_ID`).
-    - Tier 2 (fallback for tenants like Barclays, AstraZeneca, PwC that expose office-level
-      `locations` only without a country facet): collects all UK office/city UUIDs cleanly,
-      setting `is_country_faceted=False` so Stage 2 detail fetches also verify `country`.
+    Returns: (facet_param, facet_ids, est_count, is_country_faceted, offices_capped)
     """
     best_param: Optional[str] = None
     best_id: Optional[str] = None
@@ -121,10 +103,10 @@ def _find_uk_facet_filter(facets) -> Tuple[Optional[str], List[str], int, bool]:
 
     walk(facets)
     if best_param and best_id:
-        return best_param, [best_id], best_count, True
+        return best_param, [best_id], best_count, True, False
     if office_ids:
-        return "locations", office_ids[:50], office_count, False
-    return None, [], 0, False
+        return "locations", office_ids[:50], office_count, False, len(office_ids) > 50
+    return None, [], 0, False, False
 
 
 def _format_workday_location(info: Dict, listing_loc: str, uk_faceted: bool) -> str:
@@ -133,7 +115,6 @@ def _format_workday_location(info: Dict, listing_loc: str, uk_faceted: bool) -> 
     country_obj = info.get("country")
     country_desc = clean_whitespace(country_obj.get("descriptor") or "") if isinstance(country_obj, dict) else ""
 
-    # Prefer a UK location string when additionalLocations includes UK offices
     candidates = [raw_loc] + [clean_whitespace(x) for x in extra_locs if isinstance(x, str)]
     uk_candidates = [c for c in candidates if c and is_uk_location(c)]
     if uk_candidates:
@@ -151,12 +132,6 @@ def _format_workday_location(info: Dict, listing_loc: str, uk_faceted: bool) -> 
 
 
 def _build_tenant_session(origin: str, referer: str) -> Any:
-    """
-    Create a dedicated browser-impersonating session per Workday tenant.
-    Uses curl_cffi(impersonate='chrome') so BoringSSL TLS JA3/JA4, HTTP/2 frames, and User-Agent
-    all match a genuine Chrome browser (avoiding both bare python-requests WAF blocks and Python
-    OpenSSL/Chrome UA fingerprint mismatches on GitHub Actions datacenter IPs).
-    """
     if _HAS_CURL_CFFI and cffi_requests is not None:
         s = cffi_requests.Session(impersonate="chrome")
         s.headers.update({
@@ -195,27 +170,7 @@ def _extract_csrf_token(sess: Any) -> str:
     return ""
 
 
-def _format_429_diagnostics(resp: Any) -> str:
-    hdrs = getattr(resp, "headers", None) or {}
-    parts = []
-    server = hdrs.get("Server") or hdrs.get("server")
-    cf_ray = hdrs.get("CF-Ray") or hdrs.get("cf-ray")
-    retry_after = hdrs.get("Retry-After") or hdrs.get("retry-after")
-    if server:
-        parts.append(f"server={server}")
-    if cf_ray:
-        parts.append(f"cf-ray={cf_ray}")
-    if retry_after:
-        parts.append(f"retry-after={retry_after}")
-    parts.append(f"transport={'curl_cffi' if _HAS_CURL_CFFI else 'requests'}")
-    return ", ".join(parts)
-
-
 def _interleave_by_cluster(boards: List[Dict]) -> List[Dict]:
-    """
-    Order Workday boards round-robin across clusters (wd3, wd1, wd5, wd12, wd103) so consecutive
-    requests always hit different clusters AND different tenants.
-    """
     by_cluster: Dict[str, List[Dict]] = {}
     for b in boards:
         tenant = str(b.get("tenant") or "").strip()
@@ -230,7 +185,6 @@ def _interleave_by_cluster(boards: List[Dict]) -> List[Dict]:
             "company": clean_whitespace(b.get("company") or tenant),
         })
 
-    # Order clusters largest-first so the biggest cluster (wd3) stays evenly interleaved throughout
     buckets = [items for _, items in sorted(by_cluster.items(), key=lambda kv: (-len(kv[1]), kv[0]))]
     ordered: List[Dict] = []
     idx = 0
@@ -246,541 +200,486 @@ def _interleave_by_cluster(boards: List[Dict]) -> List[Dict]:
     return ordered
 
 
-def _parse_retry_after(resp: Any, default_wait: float) -> float:
-    raw = (resp.headers.get("Retry-After") or "").strip()
-    if raw:
-        try:
-            val = float(raw)
-            return max(15.0, min(90.0, val + random.uniform(1.0, 3.0)))
-        except ValueError:
-            pass
-    return default_wait + random.uniform(1.0, 4.0)
+def _is_valid_listing_page(data: Any, require_total: bool = False) -> bool:
+    if not isinstance(data, dict):
+        return False
+    if not isinstance(data.get("jobPostings"), list):
+        return False
+    if require_total:
+        t = data.get("total")
+        if not isinstance(t, int) or isinstance(t, bool) or t < 0:
+            return False
+    elif "total" in data and data["total"] is not None:
+        t = data.get("total")
+        if not isinstance(t, int) or isinstance(t, bool) or t < 0:
+            return False
+    return True
+
+
+def _close(sess: Any) -> None:
+    try:
+        sess.close()
+    except Exception:
+        pass
+
+
+MAX_DETAILS_FIRST_VISIT = 10
+MAX_WAIT_SECONDS = 45
+REFUSED_BOARDS_LIMIT = 8
+
+
+def board_key(b: Dict) -> str:
+    return f"{b['tenant']}|{b['wd']}|{b['site']}".lower()
 
 
 async def fetch_workday_boards(
     session: aiohttp.ClientSession,
     boards: List[Dict],
     existing_ids: Optional[Set[str]] = None,
+    all_stored_ids: Optional[Set[str]] = None,
+    reread_budget=None,
 ) -> List[Dict]:
+    """Reads Workday boards one at a time with shape validation, 4-mode tracking,
+    stored-ID pre-filter protection, and oldest-first rotating re-reads before backfill.
     """
-    High-coverage, Cloudflare-polite Workday CXS JSON scraper.
-
-    Each board dict expects:
-      {"tenant": "rollsroyce", "wd": "wd3", "site": "professional", "company": "Rolls-Royce"}
-
-    Architecture (designed specifically for GitHub Actions datacenter IPs):
-    - Single Global IP-Paced Coordinator: keeps strictly 1 request in flight at a time,
-      interleaved round-robin across clusters (wd3, wd1, wd5, wd12, wd103) and tenants so
-      consecutive requests never burst the same cluster or Cloudflare's shared per-IP bucket.
-    - True Global Quiet Cooldown: if any 429 occurs, ALL Workday requests pause together for
-      the backoff window (25s -> 55s) so Cloudflare's sliding rate-limit window actually resets.
-    - Stage 1 (Interleaved UK Listing Discovery):
-      1A-probe -> 1A-page0 -> 1B interleaved pagination (1 page per board per round), then
-      immediately emits `_already_in_db: True` touch entries for every cached UK job.
-    - Stage 2 (Round-Robin Uncached Detail Backfill): pulls full JDs 1 role per board per round
-      across all 30 sponsors within per-board, per-run, and global wall-clock budgets.
-    """
-    if not boards:
+    store = get_store()
+    by_key = {board_key(b): b for b in _interleave_by_cluster(boards or [])}
+    if not by_key:
         return []
-
-    known_ids = set(existing_ids or ())
-    ordered_all = _interleave_by_cluster(boards)
-    if not ordered_all:
-        return []
-
-    full_scan = os.environ.get("WORKDAY_FULL_SCAN", "").strip().lower() in ("1", "true", "yes")
-    if not full_scan and len(ordered_all) > 15 and WORKDAY_SLICE_COUNT > 1:
-        slice_idx = int(time.time() // 21600) % WORKDAY_SLICE_COUNT
-        ordered_boards = [b for idx, b in enumerate(ordered_all) if idx % WORKDAY_SLICE_COUNT == slice_idx]
-        slice_note = f"slice {slice_idx + 1}/{WORKDAY_SLICE_COUNT}"
-    else:
-        ordered_boards = ordered_all
-        slice_note = "full"
-
-    distinct_clusters = sorted({b["wd"] for b in ordered_boards})
-    transport_label = "curl_cffi:chrome" if _HAS_CURL_CFFI else "requests:fallback"
-    print(
-        f"[Workday] Running {slice_note} ({len(ordered_boards)}/{len(ordered_all)} boards across "
-        f"{len(distinct_clusters)} clusters, transport={transport_label})."
-    )
-    run_start = time.monotonic()
-    delay_mult = 1.0
-    last_req_ts = 0.0
-    consecutive_429_failures = 0
-    global_paused = False
-    http_error_counts: Dict[int, int] = {}
-    tenant_sessions: Dict[str, Any] = {}
-    warmed_tenants: Set[str] = set()
-
-    stats = {
-        "details_fetched": 0,
-        "cached_skipped": 0,
-        "boards_with_hits": 0,
-        "total_uk_discovered": 0,
-    }
-
-    def get_tenant_session(b: Dict) -> Tuple[str, Any]:
-        key = f"{b['tenant']}|{b['wd']}|{b['site']}"
-        sess = tenant_sessions.get(key)
-        if sess is None:
-            origin = f"https://{b['tenant']}.{b['wd']}.myworkdayjobs.com"
-            referer = f"{origin}/{b['site']}"
-            sess = _build_tenant_session(origin, referer)
-            tenant_sessions[key] = sess
-        return key, sess
-
-    async def pace(base_range: Tuple[float, float]) -> None:
-        nonlocal last_req_ts
-        target_gap = random.uniform(base_range[0], base_range[1]) * delay_mult
-        now = time.monotonic()
-        wait_s = target_gap - (now - last_req_ts)
-        if wait_s > 0:
-            await asyncio.sleep(wait_s)
-        last_req_ts = time.monotonic()
-
-    async def ensure_tenant_warmed(b: Dict, web_base: str) -> bool:
-        """
-        Perform one lightweight browser GET to the tenant's career page so Workday/Cloudflare
-        issues real session cookies (PLAY_SESSION, wday_vps_cookie, CALYPSO_CSRF_TOKEN) before
-        any /wday/cxs/ JSON API call. Returns False if global 429 circuit breaker tripped.
-        """
-        nonlocal delay_mult, consecutive_429_failures, global_paused, last_req_ts
-        key, sess = get_tenant_session(b)
-        if key in warmed_tenants:
-            return not global_paused
-        if global_paused:
-            return False
-
-        def _do_warmup():
-            return sess.get(
-                web_base,
-                headers={
-                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                    "Sec-Fetch-Dest": "document",
-                    "Sec-Fetch-Mode": "navigate",
-                    "Sec-Fetch-Site": "none",
-                },
-                timeout=16,
-            )
-
-        for attempt in range(len(RETRY_429_BACKOFFS) + 1):
-            if global_paused:
-                return False
-            await pace(BASE_LISTING_DELAY_RANGE)
-            try:
-                resp = await asyncio.to_thread(_do_warmup)
-            except Exception:
-                warmed_tenants.add(key)
-                return True
-
-            if resp.status_code == 200:
-                consecutive_429_failures = 0
-                csrf = _extract_csrf_token(sess)
-                if csrf:
-                    sess.headers["X-CALYPSO-CSRF-TOKEN"] = csrf
-                warmed_tenants.add(key)
-                return True
-
-            if resp.status_code == 429:
-                http_error_counts[429] = http_error_counts.get(429, 0) + 1
-                delay_mult = min(3.0, delay_mult * 1.4)
-                diag = _format_429_diagnostics(resp)
-                if attempt < len(RETRY_429_BACKOFFS):
-                    wait_s = _parse_retry_after(resp, RETRY_429_BACKOFFS[attempt])
-                    print(
-                        f"[Workday:{b['wd']}] Rate-limited (429) on {b['tenant']} warmup "
-                        f"(retry {attempt + 1}/{len(RETRY_429_BACKOFFS)}, {diag}); pausing {wait_s:.1f}s..."
-                    )
-                    await asyncio.sleep(wait_s)
-                    last_req_ts = time.monotonic()
-                    continue
-                consecutive_429_failures += 1
-                if consecutive_429_failures >= GLOBAL_429_CONSECUTIVE_FAIL_LIMIT:
-                    global_paused = True
-                    print(
-                        f"[Workday] Circuit breaker tripped after {consecutive_429_failures} exhausted 429 "
-                        f"cooldown sequences ({diag}); pausing Workday politely for this run."
-                    )
-                return False
-
-            # Non-429 warmup status (e.g. redirect/404): mark warmed and let CXS call decide
-            warmed_tenants.add(key)
-            return True
-
-        return False
-
-    async def request_json(
-        b: Dict,
-        method: str,
-        url: str,
-        payload: Optional[Dict] = None,
-        is_detail: bool = False,
-    ) -> Tuple[Optional[Dict], bool]:
-        """Returns (json_data, rate_limited_exhausted)."""
-        nonlocal delay_mult, consecutive_429_failures, global_paused, last_req_ts
-        if global_paused:
-            return None, True
-
-        base_range = BASE_DETAIL_DELAY_RANGE if is_detail else BASE_LISTING_DELAY_RANGE
-        _, sess = get_tenant_session(b)
-        req_headers = {
-            "Accept": "application/json",
-            "Sec-Fetch-Dest": "empty",
-            "Sec-Fetch-Mode": "cors",
-            "Sec-Fetch-Site": "same-origin",
-        }
-        if method == "POST":
-            req_headers["Content-Type"] = "application/json"
-
-        def _do_req():
-            if method == "POST":
-                return sess.post(url, json=payload, headers=req_headers, timeout=16)
-            return sess.get(url, headers=req_headers, timeout=16)
-
-        for attempt in range(len(RETRY_429_BACKOFFS) + 1):
-            if global_paused:
-                return None, True
-            await pace(base_range)
-            try:
-                resp = await asyncio.to_thread(_do_req)
-            except Exception:
-                return None, False
-
-            if resp.status_code == 200:
-                consecutive_429_failures = 0
-                delay_mult = max(1.0, delay_mult * 0.96)
-                csrf = _extract_csrf_token(sess)
-                if csrf:
-                    sess.headers["X-CALYPSO-CSRF-TOKEN"] = csrf
-                try:
-                    return resp.json(), False
-                except Exception:
-                    return None, False
-
-            http_error_counts[resp.status_code] = http_error_counts.get(resp.status_code, 0) + 1
-
-            if resp.status_code == 429:
-                delay_mult = min(3.0, delay_mult * 1.4)
-                diag = _format_429_diagnostics(resp)
-                if attempt < len(RETRY_429_BACKOFFS):
-                    wait_s = _parse_retry_after(resp, RETRY_429_BACKOFFS[attempt])
-                    print(
-                        f"[Workday:{b['wd']}] Rate-limited (429) on {b['tenant']} "
-                        f"(retry {attempt + 1}/{len(RETRY_429_BACKOFFS)}, {diag}); pausing all Workday traffic {wait_s:.1f}s..."
-                    )
-                    await asyncio.sleep(wait_s)
-                    last_req_ts = time.monotonic()
-                    continue
-
-                consecutive_429_failures += 1
-                if consecutive_429_failures >= GLOBAL_429_CONSECUTIVE_FAIL_LIMIT:
-                    global_paused = True
-                    print(
-                        f"[Workday] Circuit breaker tripped after {consecutive_429_failures} exhausted 429 "
-                        f"cooldown sequences ({diag}); pausing Workday politely for this run."
-                    )
-                return None, True
-
-            # Non-429 HTTP error (404 / 422 / 5xx) — skip board cleanly without penalizing IP pacing
-            return None, False
-
-        return None, False
-
-    board_states: List[Dict] = []
-    for b in ordered_boards:
-        wd = b["wd"]
-        api_base = f"https://{b['tenant']}.{wd}.myworkdayjobs.com/wday/cxs/{b['tenant']}/{b['site']}"
-        web_base = f"https://{b['tenant']}.{wd}.myworkdayjobs.com/{b['site']}"
-        board_states.append({
-            "board": b,
-            "api_base": api_base,
-            "web_base": web_base,
-            "uk_faceted": False,
-            "applied_facets": {},
-            "search_text": "",
-            "needs_page0": False,
-            "total_available": 0,
-            "next_page": 1,
-            "done_listing": False,
-            "postings": [],
-            "uncached_queue": [],
-            "details_fetched": 0,
-            "jobs": [],
-        })
-
+    queue = [by_key[k] for k in store.oldest_first("workday", by_key)]
+    known = set(existing_ids or ())
+    stored_set = known | set(all_stored_ids or ())
+    turned_down = store.rejected_ids("myworkdayjobs.com")
+    start = time.monotonic()
+    last_request = 0.0
+    refused: List[str] = []
+    refused_in_row = 0
+    stats = {"read": 0, "listed": 0, "cached": 0, "details": 0, "requests": 0}
     all_jobs: List[Dict] = []
-    try:
-        # --- STAGE 1A (Pass 0): Warm up session cookies across interleaved boards (1 GET/board) ---
-        for st in board_states:
-            if global_paused or (time.monotonic() - run_start) >= MAX_STAGE1_WALL_SECONDS:
-                break
-            warmed_ok = await ensure_tenant_warmed(st["board"], st["web_base"])
-            if not warmed_ok:
-                st["done_listing"] = True
+    later: List[Dict] = []
+    reread_pool: Dict[str, Dict] = {}  # job_id -> context for oldest-first re-read selection
+    stub_index_by_id: Dict[str, int] = {}
 
-        # --- STAGE 1A (Pass 1): Probe facets across all interleaved boards (1 req/board) ---
-        for st in board_states:
-            if global_paused or (time.monotonic() - run_start) >= MAX_STAGE1_WALL_SECONDS:
-                break
-            if st["done_listing"]:
-                continue
-            b = st["board"]
-            first_data, _ = await request_json(
-                b,
-                "POST",
-                f"{st['api_base']}/jobs",
-                {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": ""},
-                is_detail=False,
-            )
-            if not first_data or int(first_data.get("total") or 0) <= 0:
-                st["done_listing"] = True
-                continue
+    def time_left() -> bool:
+        return time.monotonic() - start < MAX_WORKDAY_WALL_SECONDS
 
-            uk_param, uk_ids, uk_count, is_country_faceted = _find_uk_facet_filter(first_data.get("facets"))
-            if uk_param and uk_ids:
-                if uk_count <= 0:
-                    st["done_listing"] = True
-                    continue
-                st["uk_faceted"] = is_country_faceted
-                st["applied_facets"] = {uk_param: uk_ids}
-                st["needs_page0"] = True
-            else:
-                # No explicit country facet (e.g. UK-only board like Lloyds Banking Group)
-                p0_list = first_data.get("jobPostings") or []
-                uk_hits_p0 = sum(1 for p in p0_list if is_uk_location(str(p.get("locationsText") or "")))
-                multi_loc_p0 = sum(1 for p in p0_list if "location" in str(p.get("locationsText") or "").lower())
-                if (
-                    uk_hits_p0 >= max(1, len(p0_list) // 3)
-                    or (int(first_data.get("total") or 0) <= 250 and multi_loc_p0 >= max(1, len(p0_list) // 3))
-                ):
-                    st["total_available"] = int(first_data.get("total") or 0)
-                    st["postings"].extend(p0_list)
-                    if len(p0_list) < 20 or len(st["postings"]) >= st["total_available"]:
-                        st["done_listing"] = True
+    async def call(sess: Any, method: str, url: str, payload: Optional[Dict] = None, page: bool = False):
+        nonlocal last_request
+        headers = {"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"} if page else {"Accept": "application/json"}
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+        for attempt in range(2):
+            gap = random.uniform(*(BASE_LISTING_DELAY_RANGE if method == "POST" or page else BASE_DETAIL_DELAY_RANGE))
+            await asyncio.sleep(max(0.0, gap - (time.monotonic() - last_request)))
+            stats["requests"] += 1
+            try:
+                if method == "POST":
+                    resp = await asyncio.to_thread(lambda: sess.post(url, json=payload, headers=headers, timeout=16))
                 else:
-                    st["search_text"] = "United Kingdom"
-                    st["needs_page0"] = True
+                    resp = await asyncio.to_thread(lambda: sess.get(url, headers=headers, timeout=16))
+            except Exception:
+                return None, 0
+            finally:
+                last_request = time.monotonic()
+            if resp.status_code != 429:
+                return resp, resp.status_code
+            named = str((getattr(resp, "headers", None) or {}).get("Retry-After") or "").strip()
+            if attempt or not named.isdigit() or int(named) > MAX_WAIT_SECONDS:
+                return None, 429
+            await asyncio.sleep(int(named) + 1)
+        return None, 429
 
-        # --- STAGE 1A (Pass 2): Fetch UK-filtered page 0 across interleaved boards (no back-to-back tenant hits) ---
-        for st in board_states:
-            if global_paused or (time.monotonic() - run_start) >= MAX_STAGE1_WALL_SECONDS:
-                break
-            if st["done_listing"] or not st["needs_page0"]:
-                continue
-            page0, _ = await request_json(
-                st["board"],
-                "POST",
-                f"{st['api_base']}/jobs",
-                {
-                    "appliedFacets": st["applied_facets"],
-                    "limit": 20,
-                    "offset": 0,
-                    "searchText": st["search_text"],
-                },
-                is_detail=False,
-            )
-            if not page0:
-                st["done_listing"] = True
-                continue
-            st["total_available"] = int(page0.get("total") or 0)
-            batch0 = page0.get("jobPostings") or []
-            st["postings"].extend(batch0)
-            if len(batch0) < 20 or len(st["postings"]) >= st["total_available"]:
-                st["done_listing"] = True
+    def as_json(resp: Any) -> Optional[Dict]:
+        try:
+            data = resp.json()
+            return data if isinstance(data, dict) else None
+        except Exception:
+            return None
 
-        # --- STAGE 1B: Interleaved pagination across all boards (1 page per board per round) ---
-        page_size = 20
-        while not global_paused and (time.monotonic() - run_start) < MAX_STAGE1_WALL_SECONDS:
-            active = [
-                st for st in board_states
-                if not st["done_listing"]
-                and st["next_page"] < MAX_LISTING_PAGES_PER_BOARD
-                and (st["next_page"] * page_size) < st["total_available"]
-            ]
-            if not active:
-                break
-            for st in active:
-                if global_paused or (time.monotonic() - run_start) >= MAX_STAGE1_WALL_SECONDS:
-                    break
-                offset = st["next_page"] * page_size
-                st["next_page"] += 1
-                pdata, _ = await request_json(
-                    st["board"],
-                    "POST",
-                    f"{st['api_base']}/jobs",
-                    {
-                        "appliedFacets": st["applied_facets"],
-                        "limit": page_size,
-                        "offset": offset,
-                        "searchText": st["search_text"],
-                    },
-                    is_detail=False,
+    def _make_workday_stub(b: Dict, item: Dict, faceted: bool) -> Dict:
+        shown = item.get("place") or "United Kingdom"
+        if faceted and not is_uk_location(shown):
+            shown = f"{shown}, UK"
+        return {
+            "title": item["title"],
+            "company": b["company"],
+            "location": shown,
+            "url": item["url"],
+            "salary": "",
+            "description": "",
+            "_already_in_db": True,
+            "_source_platform": "workday",
+        }
+
+    def _flush_stored_waiting(b: Dict, faceted: bool, waiting: List[Dict]) -> None:
+        """Emit _already_in_db touch stubs for any stored blank-description jobs left unfetched."""
+        for rem in waiting:
+            if rem.get("is_stored"):
+                all_jobs.append(_make_workday_stub(b, rem, faceted))
+
+    async def read_adverts(sess: Any, b: Dict, api: str, faceted: bool, waiting: List[Dict], limit: int) -> int:
+        done = 0
+        while waiting and done < limit and time_left() and stats["details"] < MAX_UNCACHED_DETAILS_PER_RUN:
+            item = waiting.pop(0)
+            is_stored_item = bool(item.get("is_stored"))
+            resp, status = await call(sess, "GET", f"{api}{item['path']}")
+            done += 1
+            if status in (0, 403, 429):
+                if is_stored_item:
+                    all_jobs.append(_make_workday_stub(b, item, faceted))
+                return status
+            info = ((as_json(resp) or {}) if status == 200 else {}).get("jobPostingInfo")
+            if not isinstance(info, dict):
+                if is_stored_item:
+                    all_jobs.append(_make_workday_stub(b, item, faceted))
+                continue
+            stats["details"] += 1
+            place = _format_workday_location(info, item["place"], faceted)
+            text = sanitize_jd_html(str(info.get("jobDescription") or ""), is_full_page=False)
+            if len(text) < 80:
+                if is_stored_item:
+                    all_jobs.append(_make_workday_stub(b, item, faceted))
+                continue
+            if not is_stored_item and (not place or not is_uk_location(place)):
+                store.reject(get_job_id_from_url(item["url"]), item["url"], "not in the UK")
+                continue
+            all_jobs.append({
+                "title": clean_whitespace(info.get("title") or item["title"]),
+                "company": b["company"],
+                "location": place or item["place"] or "United Kingdom",
+                "url": item["url"],
+                "salary": extract_gbp_salary(text),
+                "closing_date": parse_date_to_iso(str(info.get("endDate") or "")) or extract_closing_date(text),
+                "posted_at": normalize_posted_at(info.get("startDate") or item["posted"]),
+                "description": text,
+                "_source_platform": "workday",
+            })
+        return 200
+
+    for b in queue:
+        if not time_left() or refused_in_row >= REFUSED_BOARDS_LIMIT:
+            break
+        key, origin = board_key(b), f"https://{b['tenant']}.{b['wd']}.myworkdayjobs.com"
+        web, api = f"{origin}/{b['site']}", f"{origin}/wday/cxs/{b['tenant']}/{b['site']}"
+        sess = _build_tenant_session(origin, web)
+        try:
+            resp, status = await call(sess, "GET", web, page=True)
+            if status == 200:
+                token = _extract_csrf_token(sess)
+                if token:
+                    sess.headers["X-CALYPSO-CSRF-TOKEN"] = token
+
+            async def listing(offset: int, facets: Dict, text: str = ""):
+                r, st = await call(
+                    sess, "POST", f"{api}/jobs",
+                    {"appliedFacets": facets, "limit": 20, "offset": offset, "searchText": text},
                 )
-                if not pdata:
-                    st["done_listing"] = True
-                    continue
-                batch = pdata.get("jobPostings") or []
-                if not batch:
-                    st["done_listing"] = True
-                    continue
-                st["postings"].extend(batch)
-                if len(batch) < page_size:
-                    st["done_listing"] = True
+                return (as_json(r) if st == 200 else None), st
 
-        # --- STAGE 1C: Partition discovered UK postings into cached touches + uncached detail queue ---
-        for st in board_states:
-            b = st["board"]
+            board_extra = dict(store.get("workday", key).get("extra") or {})
+            saved = board_extra.get("uk_filter") or {}
+            facets = dict(saved.get("facets") or {})
+            faceted = bool(saved.get("country"))
+            offices_capped = bool(saved.get("offices_capped"))
+            query_mode = str(saved.get("mode") or ("country" if faceted else ("offices" if facets else "")))
+            text = ""
+            first = None
+
+            if status != 429 and facets:
+                first, status = await listing(0, facets)
+                if first is not None and not _is_valid_listing_page(first, require_total=True):
+                    first, status = None, 0
+                elif status in (400, 422) or (first is not None and not int(first.get("total") or 0)):
+                    facets, first, offices_capped, query_mode = {}, None, False, ""
+
+            if status != 429 and first is None and not (facets and status != 200):
+                probe, status = await listing(0, {})
+                if probe is not None and not _is_valid_listing_page(probe, require_total=True):
+                    probe, status = None, 0
+                if probe is not None:
+                    param, ids, count, faceted, offices_capped = _find_uk_facet_filter(probe.get("facets"))
+                    rows = probe.get("jobPostings") or []
+                    places = [str(p.get("locationsText") or "") for p in rows if isinstance(p, dict)]
+                    third = max(1, len(rows) // 3)
+                    if param and ids and count > 0:
+                        facets = {param: ids}
+                        query_mode = "country" if faceted else "offices"
+                        first, status = await listing(0, facets)
+                        if first is not None and not _is_valid_listing_page(first, require_total=True):
+                            first, status = None, 0
+                    elif param and ids:
+                        facets = {param: ids}
+                        query_mode = "country" if faceted else "offices"
+                        first = {"total": 0, "jobPostings": []}
+                    elif sum(map(is_uk_location, places)) >= third or (
+                        int(probe.get("total") or 0) <= 250 and sum("location" in p.lower() for p in places) >= third
+                    ):
+                        query_mode = "unfiltered"
+                        first = probe
+                    else:
+                        text = "United Kingdom"
+                        query_mode = "text"
+                        first, status = await listing(0, {}, text)
+                        if first is not None and not _is_valid_listing_page(first, require_total=True):
+                            first, status = None, 0
+
+            if first is None or not _is_valid_listing_page(first, require_total=True):
+                store.note_board("workday", key, status if status != 200 else 0, complete=False)
+                if status in (0, 403, 429):
+                    refused.append(b["tenant"])
+                    refused_in_row += 1
+                continue
+            refused_in_row = 0
+
+            max_total = int(first["total"])
+            rows: List[Dict] = []
             seen_paths: Set[str] = set()
-            for p in st["postings"]:
-                if not isinstance(p, dict):
-                    continue
-                title = clean_whitespace(p.get("title") or "")
-                ext_path = str(p.get("externalPath") or "").strip()
-                if not title or not ext_path or ext_path in seen_paths:
-                    continue
-                seen_paths.add(ext_path)
+            had_overlap = False
+            had_page_error = False
+            hit_page_cap = False
 
-                listing_loc = clean_whitespace(p.get("locationsText") or "")
-                if (
-                    not st["uk_faceted"]
-                    and listing_loc
-                    and "location" not in listing_loc.lower()
-                    and not is_uk_location(listing_loc)
-                ):
-                    continue
+            def _ingest_page(postings: List[Any]):
+                nonlocal had_overlap
+                for p in postings:
+                    if not isinstance(p, dict):
+                        continue
+                    path = str(p.get("externalPath") or "").strip()
+                    if not path:
+                        continue
+                    if path in seen_paths:
+                        had_overlap = True
+                        continue
+                    seen_paths.add(path)
+                    rows.append(p)
 
-                stats["total_uk_discovered"] += 1
-                canonical_url = f"{st['web_base']}{ext_path}"
-                if get_job_id_from_url(canonical_url) in known_ids:
-                    stats["cached_skipped"] += 1
-                    loc_str = (
-                        f"{listing_loc}, UK"
-                        if listing_loc and st["uk_faceted"] and "uk" not in listing_loc.lower() and "united kingdom" not in listing_loc.lower()
-                        else (listing_loc or ("United Kingdom" if st["uk_faceted"] else ""))
-                    )
-                    st["jobs"].append({
+            _ingest_page(first.get("jobPostings") or [])
+            page = 1
+            while len(seen_paths) < max_total:
+                if page >= MAX_LISTING_PAGES_PER_BOARD:
+                    hit_page_cap = True
+                    break
+                if not time_left():
+                    had_page_error = True
+                    break
+                more, status = await listing(page * 20, facets, text)
+                if more is None or not _is_valid_listing_page(more, require_total=False):
+                    had_page_error = True
+                    if status == 200:
+                        status = 0
+                    break
+                if isinstance(more.get("total"), int) and not isinstance(more.get("total"), bool):
+                    if more["total"] > max_total:
+                        max_total = more["total"]
+                batch = more.get("jobPostings") or []
+                if not batch:
+                    break
+                _ingest_page(batch)
+                page += 1
+
+            base_complete = (
+                (not had_page_error)
+                and (not hit_page_cap)
+                and (not offices_capped)
+                and (not had_overlap)
+                and (len(seen_paths) >= max_total)
+            )
+
+            # 4-mode query-mode tracking & permanent-downgrade unsticking
+            mode_rank = WORKDAY_QUERY_MODE_RANK.get(query_mode, 0)
+            prev_query_mode = str(board_extra.get("query_mode") or "")
+            best_query_mode = str(board_extra.get("best_query_mode") or "")
+            best_rank = WORKDAY_QUERY_MODE_RANK.get(best_query_mode, 0)
+            mode_streak = int(board_extra.get("mode_streak") or 0)
+            mode_changed = bool(prev_query_mode and prev_query_mode != query_mode)
+
+            if mode_rank == 0:
+                complete = False
+            elif not best_query_mode or mode_rank >= best_rank:
+                best_query_mode = query_mode
+                mode_streak = 0
+                complete = base_complete
+            else:
+                # Narrower mode than best_query_mode
+                if base_complete:
+                    mode_streak = (mode_streak + 1) if (query_mode == prev_query_mode) else 1
+                    if mode_streak >= WORKDAY_MODE_RESET_STREAK:
+                        best_query_mode = query_mode
+                        mode_streak = 0
+                        mode_changed = True  # clear prev_ok_at so 2 fresh reads are still required
+                        complete = True
+                    else:
+                        complete = False
+                else:
+                    complete = False
+
+            waiting, uk = [], 0
+            for p in rows:
+                title, path = clean_whitespace(p.get("title") or ""), str(p.get("externalPath") or "").strip()
+                place = clean_whitespace(p.get("locationsText") or "")
+                if not title or not path:
+                    continue
+                url = f"{web}{path}"
+                job_id = get_job_id_from_url(url)
+                is_stored = job_id in stored_set
+                # Check stored IDs BEFORE is_uk_location so stored UK jobs (e.g. 'Filton') are never dropped!
+                if not is_stored and not faceted and place and "location" not in place.lower() and not is_uk_location(place):
+                    continue
+                uk += 1
+                if job_id in turned_down and not is_stored:
+                    continue
+                if job_id in known:
+                    stats["cached"] += 1
+                    shown = place or "United Kingdom"
+                    if faceted and not is_uk_location(shown):
+                        shown = f"{shown}, UK"
+                    stub = {
                         "title": title,
                         "company": b["company"],
-                        "location": loc_str or "United Kingdom",
-                        "url": canonical_url,
+                        "location": shown,
+                        "url": url,
                         "salary": "",
                         "description": "",
                         "_already_in_db": True,
-                    })
+                        "_source_platform": "workday",
+                    }
+                    stub_index_by_id[job_id] = len(all_jobs)
+                    all_jobs.append(stub)
+                    reread_pool[job_id] = {
+                        "b": b,
+                        "origin": origin,
+                        "web": web,
+                        "api": api,
+                        "faceted": faceted,
+                        "item": {"title": title, "path": path, "place": place, "url": url,
+                                 "posted": clean_whitespace(p.get("postedOn") or "")},
+                    }
                 else:
-                    st["uncached_queue"].append({
+                    waiting.append({
                         "title": title,
-                        "ext_path": ext_path,
-                        "listing_loc": listing_loc,
-                        "canonical_url": canonical_url,
-                        "posted_on": clean_whitespace(p.get("postedOn") or ""),
+                        "path": path,
+                        "place": place,
+                        "url": url,
+                        "posted": clean_whitespace(p.get("postedOn") or ""),
+                        "is_stored": is_stored,
                     })
+            stats["listed"] += uk
 
-        # --- STAGE 2: Round-robin uncached detail backfill across all 30 interleaved boards ---
-        while not global_paused:
-            if (time.monotonic() - run_start) >= MAX_WORKDAY_WALL_SECONDS:
-                remaining_q = sum(len(st["uncached_queue"]) for st in board_states)
-                if remaining_q > 0:
-                    print(
-                        f"[Workday] Reached {MAX_WORKDAY_WALL_SECONDS}s wall-clock cap; "
-                        f"{remaining_q} remaining new JDs will auto-backfill on next 6h run."
-                    )
-                break
+            note_extra: Dict[str, Any] = {
+                "query_mode": query_mode,
+                "best_query_mode": best_query_mode,
+                "mode_streak": mode_streak,
+            }
+            if facets:
+                note_extra["uk_filter"] = {
+                    "facets": facets,
+                    "country": faceted,
+                    "offices_capped": offices_capped,
+                    "mode": query_mode,
+                }
+            if hit_page_cap or offices_capped:
+                note_extra["capped"] = True
+            if mode_changed:
+                note_extra["prev_ok_at"] = None
 
-            if stats["details_fetched"] >= MAX_UNCACHED_DETAILS_PER_RUN:
-                break
-
-            pending_boards = [
-                st for st in board_states
-                if st["uncached_queue"] and st["details_fetched"] < MAX_UNCACHED_DETAILS_PER_BOARD
-            ]
-            if not pending_boards:
-                break
-
-            progressed = False
-            for st in pending_boards:
-                if (
-                    global_paused
-                    or (time.monotonic() - run_start) >= MAX_WORKDAY_WALL_SECONDS
-                    or stats["details_fetched"] >= MAX_UNCACHED_DETAILS_PER_RUN
-                ):
-                    break
-
-                item = st["uncached_queue"].pop(0)
-                b = st["board"]
-                detail, rl_exhausted = await request_json(
-                    b,
-                    "GET",
-                    f"{st['api_base']}{item['ext_path']}",
-                    is_detail=True,
+            if complete:
+                stats["read"] += 1
+                store.note_board("workday", key, 200, uk_jobs=uk, extra=note_extra, complete=True)
+            else:
+                store.note_board(
+                    "workday",
+                    key,
+                    status if had_page_error and status != 200 else (0 if had_page_error else 200),
+                    uk_jobs=uk,
+                    extra=note_extra,
+                    complete=False,
                 )
-                if rl_exhausted:
-                    # Stop spending detail retries on this board if it exhausted 429 cooldowns
-                    st["uncached_queue"].clear()
-                    continue
-                if not detail or not isinstance(detail, dict):
-                    continue
 
-                info = detail.get("jobPostingInfo") or {}
-                if not isinstance(info, dict):
-                    continue
+            if not had_page_error:
+                st_adv = await read_adverts(sess, b, api, faceted, waiting, MAX_DETAILS_FIRST_VISIT)
+                if st_adv == 200 and waiting:
+                    later.append({"sess": sess, "b": b, "api": api, "faceted": faceted, "waiting": waiting})
+                    sess = None
+                elif waiting:
+                    _flush_stored_waiting(b, faceted, waiting)
+            elif waiting:
+                _flush_stored_waiting(b, faceted, waiting)
+        finally:
+            if sess is not None:
+                _close(sess)
 
-                stats["details_fetched"] += 1
-                st["details_fetched"] += 1
-                progressed = True
-
-                loc_str = _format_workday_location(info, item["listing_loc"], st["uk_faceted"])
-                if not loc_str or not is_uk_location(loc_str):
-                    continue
-
-                # Always store canonical_url so Stage 1C cache-refresh hashes match 100%
-                # even when Workday's externalUrl uses different site casing (e.g. LBG_Careers vs lbg_careers).
-                ext_url = item["canonical_url"]
-                raw_desc = str(info.get("jobDescription") or "")
-                clean_desc = sanitize_jd_html(raw_desc, is_full_page=False) if raw_desc else ""
-                if len(clean_desc) < 60:
-                    continue
-
-                salary = extract_gbp_salary(clean_desc)
-                closing_date = (
-                    parse_date_to_iso(str(info.get("endDate") or ""))
-                    or extract_closing_date(clean_desc)
-                )
-                posted_at = normalize_posted_at(info.get("startDate") or item.get("posted_on"))
-                st["jobs"].append({
-                    "title": clean_whitespace(info.get("title") or item["title"]),
-                    "company": b["company"],
-                    "location": loc_str,
-                    "url": ext_url,
-                    "salary": salary,
-                    "closing_date": closing_date,
-                    "posted_at": posted_at,
-                    "description": clean_desc,
-                })
-
-            if not progressed:
+    # Rotating oldest-first re-reads run BEFORE second-visit new-advert backfill!
+    if reread_budget is not None and reread_pool:
+        selected_rereads = reread_budget.select_for_platform("workday", list(reread_pool.keys()))
+        by_board_rereads: Dict[str, List[Tuple[str, Dict]]] = {}
+        for jid in selected_rereads:
+            ctx = reread_pool.get(jid)
+            if ctx:
+                by_board_rereads.setdefault(board_key(ctx["b"]), []).append((jid, ctx))
+        for bkey, items in by_board_rereads.items():
+            if not time_left():
                 break
-
-        for st in board_states:
-            if st["jobs"]:
-                stats["boards_with_hits"] += 1
-                all_jobs.extend(st["jobs"])
-    finally:
-        for s in tenant_sessions.values():
+            first_ctx = items[0][1]
+            sess = _build_tenant_session(first_ctx["origin"], first_ctx["web"])
             try:
-                s.close()
-            except Exception:
-                pass
+                for jid, ctx in items:
+                    if not time_left():
+                        break
+                    item = ctx["item"]
+                    idx_pos = stub_index_by_id.get(jid)
+                    resp, st = await call(sess, "GET", f"{ctx['api']}{item['path']}")
+                    # Record attempt ONLY because the HTTP request was actually initiated!
+                    if idx_pos is not None:
+                        all_jobs[idx_pos]["_reread_attempted"] = True
+                    if st in (0, 403, 429):
+                        break
+                    info = ((as_json(resp) or {}) if st == 200 else {}).get("jobPostingInfo")
+                    if not isinstance(info, dict):
+                        continue
+                    text = sanitize_jd_html(str(info.get("jobDescription") or ""), is_full_page=False)
+                    if len(text) < 80:
+                        continue
+                    place = _format_workday_location(info, item["place"], ctx["faceted"])
+                    refreshed = {
+                        "title": clean_whitespace(info.get("title") or item["title"]),
+                        "company": ctx["b"]["company"],
+                        "location": place,
+                        "url": item["url"],
+                        "salary": extract_gbp_salary(text),
+                        "closing_date": parse_date_to_iso(str(info.get("endDate") or "")) or extract_closing_date(text),
+                        "posted_at": normalize_posted_at(info.get("startDate") or item["posted"]),
+                        "description": text,
+                        "_source_platform": "workday",
+                        "_is_reread": True,
+                        "_reread_attempted": True,
+                    }
+                    if idx_pos is not None:
+                        all_jobs[idx_pos] = refreshed
+                    else:
+                        all_jobs.append(refreshed)
+            finally:
+                _close(sess)
 
-    elapsed_s = time.monotonic() - run_start
-    paused_note = " [paused early by 429 circuit breaker]" if global_paused else ""
-    err_note = f" [HTTP errors: {http_error_counts}]" if http_error_counts else ""
+    # Second visits: whatever time is left goes to boards that still have new adverts.
+    while later and time_left() and stats["details"] < MAX_UNCACHED_DETAILS_PER_RUN:
+        v = later.pop(0)
+        ok = await read_adverts(v["sess"], v["b"], v["api"], v["faceted"], v["waiting"], MAX_DETAILS_FIRST_VISIT) == 200
+        if ok and v["waiting"]:
+            later.append(v)
+        else:
+            if v["waiting"]:
+                _flush_stored_waiting(v["b"], v["faceted"], v["waiting"])
+            _close(v["sess"])
+    for v in later:
+        if v["waiting"]:
+            _flush_stored_waiting(v["b"], v["faceted"], v["waiting"])
+        _close(v["sess"])
+
+    left = sum(len(v["waiting"]) for v in later)
     print(
-        f"[Phase 1c] Polite Workday scan complete in {elapsed_s:.0f}s: {len(all_jobs)} UK jobs returned "
-        f"({stats['total_uk_discovered']} UK listings discovered, "
-        f"{stats['details_fetched']} new JDs fetched, "
-        f"{stats['cached_skipped']} cached refreshed) "
-        f"across {stats['boards_with_hits']}/{len(ordered_boards)} sponsors "
-        f"(interleaved across {len(distinct_clusters)} clusters){paused_note}{err_note}."
+        f"[Workday] {stats['read']} of {len(queue)} boards read in full in {time.monotonic() - start:.0f}s, "
+        f"{stats['requests']} requests. {stats['listed']} UK jobs listed, {stats['cached']} already stored, "
+        f"{stats['details']} new adverts read, {left} left for next time."
     )
+    if refused:
+        print(f"[Workday] Refused by {len(refused)}: {', '.join(refused)}. They go first next run.")
     return all_jobs

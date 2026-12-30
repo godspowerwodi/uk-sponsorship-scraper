@@ -1,10 +1,6 @@
 """
 Polite scraper for Department for Work and Pensions (DWP Digital) public vacancies
 at https://careers.dwp.gov.uk/all-digital-jobs/.
-
-Single polite GET request against DWP Digital's open public job board.
-Does NOT scrape or bypass civilservicejobs.service.gov.uk — stores the official
-apply link and structured summary directly from careers.dwp.gov.uk.
 """
 
 from __future__ import annotations
@@ -15,18 +11,22 @@ from typing import Dict, List, Tuple
 import aiohttp
 from bs4 import BeautifulSoup
 
+from ._polite import is_error_shell_heading
 from .salary_utils import clean_whitespace, extract_gbp_salary
+from ..core.source_store import get_store
 from ..core.sponsorship_filter import extract_closing_date
 
 _DWP_DIGITAL_URL = "https://careers.dwp.gov.uk/all-digital-jobs/"
+_DWP_EMPTY_RE = re.compile(r"\b(?:no\s+(?:current\s+)?vacancies|0\s+jobs|no\s+digital\s+jobs)\b", re.IGNORECASE)
 
 
-def _parse_dwp_digital_html(raw_html: str) -> List[Dict]:
+def _parse_dwp_digital_page(raw_html: str) -> Tuple[List[Dict], bool]:
     soup = BeautifulSoup(raw_html, "html.parser")
     jobs: List[Dict] = []
     seen_urls = set()
 
-    for card in soup.select("div.job.direct, div.job"):
+    cards = soup.select("div.job.direct, div.job")
+    for card in cards:
         link = card.select_one("a[href]")
         if not link:
             continue
@@ -88,9 +88,18 @@ def _parse_dwp_digital_html(raw_html: str) -> List[Dict]:
                 "salary": salary,
                 "closing_date": closing_iso or None,
                 "description": "\n".join(desc_blocks),
+                "_source_platform": "dwp",
             }
         )
 
+    page_text = " ".join(soup.get_text(" ", strip=True).split())
+    has_container = bool(cards or _DWP_EMPTY_RE.search(page_text) or "dwp digital" in page_text.lower())
+    is_valid = bool(jobs) or (has_container and not is_error_shell_heading(soup))
+    return jobs, is_valid
+
+
+def _parse_dwp_digital_html(raw_html: str) -> List[Dict]:
+    jobs, _ = _parse_dwp_digital_page(raw_html)
     return jobs
 
 
@@ -98,20 +107,28 @@ async def fetch_dwp_digital(
     session: aiohttp.ClientSession, search_terms: List[str] = None
 ) -> Tuple[str, List[Dict]]:
     """Fetch live DWP Digital UK vacancies from careers.dwp.gov.uk."""
+    store = get_store()
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-GB,en;q=0.9",
     }
     try:
-        async with session.get(_DWP_DIGITAL_URL, headers=headers, timeout=15, ssl=False) as resp:
+        async with session.get(_DWP_DIGITAL_URL, headers=headers, timeout=15) as resp:
             if resp.status != 200:
+                store.note_board("portal", "careers.dwp.gov.uk", resp.status, complete=False)
                 print(f"[DWP Digital] Returned HTTP {resp.status}; skipping this cycle.")
                 return "Department for Work and Pensions", []
             raw_html = await resp.text()
-            jobs = _parse_dwp_digital_html(raw_html)
+            jobs, is_valid = _parse_dwp_digital_page(raw_html)
+            if not is_valid:
+                store.note_board("portal", "careers.dwp.gov.uk", 0, complete=False)
+                print("[DWP Digital] Returned unrecognised shell page; keeping stored jobs.")
+                return "Department for Work and Pensions", []
+            store.note_board("portal", "careers.dwp.gov.uk", 200, uk_jobs=len(jobs), complete=True)
             print(f"[DWP Digital] Collected {len(jobs)} live UK digital vacancies.")
             return "Department for Work and Pensions", jobs
     except Exception as e:
+        store.note_board("portal", "careers.dwp.gov.uk", 0, complete=False)
         print(f"[DWP Digital] Fetch failed: {e}")
         return "Department for Work and Pensions", []

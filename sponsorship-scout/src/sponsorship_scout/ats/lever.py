@@ -3,6 +3,9 @@ import aiohttp
 from typing import List, Tuple, Dict
 from .html_utils import sanitize_jd_html
 from .salary_utils import extract_gbp_salary, normalize_posted_at
+from ..core.location_filter import is_uk_location
+from ..core.source_store import get_store
+
 
 def _lever_salary(job_json: Dict, desc: str) -> str:
     sr = job_json.get('salaryRange')
@@ -16,6 +19,7 @@ def _lever_salary(job_json: Dict, desc: str) -> str:
         if hi:
             return f"£{int(hi):,}"
     return extract_gbp_salary(desc)
+
 
 def _lever_full_description(j: Dict) -> str:
     parts = []
@@ -39,30 +43,57 @@ def _lever_full_description(j: Dict) -> str:
         parts.append(extra)
     return "\n".join(parts).strip()
 
-async def fetch_lever(session: aiohttp.ClientSession, company: str) -> Tuple[str, List[Dict]]:
+
+async def fetch_lever(
+    session: aiohttp.ClientSession,
+    company: str,
+    store=None,
+    discovery: bool = False,
+    reprobe: bool = False,
+) -> Tuple[str, List[Dict]]:
+    st = store if store is not None else get_store()
     try:
-        async with session.get(f"https://api.lever.co/v0/postings/{company}", timeout=15, ssl=False) as resp:
-            if resp.status == 200:
-                data = await resp.json()
-                jobs = []
-                for j in data:
-                    desc = _lever_full_description(j)
-                    cats = j.get('categories') or {}
-                    locs = []
-                    primary_loc = (cats.get('location') or '').strip()
-                    if primary_loc:
-                        locs.append(primary_loc)
-                    for extra_loc in (cats.get('allLocations') or []):
-                        if isinstance(extra_loc, str) and extra_loc.strip() and extra_loc.strip() not in locs:
-                            locs.append(extra_loc.strip())
-                    jobs.append({
-                        'title': j.get('text') or '',
-                        'location': "; ".join(locs),
-                        'url': j.get('hostedUrl') or '',
-                        'salary': _lever_salary(j, desc),
-                        'posted_at': normalize_posted_at(j.get('createdAt')),
-                        'description': desc
-                    })
-                return company, jobs
-    except: pass
-    return company, []
+        async with session.get(f"https://api.lever.co/v0/postings/{company}", timeout=15) as resp:
+            if resp.status != 200:
+                st.note_board("lever", company, resp.status, complete=False, discovery=discovery, reprobe=reprobe)
+                return company, []
+            data = await resp.json(content_type=None)
+            if not isinstance(data, list):
+                st.note_board("lever", company, 0, complete=False, discovery=discovery, reprobe=reprobe)
+                return company, []
+            jobs = []
+            for j in data:
+                if not isinstance(j, dict):
+                    continue
+                desc = _lever_full_description(j)
+                cats = j.get('categories') or {}
+                locs = []
+                primary_loc = (cats.get('location') or '').strip()
+                if primary_loc:
+                    locs.append(primary_loc)
+                for extra_loc in (cats.get('allLocations') or []):
+                    if isinstance(extra_loc, str) and extra_loc.strip() and extra_loc.strip() not in locs:
+                        locs.append(extra_loc.strip())
+                jobs.append({
+                    'title': j.get('text') or '',
+                    'location': "; ".join(locs),
+                    'url': j.get('hostedUrl') or '',
+                    'salary': _lever_salary(j, desc),
+                    'posted_at': normalize_posted_at(j.get('createdAt')),
+                    'description': desc,
+                    '_source_platform': 'lever',
+                })
+            uk_count = sum(1 for j in jobs if is_uk_location(j.get('location') or '', url=j.get('url') or '', company=company))
+            st.note_board(
+                "lever",
+                company,
+                200,
+                uk_jobs=uk_count if jobs else (0 if st.get("lever", company) else None),
+                complete=True,
+                discovery=discovery,
+                reprobe=reprobe,
+            )
+            return company, jobs
+    except Exception:
+        st.note_board("lever", company, 0, complete=False, discovery=discovery, reprobe=reprobe)
+        return company, []
