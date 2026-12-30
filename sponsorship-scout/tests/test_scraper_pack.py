@@ -1602,6 +1602,85 @@ class StrictMatcherTests(Base):
         self.assertEqual(report["absent_rows"][0]["company"], "Unknown Uni Example")
         self.assertEqual(report["absent_rows"][0]["portal"], "jobs_ac_uk")
 
+    def test_audit_matcher_live_supabase_hydrates_descriptions_and_enforces_refusal_gates(self):
+        # Simulate live Supabase shape: get_stored_jobs_index() omits description/last_seen_at/sponsorship_confirmed!
+        sponsors = {
+            "acme limited": {"Skilled Worker"},
+            "beta limited": {"Skilled Worker"},
+            "gamma limited": {"Skilled Worker"},
+            "delta limited": {"Skilled Worker"},
+        }
+        # Stub curated lists cleanly so curated check isolates the refusal & hydration assertions
+        self.swap(scout_cli, "CUSTOM_COMPANY_MAPPING", {})
+        self.swap(scout_cli, "PRIORITY_TENANTS", set())
+        self.swap(scout_cli, "WORKABLE_PRIORITY_TENANTS", set())
+        self.swap(scout_cli, "WORKDAY_BOARDS", [{"company": "Acme Limited"}])
+        self.swap(scout_cli, "FEED_BOARDS", {"teamtailor": [], "oracle": [{"company": "Beta Limited"}]})
+
+        # 1. Per-platform refusal breach on reed (>25% across >=10 jobs & >=3 employers) while global <=15% -> FAIL!
+        reed_jobs = [
+            {
+                "id": f"reed_{i}", "company": ["Acme Limited", "Beta Limited", "Gamma Limited", "Delta Limited"][i % 4],
+                "title": "Software Engineer", "location": "London, UK", "url": f"https://www.reed.co.uk/jobs/eng/{i}",
+                "visa_routes": "Skilled Worker", "created_at": ago(days=20), "last_seen_at": ago(days=1),
+                "description": REFUSES if i < 4 else LONG, "sponsorship_confirmed": False,
+            }
+            for i in range(12)
+        ]
+        gh_jobs = [
+            {
+                "id": f"gh_{i}", "company": "Acme Limited",
+                "title": "Software Engineer", "location": "London, UK", "url": f"https://boards.greenhouse.io/acme/jobs/{i}",
+                "visa_routes": "Skilled Worker", "created_at": ago(days=20), "last_seen_at": ago(days=1),
+                "description": LONG, "sponsorship_confirmed": False,
+            }
+            for i in range(30)
+        ]
+        db = FakeSupabase(jobs=reed_jobs + gh_jobs)
+        install_supabase(db)
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            res = scout_cli.run_audit_matcher(sponsors=sponsors)
+        finally:
+            os.environ.pop("SUPABASE_URL", None)
+            os.environ.pop("SUPABASE_KEY", None)
+        self.assertEqual(res["refusal_checked"], 42)
+        self.assertEqual(len(res["refusal_portal_breaches"]), 1)
+        self.assertEqual(res["refusal_portal_breaches"][0][0], "reed")
+        self.assertFalse(res["passed"])
+
+        # 2. Non-empty stored_jobs with 0 hydrated descriptions (>=80 chars) MUST FAIL loudly!
+        stored_no_desc = {
+            "id1": {"id": "id1", "company": "Acme Limited", "url": "https://boards.greenhouse.io/acme/jobs/1", "title": "Eng", "created_at": ago(days=2)},
+        }
+        res_empty = scout_cli.run_audit_matcher(sponsors=sponsors, stored_jobs=stored_no_desc, descriptions_by_id={})
+        self.assertEqual(res_empty["refusal_checked"], 0)
+        self.assertFalse(res_empty["passed"])
+
+        # 3. Mixed 'Z' vs '+00:00' timestamps in ReReadBudget sort strictly by real UTC time!
+        u_older_z = "https://acme.wd3.myworkdayjobs.com/C/job/London/OLD_Z"
+        u_newer_off = "https://acme.wd3.myworkdayjobs.com/C/job/London/NEW_OFF"
+        mix_idx = {
+            jid(u_older_z): {"id": jid(u_older_z), "url": u_older_z, "created_at": "2026-10-01T10:00:00Z", "advert_checked_at": "2026-10-01T10:00:00Z", "advert_reread_attempted_at": None},
+            jid(u_newer_off): {"id": jid(u_newer_off), "url": u_newer_off, "created_at": "2026-10-01T10:00:01+00:00", "advert_checked_at": "2026-10-01T10:00:01+00:00", "advert_reread_attempted_at": None},
+        }
+        b_mix = engine.ReReadBudget(mix_idx, enabled=True, per_platform_cap=1)
+        self.assertEqual(b_mix.select_for_platform("workday", [jid(u_newer_off), jid(u_older_z)]), [jid(u_older_z)])
+
+        # 4. Oracle two-phase listing excludes unlisted stale DB rows from consuming re-read slots!
+        unlisted_ids = [jid(f"https://x.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/OLD_{i}") for i in range(40)]
+        listed_url = oracle.job_page_url("x.fa.ocs.oraclecloud.com", "CX_1", "LIVE_1")
+        listed_id = jid(listed_url)
+        ora_idx = {
+            uid: {"id": uid, "url": f"https://x.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/OLD_{i}", "created_at": "2026-10-01T00:00:00Z", "advert_checked_at": "2026-10-01T00:00:00Z", "advert_reread_attempted_at": None}
+            for i, uid in enumerate(unlisted_ids)
+        }
+        ora_idx[listed_id] = {"id": listed_id, "url": listed_url, "created_at": "2026-11-15T00:00:00Z", "advert_checked_at": "2026-11-15T00:00:00Z", "advert_reread_attempted_at": None}
+        s_ora = FakeSession(lambda u, p: FakeResponse(200, {"items": [{"TotalJobsCount": 1, "requisitionList": [{"Id": "LIVE_1", "Title": "Manager", "PrimaryLocationCountry": "GB"}]}]}))
+        lb = run(oracle.list_oracle_board(s_ora, "x.fa.ocs.oraclecloud.com|CX_1", "Acme Limited", existing_ids=set(ora_idx.keys())))
+        b_ora = engine.ReReadBudget(ora_idx, enabled=True)
+        self.assertEqual(b_ora.select_for_platform("oracle", lb["listed_cached_ids"]), [listed_id])
+
 
 # ------------------------------------------------------------------ Re-Reads, Completeness & Route Preservation
 class ReReadAndCompletenessTests(Base):

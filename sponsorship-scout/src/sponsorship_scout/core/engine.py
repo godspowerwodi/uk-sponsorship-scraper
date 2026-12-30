@@ -50,6 +50,7 @@ from ..ats import (
 from ..ats.smartrecruiters import list_smartrecruiters_board, fetch_smartrecruiters_details
 from ..ats.rippling import list_rippling_board, fetch_rippling_details
 from ..ats.workable import list_workable_board, screen_workable_jobs
+from ..ats.oracle import list_oracle_board, fetch_oracle_details
 from ..ats.adzuna_api import extract_adzuna_ad_id
 from ..ats._polite import USER_AGENT
 from ..destinations import send_to_discord, send_to_gist, send_to_sqlite, send_to_supabase
@@ -521,7 +522,7 @@ class ReReadBudget:
         self.enabled = enabled
         self.per_platform_cap = per_platform_cap
         self.global_cap = global_cap
-        self.due_ts: Dict[str, str] = {}
+        self.due_ts: Dict[str, float] = {}
         self.due_by_platform: Dict[str, int] = {}
         self.selected_by_platform: Dict[str, List[str]] = {}
         self.total_selected = 0
@@ -544,8 +545,8 @@ class ReReadBudget:
                 att_dt = _when(attempted_raw)
                 if att_dt.year > 1970 and att_dt >= retry_cutoff:
                     continue
-            eff_attempt_ts = str(attempted_raw or eff_checked or "")
-            self.due_ts[jid] = eff_attempt_ts
+            eff_attempt_dt = _when(attempted_raw or eff_checked)
+            self.due_ts[jid] = eff_attempt_dt.timestamp()
             age_days = max(0, (now_dt - checked_dt).days)
             if age_days > self.oldest_age_days:
                 self.oldest_age_days = age_days
@@ -809,16 +810,29 @@ async def scan_companies(
         if FEED_BOARDS["oracle"]:
             existing_oracle_ids = get_existing_job_ids_with_desc("oraclecloud.com")
             sites = {b["slug"].lower(): b for b in FEED_BOARDS["oracle"]}
-            oracle_rereads = (
-                set(reread_budget.select_for_platform("oracle", list(existing_oracle_ids)))
-                if reread_budget is not None
-                else set()
-            )
+            listed_oracle_boards: List[Dict] = []
             for key in store.oldest_first("oracle", sites):
-                _, jobs = await fetch_oracle(
+                lb = await list_oracle_board(
                     session,
                     sites[key]["slug"],
                     sites[key]["company"],
+                    existing_ids=existing_oracle_ids,
+                    all_stored_ids=all_stored_ids,
+                )
+                if lb:
+                    listed_oracle_boards.append(lb)
+            all_oracle_listed_cached_ids = [
+                cid for lb in listed_oracle_boards for cid in lb["listed_cached_ids"]
+            ]
+            oracle_rereads = (
+                set(reread_budget.select_for_platform("oracle", all_oracle_listed_cached_ids))
+                if reread_budget is not None
+                else set()
+            )
+            for lb in listed_oracle_boards:
+                _, jobs = await fetch_oracle_details(
+                    session,
+                    lb,
                     existing_ids=existing_oracle_ids,
                     all_stored_ids=all_stored_ids,
                     reread_ids=oracle_rereads,

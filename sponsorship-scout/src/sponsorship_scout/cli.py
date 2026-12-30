@@ -18,13 +18,14 @@ from .core.uk_sponsors import (
     CUSTOM_COMPANY_MAPPING,
     PRIORITY_TENANTS,
     WORKABLE_PRIORITY_TENANTS,
+    WORKDAY_BOARDS,
     fetch_sponsors_and_generate_tenants,
     match_sponsor,
     _get_sponsor_index,
     _normalize_org_text,
     _strip_pure_legal_suffix,
 )
-from .core.db_cache import get_stored_jobs_index
+from .core.db_cache import FEED_BOARDS, get_audit_job_details, get_stored_jobs_index
 from .destinations.supabase import PLACEHOLDER_COMPANY_NAMES
 
 app = typer.Typer(help="Sponsorship Scout CLI")
@@ -51,6 +52,7 @@ def run_audit_matcher(
     sponsors: Optional[Dict[str, Set[str]]] = None,
     stored_jobs: Optional[Dict[str, Dict]] = None,
     descriptions_by_id: Optional[Dict[str, str]] = None,
+    details_by_id: Optional[Dict[str, Dict]] = None,
 ) -> Dict:
     """Read-only pre-cutover audit of strict tri-state matcher + v7 refusal dry-run."""
     if sponsors is None:
@@ -60,12 +62,25 @@ def run_audit_matcher(
     if stored_jobs is None:
         stored_jobs, _ = get_stored_jobs_index()
 
+    # Dedicated read-only detail hydration ONLY for audit-matcher (never bloats 6h scrapes):
+    # fetches description, sponsorship_confirmed, and last_seen_at when not provided inline.
+    detail_map: Dict[str, Dict] = dict(details_by_id or {})
+    if (
+        not detail_map
+        and descriptions_by_id is None
+        and stored_jobs
+        and not any(row.get("description") for row in stored_jobs.values())
+        and os.environ.get("SUPABASE_URL")
+        and os.environ.get("SUPABASE_KEY")
+    ):
+        detail_map = get_audit_job_details()
+
     reg_names = sorted(sponsors.keys())
     idx = _get_sponsor_index(sponsors)
     now_dt = NOW()
     seven_days_ago = now_dt - timedelta(days=7)
 
-    # 1. Curated entries check
+    # 1. Curated entries check (mappings, priority tenants, Workday & feed boards)
     bad_curated: List[Tuple[str, str, str]] = []
     for k in sorted(CUSTOM_COMPANY_MAPPING.keys()):
         st, _ = match_sponsor(k, sponsors)
@@ -79,6 +94,19 @@ def run_audit_matcher(
         st, _ = match_sponsor(slug, sponsors)
         if st != "licensed":
             bad_curated.append(("WORKABLE_PRIORITY_TENANTS", slug, st))
+    for board in WORKDAY_BOARDS:
+        comp_name = str(board.get("company") or "").strip()
+        if comp_name:
+            st, _ = match_sponsor(comp_name, sponsors)
+            if st != "licensed":
+                bad_curated.append(("WORKDAY_BOARDS", comp_name, st))
+    for plat in ("teamtailor", "oracle"):
+        for board in FEED_BOARDS.get(plat, []):
+            comp_name = str(board.get("company") or "").strip()
+            if comp_name:
+                st, _ = match_sponsor(comp_name, sponsors)
+                if st != "licensed":
+                    bad_curated.append((f"FEED_BOARDS[{plat}]", comp_name, st))
 
     # 2. Stored jobs audit (all-stored + listed-comparable <7d + trading-only / ambiguous + refusal dry-run)
     absent_employers: Dict[str, Dict] = {}
@@ -95,13 +123,16 @@ def run_audit_matcher(
     refusal_checked = 0
     refusal_hits = 0
     refusal_by_portal: Dict[str, List[int]] = defaultdict(lambda: [0, 0])
+    refusal_employers_by_portal: Dict[str, Set[str]] = defaultdict(set)
 
     desc_map = descriptions_by_id or {}
 
     for jid, row in stored_jobs.items():
+        det = detail_map.get(jid) or {}
         comp = str(row.get("company") or "").strip()
         bucket = _source_bucket(row)
-        is_recent = _when(row.get("last_seen_at") or row.get("created_at")) >= seven_days_ago
+        last_seen_val = row.get("last_seen_at") or det.get("last_seen_at") or row.get("created_at")
+        is_recent = _when(last_seen_val) >= seven_days_ago
 
         if comp and comp.lower() not in PLACEHOLDER_COMPANY_NAMES:
             total_checked += 1
@@ -124,15 +155,20 @@ def run_audit_matcher(
                 if q_core and q_core not in idx.legal_cores and q_core in idx.trading_cores:
                     trading_only_employers[comp] += 1
 
-        desc = str(row.get("description") or desc_map.get(jid) or "").strip()
+        desc = str(row.get("description") or det.get("description") or desc_map.get(jid) or "").strip()
         if len(desc) >= 80:
             refusal_checked += 1
             refusal_by_portal[bucket][0] += 1
             title = str(row.get("title") or "")
-            spons_conf = bool(row.get("sponsorship_confirmed")) or confirms_visa_sponsorship(desc, title=title)
+            raw_conf = row.get("sponsorship_confirmed")
+            if raw_conf is None:
+                raw_conf = det.get("sponsorship_confirmed")
+            spons_conf = bool(raw_conf) or confirms_visa_sponsorship(desc, title=title)
             if excludes_visa_sponsorship(desc, title=title) or is_ineligible_skilled_worker_title(title, sponsorship_confirmed=spons_conf):
                 refusal_hits += 1
                 refusal_by_portal[bucket][1] += 1
+                if comp:
+                    refusal_employers_by_portal[bucket].add(comp.lower())
 
     global_absent_share = (total_absent / total_checked) if total_checked else 0.0
     recent_absent_share = (recent_absent / recent_checked) if recent_checked else 0.0
@@ -155,11 +191,21 @@ def run_audit_matcher(
         if chk >= 20 and (ab / chk) >= 0.20:
             portal_breaches.append((p, ab, chk, ab / chk))
 
+    refusal_portal_breaches = []
+    for p, (chk, hits) in sorted(refusal_by_portal.items()):
+        emp_cnt = len(refusal_employers_by_portal.get(p, set()))
+        if chk >= 10 and emp_cnt >= 3 and (hits / chk) > 0.25:
+            refusal_portal_breaches.append((p, hits, chk, emp_cnt, hits / chk))
+
+    missing_descriptions_fail = bool(stored_jobs) and refusal_checked == 0
+
     passed = (
         len(bad_curated) == 0
         and global_absent_share < 0.12
         and len(portal_breaches) == 0
+        and not missing_descriptions_fail
         and (refusal_checked < 20 or global_refusal_share <= 0.15)
+        and len(refusal_portal_breaches) == 0
     )
 
     print(f"=== AUDIT-MATCHER REPORT (register={len(sponsors)}, stored_jobs={len(stored_jobs)}) ===")
@@ -177,11 +223,15 @@ def run_audit_matcher(
         print(f"Stored 'ambiguous' employers ({len(ambiguous_employers)}): {ambiguous_employers.most_common(30)}")
     if trading_only_employers:
         print(f"Stored trading-name-only employers ({len(trading_only_employers)}): {trading_only_employers.most_common(30)}")
-    if refusal_checked:
+    if missing_descriptions_fail:
+        print("WARNING/FAIL: stored_jobs is non-empty but refusal_checked == 0 (no job descriptions >=80 chars were loaded for v7 refusal dry-run!).")
+    elif refusal_checked:
         print(f"v7 Refusal dry-run: {refusal_hits}/{refusal_checked} ({global_refusal_share:.2%})")
         for p, (chk, hits) in sorted(refusal_by_portal.items()):
             if hits:
                 print(f"  - {p}: {hits}/{chk} ({hits / chk:.2%})")
+        for p, hits, chk, emp_cnt, share in refusal_portal_breaches:
+            print(f"  [REFUSAL BREACH] {p}: {hits}/{chk} ({share:.2%}) across {emp_cnt} employers (>25% limit)")
     print(f"AUDIT RESULT: {'PASS' if passed else 'FAIL'}")
 
     return {
@@ -193,7 +243,9 @@ def run_audit_matcher(
         "global_absent_share": global_absent_share,
         "recent_absent_share": recent_absent_share,
         "portal_breaches": portal_breaches,
+        "refusal_checked": refusal_checked,
         "global_refusal_share": global_refusal_share,
+        "refusal_portal_breaches": refusal_portal_breaches,
     }
 
 

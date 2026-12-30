@@ -14,13 +14,16 @@
    - Verify **zero** curated entries in `CUSTOM_COMPANY_MAPPING`, `PRIORITY_TENANTS`, `WORKABLE_PRIORITY_TENANTS`, or active `scraper_sources` resolve as `"absent"` or `"ambiguous"`.
    - Verify the `v7` refusal dry-run share stays safely below the `15%` global and `25%` per-platform refusal breaker thresholds.
 3. **Measure `sync_d1.py` sibling impact separately before scraper cutover:**
-   - Recommended rollout order during the Phase 0 SEO URL Stability Freeze (through `2027-01-10`): deploy the `scripts/sync_d1.py` same-source sibling change first and run a read-only `python scripts/sync_d1.py --dry-run` right after a normal sync.
+   - Recommended rollout order during the Phase 0 SEO URL Stability Freeze (through `2027-01-10`): deploy the `scripts/sync_d1.py` same-source sibling change first and run a read-only dry-run with enforced gates right after a normal sync:
+     ```bash
+     python scripts/sync_d1.py --dry-run --max-sibling-growth-pct 15 --max-sibling-growth-rows 3000 --max-dedupe-deletes 100
+     ```
    - **Pass/fail gates:** sibling-row net increase `<= +15%` (and `<= 3,000` rows), AND dedupe-caused `to_delete <= 100` (ideally `0` unexpected `/job/<id>` losses during the SEO freeze).
 4. **First scrape before discovery:** Run `scrape.yml` once before triggering `discover-boards.yml` (the engine also falls back to a full scan whenever `job_sources` has zero `"active"` boards and seeds any board seen in `public.jobs`).
 
 ## 2. Operational Trade-Offs & Known Limits
 
-- **Workday `curl_cffi` & WAF risk:** `ats/workday.py` retains `curl_cffi(impersonate="chrome")` as in the prior codebase. Workday sits behind Cloudflare WAF on GitHub Actions Azure IPs; rate-limited boards are skipped cleanly and placed first on the next run, but no scraper can force a WAF to reply. All other connectors and discovery use an honest `SponsorshipScoutBot/1.0` user-agent.
+- **Workday `curl_cffi` & WAF risk:** `ats/workday.py` retains `curl_cffi(impersonate="chrome")` as in the prior codebase. Workday sits behind Cloudflare WAF on GitHub Actions Azure IPs; rate-limited boards are skipped cleanly and placed first on the next run, but no scraper can force a WAF to reply. Oracle, Teamtailor, Workable, and `run_discovery()` send an honest `SponsorshipScoutBot/1.0` user-agent, while `core/engine.py` (`scan_companies`), `ats/dwp_digital.py`, and `ats/moj_justice.py` retain standard browser `Mozilla/5.0` headers for portal compatibility.
 - **Ambiguous generated slugs (~420 candidates):** Under the strict tri-state matcher, ~420 multi-entity slugs (such as `globallogic`, `caudalie`, `qima`) return `"ambiguous"` so unrelated companies cannot borrow another employer's licence. Add explicit verified rows to `scraper_sources` (`source_kind='mapping'`) for any legitimate sponsor you want unlocked.
 - **Capped boards & portals (`CAPPED_MAX_UNSEEN_DAYS = 21`):** Closed jobs on permanently capped boards (e.g. Workday `>50` UK offices, SmartRecruiters `>10` pages, NHS Scotland `>75` pages, NHS England `>13,400` listings) stay protected past 7 days and expire at 21 days unseen (or immediately past 7 days if their employer loses its licence).
 - **Rotating advert re-reads:** Target SLA is **28 days + queue delay** (`<= 35` days for any platform with `<= 840` long-lived `>28d` jobs per 7-day catch-up window at `30/platform/run × 4 runs/day`; larger platform backlogs log a warning and take proportionally longer). Greenhouse full adverts are re-screened every run; Greenhouse application-form questions remain initial-ingest-only to avoid extra per-job form requests. Description-only edits update Supabase immediately while D1 `sync_hash` omits `description` (existing D1 pages refresh on next `sync_hash` change; refusal deletions remove rows from D1 on the very next sync).
@@ -55,9 +58,8 @@ Because `scrape.yml` runs `sync_d1.py` only on `success()`, triage any tripped c
 
 - **Cloudflare runtime:** `$0` change (stays inside existing `$5/mo` Workers Paid commit).
 - **Supabase Free egress estimate (150 runs/mo at ~20.5k jobs):**
-  - `source_store` (`job_sources` + `rejected_jobs`): `~124 MB/mo`.
-  - Unified `get_stored_jobs_index()`: `~7.9 MB/run` raw (`~2.4 MB/run` gzipped) = `~1.18 GB/mo` raw (`~0.36 GB/mo` gzipped), replacing `~225 MB/mo` of separate ID/company queries -> net `+~955 MB/mo` raw (`+~290 MB/mo` gzipped).
-  - Combined added egress: `~1.30 GB/mo` raw (`~0.48 GB/mo` gzipped), scaling to `~2.9 GB/mo` raw (`~0.95 GB/mo` gzipped) at 50k jobs.
+  - `source_store` (`job_sources` + `rejected_jobs`): `~124 MB/mo` raw (`~40 MB/mo` gzipped).
+  - Unified `get_stored_jobs_index()`: `~7.9–10.0 MB/run` raw (`~2.4–3.0 MB/run` gzipped) = `~1.18–1.50 GB/mo` raw (`~0.36–0.45 GB/mo` gzipped), alongside existing lightweight per-platform ID prefetches (`~230 MB/mo` raw) and `sync_d1.py` metadata sync (`~1.6 GB/mo` raw) -> total `~3.7–3.8 GB/mo` raw (`~1.1–1.4 GB/mo` wire-gzipped), safely inside the `5.0 GB/mo` free cap.
 - **Week-1 owner check thresholds:**
   - Total Supabase egress: warn at **4.0 GB/mo** (cap **5.0 GB/mo**).
   - Supabase Postgres DB size (since open jobs are no longer deleted at 28 days): warn at **400 MB** (cap **500 MB**).

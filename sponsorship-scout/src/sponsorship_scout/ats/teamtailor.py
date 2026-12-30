@@ -31,7 +31,7 @@ def parse_feed(
     stored_ids: Optional[Set[str]] = None,
 ) -> Tuple[str, int, List[Dict]]:
     """Returns the company name, how many adverts the page held, and the UK/stored ones."""
-    if "<!DOCTYPE" in xml_text[:2000] or "<!ENTITY" in xml_text[:2000]:
+    if re.search(r"<!(?:DOCTYPE|ENTITY)\b", xml_text, re.IGNORECASE):
         raise ValueError("unexpected document type")
     channel = ET.fromstring(xml_text.strip()).find("channel")
     if channel is None:
@@ -148,14 +148,15 @@ async def fetch_teamtailor(
     else:
         hit_cap = True
 
-    extra: Dict = {"company": company} if company else {}
-    if hit_cap:
+    is_known = bool(jobs or store.get("teamtailor", host))
+    extra: Dict = {"company": company} if (company and is_known) else {}
+    if hit_cap and is_known:
         extra["capped"] = True
     store.note_board(
         "teamtailor",
         host,
         200,
-        uk_jobs=len(jobs),
+        uk_jobs=len(jobs) if is_known else None,
         extra=extra or None,
         complete=complete and not hit_cap,
         discovery=discovery,

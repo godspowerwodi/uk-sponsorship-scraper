@@ -2,6 +2,7 @@
 import asyncio
 import re
 from typing import Dict, List, Optional, Set, Tuple
+from urllib.parse import quote
 
 import aiohttp
 
@@ -94,24 +95,22 @@ async def _get_json(session, url: str, state: Dict) -> Tuple[Optional[Dict], int
     return None, 429
 
 
-async def fetch_oracle(
+async def list_oracle_board(
     session: aiohttp.ClientSession,
     board: str,
     company: str,
     existing_ids: Optional[Set[str]] = None,
     all_stored_ids: Optional[Set[str]] = None,
-    reread_ids: Optional[Set[str]] = None,
-) -> Tuple[str, List[Dict]]:
-    """board is `host|site`, for example fa-eqid-saasfaprod1.fa.ocs.oraclecloud.com|CX_1."""
+) -> Optional[Dict]:
+    """Phase 1: list all UK/stored requisitions on one Oracle board without fetching details."""
     host, _, site = board.partition("|")
     if not re.fullmatch(r"[a-z0-9.-]+\.oraclecloud\.com", host, re.I) or not re.fullmatch(r"[A-Za-z0-9_-]+", site):
         print(f"[Oracle] Skipping {board!r}: expected host|site.")
-        return company, []
+        return None
     store = get_store()
     state: Dict = {}
     known = set(existing_ids or ())
     stored_set = known | set(all_stored_ids or ())
-    reread_set = set(reread_ids or ())
     key = f"{host}|{site}".lower()
     api = f"https://{host}/hcmRestApi/resources/latest"
 
@@ -164,17 +163,61 @@ async def fetch_oracle(
 
     complete = (not had_error) and (not hit_cap) and (not had_overlap) and (len(rows) >= max_total)
 
-    turned_down = store.rejected_ids(host)
-    jobs: List[Dict] = []
-    fetched = 0
-
     # Check stored IDs BEFORE is_uk_posting so stored UK jobs are never dropped!
     uk_rows: Dict[str, Dict] = {}
+    listed_cached_ids: List[str] = []
     for req_id, row in rows.items():
         url = job_page_url(host, site, req_id)
         hashed = get_job_id_from_url(url)
         if hashed in stored_set or is_uk_posting(row):
             uk_rows[req_id] = row
+            if hashed in known:
+                listed_cached_ids.append(hashed)
+
+    extra: Dict = {"company": company}
+    if hit_cap:
+        extra["capped"] = True
+    store.note_board(
+        "oracle",
+        key,
+        final_status if had_error else 200,
+        uk_jobs=len(uk_rows),
+        extra=extra,
+        complete=complete,
+    )
+    return {
+        "host": host,
+        "site": site,
+        "api": api,
+        "company": company,
+        "state": state,
+        "uk_rows": uk_rows,
+        "listed_cached_ids": listed_cached_ids,
+    }
+
+
+async def fetch_oracle_details(
+    session: aiohttp.ClientSession,
+    listed_board: Dict,
+    existing_ids: Optional[Set[str]] = None,
+    all_stored_ids: Optional[Set[str]] = None,
+    reread_ids: Optional[Set[str]] = None,
+) -> Tuple[str, List[Dict]]:
+    """Phase 2: execute platform-budgeted re-reads + new-advert detail fetches for one listed Oracle board."""
+    host = listed_board["host"]
+    site = listed_board["site"]
+    api = listed_board["api"]
+    company = listed_board["company"]
+    state = listed_board["state"]
+    uk_rows = listed_board["uk_rows"]
+    store = get_store()
+
+    known = set(existing_ids or ())
+    stored_set = known | set(all_stored_ids or ())
+    reread_set = set(reread_ids or ())
+    turned_down = store.rejected_ids(host)
+    jobs: List[Dict] = []
+    fetched = 0
 
     reread_items: List[Tuple[str, Dict, str]] = []
     new_items: List[Tuple[str, Dict, str]] = []
@@ -216,10 +259,11 @@ async def fetch_oracle(
                 "_source_platform": "oracle",
             })
             continue
+        enc_id = quote(str(req_id), safe="")
         data, _ = await _get_json(
             session,
             f"{api}/recruitingCEJobRequisitionDetails?expand=all&onlyData=true"
-            f"&finder=ById;Id=%22{req_id}%22,siteNumber={site}",
+            f"&finder=ById;Id=%22{enc_id}%22,siteNumber={site}",
             state,
         )
         items = (data or {}).get("items") or []
@@ -245,10 +289,11 @@ async def fetch_oracle(
         if fetched >= MAX_NEW_DETAILS_PER_SITE or state.get("stopped"):
             continue
         fetched += 1
+        enc_id = quote(str(req_id), safe="")
         data, _ = await _get_json(
             session,
             f"{api}/recruitingCEJobRequisitionDetails?expand=all&onlyData=true"
-            f"&finder=ById;Id=%22{req_id}%22,siteNumber={site}",
+            f"&finder=ById;Id=%22{enc_id}%22,siteNumber={site}",
             state,
         )
         items = (data or {}).get("items") or []
@@ -256,16 +301,24 @@ async def fetch_oracle(
         if job and job["title"]:
             jobs.append(job)
 
-    extra: Dict = {"company": company}
-    if hit_cap:
-        extra["capped"] = True
-    store.note_board(
-        "oracle",
-        key,
-        final_status if had_error else 200,
-        uk_jobs=len(uk_rows),
-        extra=extra,
-        complete=complete,
-    )
     print(f"[Oracle] {company}: {len(uk_rows)} UK jobs listed, {fetched} new adverts read.")
     return company, jobs
+
+
+async def fetch_oracle(
+    session: aiohttp.ClientSession,
+    board: str,
+    company: str,
+    existing_ids: Optional[Set[str]] = None,
+    all_stored_ids: Optional[Set[str]] = None,
+    reread_ids: Optional[Set[str]] = None,
+) -> Tuple[str, List[Dict]]:
+    """board is `host|site`, for example fa-eqid-saasfaprod1.fa.ocs.oraclecloud.com|CX_1."""
+    listed = await list_oracle_board(
+        session, board, company, existing_ids=existing_ids, all_stored_ids=all_stored_ids
+    )
+    if not listed:
+        return company, []
+    return await fetch_oracle_details(
+        session, listed, existing_ids=existing_ids, all_stored_ids=all_stored_ids, reread_ids=reread_ids
+    )

@@ -227,6 +227,46 @@ def get_stored_jobs_index() -> Tuple[Dict[str, Dict], bool]:
         raise RuntimeError(f"Failed to prefetch stored jobs index: {e}") from e
 
 
+def get_audit_job_details() -> Dict[str, Dict]:
+    """
+    Read-only paginated fetch of (id, description, sponsorship_confirmed, last_seen_at)
+    used EXCLUSIVELY by the offline/pre-cutover `audit-matcher` CLI (never by 6h scrapes).
+    """
+    supabase_url = os.environ.get("SUPABASE_URL")
+    supabase_key = os.environ.get("SUPABASE_KEY")
+    if not supabase_url or not supabase_key:
+        return {}
+
+    from supabase import create_client, Client
+    supabase: Client = create_client(supabase_url, supabase_key)
+    details: Dict[str, Dict] = {}
+    page_size = 500
+    offset = 0
+    while True:
+        cur_offset = offset
+        resp = _exec_with_retries(
+            lambda: (
+                supabase.table("jobs")
+                .select("id,description,sponsorship_confirmed,last_seen_at")
+                .order("id")
+                .range(cur_offset, cur_offset + page_size - 1)
+                .execute()
+            ),
+            f"audit_job_details@{cur_offset}",
+        )
+        rows = resp.data or []
+        if not rows:
+            break
+        for row in rows:
+            jid = row.get("id")
+            if jid:
+                details[jid] = dict(row)
+        if len(rows) < page_size:
+            break
+        offset += page_size
+    return details
+
+
 def get_all_stored_job_ids() -> Set[str]:
     """Convenience wrapper returning all stored job IDs (fail-closed when Supabase is configured)."""
     idx, _ = get_stored_jobs_index()
