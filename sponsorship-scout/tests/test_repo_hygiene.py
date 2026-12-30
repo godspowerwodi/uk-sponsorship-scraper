@@ -31,6 +31,36 @@ class PublicRepoHygieneTests(unittest.TestCase):
             ".gitignore must not re-include any .agents/ path in this public repo",
         )
 
+    def test_no_internal_operational_markers_in_public_docs_or_sql(self) -> None:
+        if not (REPO_ROOT / ".git").exists():
+            self.skipTest("Not inside a git checkout")
+        tracked = subprocess.check_output(
+            ["git", "-c", "core.quotePath=false", "ls-files", "*.md", "*.sql"],
+            cwd=str(REPO_ROOT),
+            text=True,
+        ).splitlines()
+        forbidden_markers = (
+            "Phase 0 SEO",
+            "FinOps Budget",
+            "Workers Paid",
+            "multi-agent-governance",
+        )
+        violations: list[str] = []
+        for rel_path in tracked:
+            path = REPO_ROOT / rel_path
+            if not path.is_file():
+                continue
+            content_lower = path.read_text(encoding="utf-8").lower()
+            for marker in forbidden_markers:
+                if marker.lower() in content_lower:
+                    violations.append(f"{rel_path}: {marker}")
+        self.assertEqual(
+            violations,
+            [],
+            "Tracked public docs/SQL files must not contain internal operational/governance markers:\n"
+            + "\n".join(violations),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2982,8 +2982,8 @@ class SecurityContractsTests(Base):
         readme = (Path(REPO_ROOT) / "sql" / "scraper-pack" / "README.md").read_text(encoding="utf-8")
         self.assertIn("audit-matcher", readme)
         self.assertIn("CAPPED_MAX_UNSEEN_DAYS", readme)
-        self.assertIn("4.0 GB/mo", readme)
-        self.assertIn("400 MB", readme)
+        self.assertNotIn("FinOps Budget", readme)
+        self.assertNotIn("Phase 0 SEO", readme)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# Scraper Reliability Pack — Owner Rollout & Operations Runbook
+# Scraper Reliability Pack — Migration & Operations Guide
 
 ## 1. Pre-Cutover Checklist (Do Before Merging to `main`)
 
@@ -14,11 +14,11 @@
    - Verify **zero** curated entries in `CUSTOM_COMPANY_MAPPING`, `PRIORITY_TENANTS`, `WORKABLE_PRIORITY_TENANTS`, or active `scraper_sources` resolve as `"absent"` or `"ambiguous"`.
    - Verify the `v7` refusal dry-run share stays safely below the `15%` global and `25%` per-platform refusal breaker thresholds.
 3. **Measure `sync_d1.py` sibling impact separately before scraper cutover:**
-   - Recommended rollout order during the Phase 0 SEO URL Stability Freeze (through `2027-01-10`): deploy the `scripts/sync_d1.py` same-source sibling change first and run a read-only dry-run with enforced gates right after a normal sync:
+   - Deploy the `scripts/sync_d1.py` same-source sibling change first and run a read-only dry-run with enforced gates right after a normal sync:
      ```bash
      python scripts/sync_d1.py --dry-run --max-sibling-growth-pct 15 --max-sibling-growth-rows 3000 --max-dedupe-deletes 100
      ```
-   - **Pass/fail gates:** sibling-row net increase `<= +15%` (and `<= 3,000` rows), AND dedupe-caused `to_delete <= 100` (ideally `0` unexpected `/job/<id>` losses during the SEO freeze).
+   - **Pass/fail gates:** sibling-row net increase `<= +15%` (and `<= 3,000` rows), AND dedupe-caused `to_delete <= 100`.
 4. **First scrape before discovery:** Run `scrape.yml` once before triggering `discover-boards.yml` (the engine also falls back to a full scan whenever `job_sources` has zero `"active"` boards and seeds any board seen in `public.jobs`).
 
 ## 2. Operational Trade-Offs & Known Limits
@@ -53,13 +53,3 @@ Because `scrape.yml` runs `sync_d1.py` only on `success()`, triage any tripped c
 3. **Refusal Spike Circuit Breaker (`>15%` global `immediate_delete_ids`; single-platform `>25%` auto-quarantines only that platform):**
    - Inspect the top 20 logged `(job_id, company, title, reason)` entries.
    - If a wording regex false-positive caused the spike, fix the regex in code; if an employer genuinely withdrew sponsorship across its board, run targeted SQL deletion for those confirmed rows.
-
-## 4. FinOps Budget & Week-1 Check
-
-- **Cloudflare runtime:** `$0` change (stays inside existing `$5/mo` Workers Paid commit).
-- **Supabase Free egress estimate (150 runs/mo at ~20.5k jobs):**
-  - `source_store` (`job_sources` + `rejected_jobs`): `~124 MB/mo` raw (`~40 MB/mo` gzipped).
-  - Unified `get_stored_jobs_index()`: `~7.9–10.0 MB/run` raw (`~2.4–3.0 MB/run` gzipped) = `~1.18–1.50 GB/mo` raw (`~0.36–0.45 GB/mo` gzipped), alongside existing lightweight per-platform ID prefetches (`~230 MB/mo` raw) and `sync_d1.py` metadata sync (`~1.6 GB/mo` raw) -> total `~3.7–3.8 GB/mo` raw (`~1.1–1.4 GB/mo` wire-gzipped), safely inside the `5.0 GB/mo` free cap.
-- **Week-1 owner check thresholds:**
-  - Total Supabase egress: warn at **4.0 GB/mo** (cap **5.0 GB/mo**).
-  - Supabase Postgres DB size (since open jobs are no longer deleted at 28 days): warn at **400 MB** (cap **500 MB**).
