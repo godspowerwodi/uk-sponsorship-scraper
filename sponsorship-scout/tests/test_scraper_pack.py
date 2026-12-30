@@ -2611,12 +2611,76 @@ class LocationAndD1ParityTests(Base):
             self.assertFalse(is_f_lny, lny)
             self.assertEqual(out_lny, "London, UK", lny)
 
+        # 2b-ii. Decorated / extra-town stored London+NY rows must fall back to stored_loc (NEVER delete live UK URL!)
+        for lny_dec in (
+            "Greater London, New York",
+            "Greater London (Hybrid), New York",
+            "London, Harlow, New York",
+            "London, Harlow, New York City",
+        ):
+            out_ld, is_f_ld = engine._normalize_stored_location_for_d1(
+                lny_dec, "London, UK", "https://boards.greenhouse.io/acme/jobs/1", company="Acme Ltd"
+            )
+            self.assertFalse(is_f_ld, lny_dec)
+            self.assertEqual(out_ld, "London, UK", lny_dec)
+
+        # 2b-iii. Halifax, Nova Scotia / Halifax, NS must be rejected as Canada, while Halifax, UK stays UK
+        for hfx_ca in ("Halifax, Nova Scotia", "Halifax, NS", "Halifax, NS, Canada"):
+            self.assertFalse(engine.is_uk_location(hfx_ca), hfx_ca)
+            out_ca, is_f_ca = engine._normalize_stored_location_for_d1(
+                hfx_ca, "London, UK", "https://boards.greenhouse.io/acme/jobs/1", company="Acme Ltd"
+            )
+            self.assertIsNone(out_ca, hfx_ca)
+            self.assertTrue(is_f_ca, hfx_ca)
+        self.assertTrue(engine.is_uk_location("Halifax, UK"))
+        self.assertTrue(engine.is_uk_location("Halifax, West Yorkshire"))
+        # Non-NY US full-state homonyms paired with a stored UK hub must still be deleted as foreign
+        for us_hub in ("Glasgow, Kentucky", "Leeds, Alabama", "Edinburgh, Indiana"):
+            out_uh, is_f_uh = engine._normalize_stored_location_for_d1(
+                us_hub, "London, UK", "https://boards.greenhouse.io/acme/jobs/1", company="Acme Ltd"
+            )
+            self.assertIsNone(out_uh, us_hub)
+            self.assertTrue(is_f_uh, us_hub)
+
         # 2c. B3: Real frozen base-vs-new comparison over a generated Cartesian matrix
         #     (UK city x foreign city/state x separator x work mode)!
         #     Frozen verbatim copy of origin/dev (aaa618d0) is_uk_location predicate:
         _base_uk_country = re.compile(r'\b(?:united kingdom|great britain|england|scotland|wales|northern ireland|u\.k\.|uk|gb)\b', re.I)
-        _base_uk_city = engine._UK_CITY_REGION_RE
-        _base_postcode = engine._UK_POSTCODE_RE
+        _base_uk_city = re.compile(
+            r'\b(?:'
+            r'london|manchester|birmingham|leeds|glasgow|liverpool|newcastle|sheffield|'
+            r'belfast|bristol|edinburgh|cardiff|cambridge|oxford|reading|brighton|'
+            r'nottingham|leicester|coventry|southampton|portsmouth|plymouth|exeter|'
+            r'aberdeen|dundee|swansea|york|bath|norwich|ipswich|colchester|chelmsford|'
+            r'milton keynes|luton|watford|slough|bracknell|maidenhead|guildford|woking|'
+            r'farnborough|basingstoke|winchester|stevenage|st albans|hemel hempstead|'
+            r'hatfield|welwyn|hitchin|harlow|camberley|crawley|gatwick|heathrow|'
+            r'croydon|kingston upon thames|richmond upon thames|twickenham|uxbridge|'
+            r'canary wharf|shoreditch|soho|westminster|paddington|stratford|wimbledon|'
+            r'derby|chester|preston|blackpool|bolton|wigan|stockport|salford|oldham|'
+            r'rochdale|warrington|crewe|stoke|wolverhampton|walsall|dudley|solihull|'
+            r'warwick|leamington|rugby|northampton|peterborough|bedford|kettering|'
+            r'lincoln|hull|bradford|huddersfield|wakefield|halifax|doncaster|rotherham|'
+            r'barnsley|middlesbrough|sunderland|durham|darlington|carlisle|lancaster|'
+            r'gloucester|cheltenham|swindon|salisbury|bournemouth|poole|taunton|truro|'
+            r'worcester|hereford|shrewsbury|telford|canterbury|maidstone|tunbridge wells|'
+            r'ashford|dover|chatham|rochester|gillingham|dartford|sevenoaks|tonbridge|'
+            r'eastbourne|hastings|worthing|chichester|horsham|haywards heath|'
+            r'high wycombe|aylesbury|amersham|banbury|abingdon|didcot|newbury|'
+            r'harrogate|scarborough|inverness|stirling|perth|livingston|paisley|'
+            r'newport|wrexham|bangor|derry|londonderry|lisburn|newry|'
+            r'surrey|berkshire|hampshire|hertfordshire|essex|kent|sussex|yorkshire|'
+            r'lancashire|cheshire|oxfordshire|cambridgeshire|warwickshire|devon|'
+            r'cornwall|norfolk|suffolk|dorset|somerset|wiltshire|gloucestershire|'
+            r'buckinghamshire|bedfordshire|northamptonshire|leicestershire|'
+            r'nottinghamshire|derbyshire|staffordshire|shropshire|worcestershire|'
+            r'herefordshire|cumbria|northumberland|merseyside|tyne and wear|'
+            r'west midlands|east midlands|home counties|thames valley|greater london|'
+            r'greater manchester'
+            r')\b',
+            re.I,
+        )
+        _base_postcode = re.compile(r'\b(?:[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b')
         _base_foreign = re.compile(
             r'\b(?:nigeria|lagos|abuja|usa|u\.s\.a\.|u\.s\.|united states|america|canada|ontario|quebec|'
             r'toronto|vancouver|new york|nyc|san francisco|los angeles|seattle|austin|boston|chicago|'
@@ -2659,20 +2723,12 @@ class LocationAndD1ParityTests(Base):
         seps_m = ["; ", " / ", " - ", " or ", " and ", " & ", ", "]
         modes_m = ["", " (Hybrid)", " (Remote)", ", On-site"]
 
-        # Exact audited predicate of ONLY the intentional non-UK homonym refusals that base wrongly accepted!
-        intended_homonym_refusal_re = re.compile(
-            r'^(?:'
-            r'(?:Manchester|Cambridge|Durham|York|Birmingham)\s*,\s*New\s+York(?:\s+City)?(?:,\s*(?:US|On-site))?(?:\s*\((?:Hybrid|Remote)\))?$|'
-            r'(?:London|Manchester|Edinburgh|Belfast|Cambridge|Durham|York|Birmingham|Leeds)\s*(?:,\s*|\s*[-/]\s*)(?:ON|MA|NC|OR|NY|US|Ontario|New\s+Hampshire|Kentucky|Maine)(?:,\s*On-site)?(?:\s*\((?:Hybrid|Remote)\))?$|'
-            r'(?:London|Manchester|Edinburgh|Belfast|Cambridge|Durham|York|Birmingham|Leeds)\s+(?:or|and|&|;|/|-)\s+.*$|'
-            r')',
-            re.IGNORECASE,
-        )
-        # More precise: explicitly enumerate the exact intended-refusal targets so zero real UK multi-office lists are hidden!
+        # Explicitly enumerate the exact intended-refusal targets so zero real UK multi-office lists are hidden!
         intended_refusal_targets = {
             "Ontario", "ON", "MA", "NC", "OR", "NY", "US", "New Hampshire", "Kentucky", "Maine",
         }
         intended_ny_homonym_cities = {"Manchester", "Cambridge", "Durham", "York", "Birmingham"}
+        stored_hub_cities = {"London", "Edinburgh", "Belfast", "Leeds"}
 
         matrix_count = 0
         for city in uk_cities_m:
@@ -2690,7 +2746,8 @@ class LocationAndD1ParityTests(Base):
                             )
                             self.assertFalse(is_f_m, f"Insert/stored parity violation: {cand!r}")
                             self.assertTrue(out_m)
-                        # 2. Any base=True -> new=False MUST be an explicitly intended US/CA homonym refusal!
+                        # 2. Any base=True -> new=False MUST be an explicitly intended US/CA homonym refusal,
+                        #    and its stored-path decision must match our hub-fallback vs foreign-delete policy!
                         if base_ok and not new_ok:
                             is_intended = (
                                 (sep in (", ", " - ", " / ") and target in intended_refusal_targets)
@@ -2701,6 +2758,17 @@ class LocationAndD1ParityTests(Base):
                                 is_intended,
                                 f"Unintended base->new UK regression: {cand!r} (city={city!r}, sep={sep!r}, target={target!r}, mode={mode!r})",
                             )
+                            out_fb, is_f_fb = engine._normalize_stored_location_for_d1(
+                                cand, "London, UK", "https://boards.greenhouse.io/acme/jobs/1", company="Acme Ltd"
+                            )
+                            if city in stored_hub_cities and target == "NY" and sep in (", ", " - ", " / "):
+                                # Hub + NY ('London / NY', 'Edinburgh - NY') falls back safely to stored_loc!
+                                self.assertFalse(is_f_fb, f"Expected stored hub fallback for {cand!r}")
+                                self.assertEqual(out_fb, "London, UK", f"Expected stored_loc for {cand!r}")
+                            else:
+                                # Genuine US/CA homonym target must delete via immediate_delete_ids
+                                self.assertTrue(is_f_fb, f"Expected foreign delete for homonym {cand!r}")
+                                self.assertIsNone(out_fb, f"Expected None loc for homonym {cand!r}")
         self.assertGreater(matrix_count, 3000)
 
         # Also assert explicit base UK corpus with explicit UK markers & UK postcodes

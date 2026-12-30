@@ -292,22 +292,33 @@ def _normalize_stored_location_for_d1(
 
     # Step 2: Explicit foreign relocation -> delete via immediate_delete_ids (NEVER append ', UK')
     # Defensive stored-path safety: if a stored UK job still contains a strong unambiguous UK hub
-    # (e.g. 'London / NY' where London is NOT paired with a real London homonym state/country like ON/KY/OH/OR/US/USA/Canada),
+    # (e.g. 'London / NY', 'Greater London, New York', 'London, Harlow, New York') where the UK hub
+    # is NOT paired with a real homonym state/country (ON/KY/OH/OR/US/USA/Canada or non-NY US state),
     # fall back to stored_loc instead of deleting a live UK /job/<id> URL!
     foreign_view = _strip_safe_uk_phrases_for_foreign(cleaned_loc)
-    raw_tokens = [_WORK_MODE_PARENS_RE.sub("", t).strip() for t in re.split(r"[,;/|&]+|\s+[-–—]\s+", cleaned_loc) if t.strip()]
-    has_unambiguous_hub_token = any(_COMMA_UK_HUB_RE.match(t) for t in raw_tokens)
+    raw_tokens = [
+        t for t in (_WORK_MODE_PARENS_RE.sub("", x).strip() for x in re.split(r"[,;/|&]+|\s+[-–—]\s+", cleaned_loc))
+        if t and not _NEUTRAL_WORK_MODES_RE.match(t)
+    ]
+    stored_hub_re = re.compile(
+        r"^(?:greater\s+london|greater\s+manchester|london|edinburgh|belfast|glasgow|cardiff|leeds|liverpool|sheffield)$",
+        re.IGNORECASE,
+    )
+    has_unambiguous_hub_token = any(stored_hub_re.match(t) for t in raw_tokens)
+    has_non_ny_full_us_state = any(
+        _FULL_US_STATE_RE.fullmatch(t) and t.lower() != "new york" for t in raw_tokens[1:]
+    )
     is_london_homonym_target = bool(
-        _NON_UK_HOMONYM_RE.search(cleaned_loc)
-        or re.search(
-            r"\blondon\b\s*(?:,\s*|\s*[-–—/]\s*)(?:on(?!\s*[-]?\s*site\b)|ontario|canada|ky|kentucky|oh|ohio|or|oregon|us|usa|united\s+states)\b"
+        re.search(
+            r"\b(?:greater\s+)?london\b\s*(?:,\s*|\s*[-–—/]\s*)(?:on(?!\s*[-]?\s*site\b)|ontario|canada|ky|kentucky|oh|ohio|or|oregon|us|usa|united\s+states)\b"
             r"|\b(?:us|usa)\s*[-–—/]\s*london\b",
             cleaned_loc,
             re.IGNORECASE,
         )
-        or (len(raw_tokens) == 2 and _COMMA_UK_HUB_RE.match(raw_tokens[0]) and _US_STATE_CODE_RE.search(cleaned_loc) and raw_tokens[1].upper() != "NY")
-        or (len(raw_tokens) == 2 and _COMMA_UK_HUB_RE.match(raw_tokens[0]) and _BARE_US_CODE_RE.search(cleaned_loc))
-        or (len(raw_tokens) == 2 and _BARE_US_CODE_RE.search(raw_tokens[0]) and _COMMA_UK_HUB_RE.match(raw_tokens[1]))
+        or (len(raw_tokens) == 2 and stored_hub_re.match(raw_tokens[0]) and _US_STATE_CODE_RE.search(cleaned_loc) and raw_tokens[1].upper() != "NY")
+        or (len(raw_tokens) == 2 and stored_hub_re.match(raw_tokens[0]) and _BARE_US_CODE_RE.search(cleaned_loc))
+        or (len(raw_tokens) == 2 and _BARE_US_CODE_RE.search(raw_tokens[0]) and stored_hub_re.match(raw_tokens[1]))
+        or (stored_hub_re.match(raw_tokens[0]) and has_non_ny_full_us_state if raw_tokens else False)
     )
     if has_unambiguous_hub_token and not is_london_homonym_target:
         return fallback_loc, False

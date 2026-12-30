@@ -58,7 +58,7 @@ _FOREIGN_RE = re.compile(
     r'egypt|cairo|alexandria|morocco|casablanca|rwanda|kigali|uganda|kampala|tanzania|'
     # Americas
     r'usa|u\.s\.a\.|u\.s\.|united states|america|north america|latam|latin america|'
-    r'canada|ontario|quebec|british columbia|alberta|toronto|vancouver|montreal|ottawa|calgary|waterloo|'
+    r'canada|ontario|quebec|british columbia|alberta|nova scotia|toronto|vancouver|montreal|ottawa|calgary|waterloo|'
     r'mexico|mexico city|guadalajara|monterrey|brazil|sao paulo|são paulo|rio de janeiro|'
     r'argentina|buenos aires|colombia|bogota|bogotá|medellin|chile|santiago|peru|lima|costa rica|puerto rico|'
     r'new york|nyc|manhattan|brooklyn|san francisco|los angeles|seattle|austin|boston|'
@@ -114,7 +114,7 @@ _US_STATE_CODE_RE = re.compile(
     r'(?:,\s*|\s*[-–—/]\s*|\()(?:'
     r'AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|'
     r'MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|'
-    r'SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|ON|QC|BC|AB|NSW|QLD|VIC'
+    r'SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|ON|QC|BC|AB|NS|NSW|QLD|VIC'
     r')(?=$|[,;\)/|]|\s+[-–—]\s|\s+\d{5}\b|\s+\(|\s+(?:USA?|United\s+States|Canada|Australia)\b)'
 )
 
@@ -128,7 +128,7 @@ _DASH_SLASH_FOREIGN_CODE_RE = re.compile(
     r'(?:\s[-–—]\s|\s*/\s*)(?:'
     r'AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|'
     r'MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|'
-    r'SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|ON|QC|BC|AB|NSW|QLD|VIC|US|USA'
+    r'SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|ON|QC|BC|AB|NS|NSW|QLD|VIC|US|USA'
     r')(?=$|[\s,;\)|])'
     r'|^(?:US|USA)(?:\s[-–—]\s|\s*/\s*)',
 )
@@ -167,6 +167,7 @@ _NON_UK_HOMONYM_RE = re.compile(
     r'salisbury\s*,\s*(?:md|nc|ma)\b|'
     r'winchester\s*,\s*(?:va|ma|ky|tn)\b|'
     r'portsmouth\s*,\s*(?:nh|va|oh|ri)\b|'
+    r'halifax\s*,\s*(?:ns|nova\s+scotia|canada)\b|'
     r'new\s+south\s+wales\b|'
     r'new\s+england\b|'
     r'new\s+york\b'
