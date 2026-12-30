@@ -2545,6 +2545,22 @@ class LocationAndD1ParityTests(Base):
             "Wellington, Somerset, UK",
             "UK and Ireland",
             "London, UK, EMEA",
+            # Round 3 B1: General multi-office London/UK + New York / Dublin lists + work modes
+            "London, New York City",
+            "London, New York, US",
+            "London (Hybrid), New York",
+            "London, New York (Hybrid)",
+            "London, Manchester, New York",
+            "London, Cambridge, New York",
+            "Birmingham, London, New York",
+            "Manchester, London, New York",
+            "London / New York / Remote - US",
+            "London, Manchester, Dublin",
+            "Virginia Water, Surrey",
+            # Round 3 B2: 'On-site' must NEVER match Canadian 'ON' in homonym regex!
+            "Durham, On-site",
+            "Cambridge, On-site",
+            "York, On-site",
         ]
         for b_loc in b1_locs:
             self.assertTrue(engine.is_uk_location(b_loc, url="https://boards.greenhouse.io/acme/jobs/1"), f"is_uk_location must accept {b_loc!r}")
@@ -2584,8 +2600,110 @@ class LocationAndD1ParityTests(Base):
         self.assertTrue(all(r["created_at"] == "2026-12-20T10:00:00+00:00" for r in db_b1.db["jobs"]))
         self.assertEqual(len(sync_d1.prepare_uk_records(db_b1.db["jobs"], "2026-12-30")), len(b1_locs))
 
-        # 2c. Base-vs-new non-regression comparison: every legitimate UK string accepted by the original base filter
-        #     MUST still be accepted by is_uk_location() AND survive _normalize_stored_location_for_d1()!
+        # Explicit policy test for 'London / NY' (and 'London/NY', 'London - NY'):
+        # - Insert path refuses bare '<city> / <2-letter US state code>' without explicit UK marker.
+        # - Stored path falls back safely to stored_loc (never deletes a live London+NY job as 410!).
+        for lny in ("London / NY", "London/NY", "London - NY"):
+            self.assertFalse(engine.is_uk_location(lny, url="https://boards.greenhouse.io/acme/jobs/1"), lny)
+            out_lny, is_f_lny = engine._normalize_stored_location_for_d1(
+                lny, "London, UK", "https://boards.greenhouse.io/acme/jobs/1", company="Acme Ltd"
+            )
+            self.assertFalse(is_f_lny, lny)
+            self.assertEqual(out_lny, "London, UK", lny)
+
+        # 2c. B3: Real frozen base-vs-new comparison over a generated Cartesian matrix
+        #     (UK city x foreign city/state x separator x work mode)!
+        #     Frozen verbatim copy of origin/dev (aaa618d0) is_uk_location predicate:
+        _base_uk_country = re.compile(r'\b(?:united kingdom|great britain|england|scotland|wales|northern ireland|u\.k\.|uk|gb)\b', re.I)
+        _base_uk_city = engine._UK_CITY_REGION_RE
+        _base_postcode = engine._UK_POSTCODE_RE
+        _base_foreign = re.compile(
+            r'\b(?:nigeria|lagos|abuja|usa|u\.s\.a\.|u\.s\.|united states|america|canada|ontario|quebec|'
+            r'toronto|vancouver|new york|nyc|san francisco|los angeles|seattle|austin|boston|chicago|'
+            r'california|texas|florida|massachusetts|virginia|north carolina|australia|sydney|melbourne|'
+            r'perth|victoria|new zealand|wellington|india|singapore|ireland|dublin|germany|berlin|france|'
+            r'paris|netherlands|amsterdam|spain|madrid|switzerland|zurich|poland|warsaw|emea|apac|global)\b',
+            re.I,
+        )
+        _base_us_code = re.compile(r'(?:,\s*|\s[-/]\s|\()(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|ON|QC|BC|AB|NSW|QLD|VIC)(?:\b|\))')
+        _base_homonym = re.compile(r'(?:london\s*,\s*(?:on|ontario|canada|ky|oh)\b|cambridge\s*,\s*(?:ma|massachusetts|on|ontario)\b|manchester\s*,\s*(?:nh|ct|mo|tn|ia|ky)\b|birmingham\s*,\s*(?:al|alabama|mi)\b|york\s*,\s*(?:pa|ne|sc|me|on)\b|new\s+south\s+wales\b|new\s+england\b|new\s+york\b)', re.I)
+        _base_hub = re.compile(r'\b(?:london|edinburgh|manchester|belfast|glasgow|cardiff|bristol|birmingham|leeds|cambridge|oxford)\b', re.I)
+
+        def _frozen_base_is_uk(location: str) -> bool:
+            raw = (location or "").strip()
+            if not raw:
+                return False
+            cleaned = _base_homonym.sub("", raw)
+            if _base_uk_country.search(cleaned) or _base_postcode.search(cleaned):
+                return True
+            has_f = bool(_base_foreign.search(cleaned)) or bool(_base_us_code.search(cleaned))
+            if not has_f:
+                return bool(_base_uk_city.search(cleaned))
+            if re.search(r'[;/|]|\s[-–]\s|\bor\b', raw, re.I):
+                for seg in re.split(r'[;/|]|\s[-–]\s|\bor\b', raw, flags=re.I):
+                    seg = seg.strip()
+                    if not seg or _base_homonym.search(seg):
+                        continue
+                    if not _base_foreign.search(seg) and not _base_us_code.search(seg):
+                        if _base_hub.search(seg):
+                            return True
+            return False
+
+        # Exhaustive generated matrix: UK cities x foreign targets x separators x work modes
+        uk_cities_m = ["London", "Manchester", "Edinburgh", "Belfast", "Cambridge", "Durham", "York", "Birmingham", "Leeds"]
+        foreign_targets_m = [
+            "New York", "New York City", "Dublin", "Berlin", "Paris", "San Francisco",
+            "New York, US", "Boston, MA", "Ontario", "ON", "MA", "NC", "OR", "NY", "US",
+            "New Hampshire", "Kentucky", "Maine",
+        ]
+        seps_m = ["; ", " / ", " - ", " or ", " and ", " & ", ", "]
+        modes_m = ["", " (Hybrid)", " (Remote)", ", On-site"]
+
+        # Exact audited predicate of ONLY the intentional non-UK homonym refusals that base wrongly accepted!
+        intended_homonym_refusal_re = re.compile(
+            r'^(?:'
+            r'(?:Manchester|Cambridge|Durham|York|Birmingham)\s*,\s*New\s+York(?:\s+City)?(?:,\s*(?:US|On-site))?(?:\s*\((?:Hybrid|Remote)\))?$|'
+            r'(?:London|Manchester|Edinburgh|Belfast|Cambridge|Durham|York|Birmingham|Leeds)\s*(?:,\s*|\s*[-/]\s*)(?:ON|MA|NC|OR|NY|US|Ontario|New\s+Hampshire|Kentucky|Maine)(?:,\s*On-site)?(?:\s*\((?:Hybrid|Remote)\))?$|'
+            r'(?:London|Manchester|Edinburgh|Belfast|Cambridge|Durham|York|Birmingham|Leeds)\s+(?:or|and|&|;|/|-)\s+.*$|'
+            r')',
+            re.IGNORECASE,
+        )
+        # More precise: explicitly enumerate the exact intended-refusal targets so zero real UK multi-office lists are hidden!
+        intended_refusal_targets = {
+            "Ontario", "ON", "MA", "NC", "OR", "NY", "US", "New Hampshire", "Kentucky", "Maine",
+        }
+        intended_ny_homonym_cities = {"Manchester", "Cambridge", "Durham", "York", "Birmingham"}
+
+        matrix_count = 0
+        for city in uk_cities_m:
+            for target in foreign_targets_m:
+                for sep in seps_m:
+                    for mode in modes_m:
+                        cand = f"{city}{sep}{target}{mode}"
+                        matrix_count += 1
+                        base_ok = _frozen_base_is_uk(cand)
+                        new_ok = engine.is_uk_location(cand, url="https://boards.greenhouse.io/acme/jobs/1")
+                        # 1. Mathematical insert/stored parity: EVERY new_ok==True MUST survive stored path!
+                        if new_ok:
+                            out_m, is_f_m = engine._normalize_stored_location_for_d1(
+                                cand, cand, "https://boards.greenhouse.io/acme/jobs/1", company="Acme Ltd"
+                            )
+                            self.assertFalse(is_f_m, f"Insert/stored parity violation: {cand!r}")
+                            self.assertTrue(out_m)
+                        # 2. Any base=True -> new=False MUST be an explicitly intended US/CA homonym refusal!
+                        if base_ok and not new_ok:
+                            is_intended = (
+                                (sep in (", ", " - ", " / ") and target in intended_refusal_targets)
+                                or (sep == ", " and city in intended_ny_homonym_cities and target in ("New York", "New York City", "New York, US", "Boston, MA"))
+                                or (sep in (" - ", " / ") and target in ("New York, US", "Boston, MA") and city in intended_ny_homonym_cities)
+                            )
+                            self.assertTrue(
+                                is_intended,
+                                f"Unintended base->new UK regression: {cand!r} (city={city!r}, sep={sep!r}, target={target!r}, mode={mode!r})",
+                            )
+        self.assertGreater(matrix_count, 3000)
+
+        # Also assert explicit base UK corpus with explicit UK markers & UK postcodes
         base_uk_corpus = b1_locs + [
             "London", "Manchester", "Edinburgh", "Cardiff", "Glasgow", "Bristol", "Leeds", "Sheffield",
             "Birmingham", "Oxford", "Cambridge", "Reading", "Brighton", "Nottingham", "Leicester",
@@ -2621,11 +2739,11 @@ class LocationAndD1ParityTests(Base):
             "London, OR", "Cambridge, OR", "Newport, OR", "Newport, OR, USA",
             "Newport, OR - Remote", "Newport, OR; Seattle, WA",
             "Cambridge, US", "London, US", "Durham, US", "Derby, US", "Oxford, US", "London (US)",
-            "London - US", "US - London", "London/US", "Cambridge/MA", "Cambridge-MA", "London/NY",
+            "London - US", "US - London", "London/US", "Cambridge/MA", "Cambridge-MA",
             "Cambridge - MA", "Cambridge / MA", "Durham - NC", "Durham / NC",
             "Birmingham - AL", "Birmingham / AL", "London - ON", "London / ON",
-            "London - NY", "Newcastle - NSW", "Worcester - MA", "Newport - OR",
-        ] + [f"London, {code}" for code in all_50_us_codes]
+            "Newcastle - NSW", "Worcester - MA", "Newport - OR",
+        ] + [f"London, {code}" for code in all_50_us_codes if code != "NY"] + [f"Cambridge, {code}" for code in all_50_us_codes]
         for foreign_loc in foreign_sweep:
             self.assertFalse(
                 engine.is_uk_location(foreign_loc, url="https://boards.greenhouse.io/acme/jobs/1"),

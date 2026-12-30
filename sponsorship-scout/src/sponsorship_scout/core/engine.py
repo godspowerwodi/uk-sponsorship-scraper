@@ -28,6 +28,8 @@ from .location_filter import (
     _UK_COUNTRY_RE,
     _UK_CITY_REGION_RE,
     _UK_POSTCODE_RE,
+    _COMMA_UK_HUB_RE,
+    _WORK_MODE_PARENS_RE,
     _split_multi_locations,
     _strip_safe_uk_phrases_for_foreign,
     _is_comma_multi_hub_uk,
@@ -289,7 +291,27 @@ def _normalize_stored_location_for_d1(
         return fallback_loc, False
 
     # Step 2: Explicit foreign relocation -> delete via immediate_delete_ids (NEVER append ', UK')
+    # Defensive stored-path safety: if a stored UK job still contains a strong unambiguous UK hub
+    # (e.g. 'London / NY' where London is NOT paired with a real London homonym state/country like ON/KY/OH/OR/US/USA/Canada),
+    # fall back to stored_loc instead of deleting a live UK /job/<id> URL!
     foreign_view = _strip_safe_uk_phrases_for_foreign(cleaned_loc)
+    raw_tokens = [_WORK_MODE_PARENS_RE.sub("", t).strip() for t in re.split(r"[,;/|&]+|\s+[-–—]\s+", cleaned_loc) if t.strip()]
+    has_unambiguous_hub_token = any(_COMMA_UK_HUB_RE.match(t) for t in raw_tokens)
+    is_london_homonym_target = bool(
+        _NON_UK_HOMONYM_RE.search(cleaned_loc)
+        or re.search(
+            r"\blondon\b\s*(?:,\s*|\s*[-–—/]\s*)(?:on(?!\s*[-]?\s*site\b)|ontario|canada|ky|kentucky|oh|ohio|or|oregon|us|usa|united\s+states)\b"
+            r"|\b(?:us|usa)\s*[-–—/]\s*london\b",
+            cleaned_loc,
+            re.IGNORECASE,
+        )
+        or (len(raw_tokens) == 2 and _COMMA_UK_HUB_RE.match(raw_tokens[0]) and _US_STATE_CODE_RE.search(cleaned_loc) and raw_tokens[1].upper() != "NY")
+        or (len(raw_tokens) == 2 and _COMMA_UK_HUB_RE.match(raw_tokens[0]) and _BARE_US_CODE_RE.search(cleaned_loc))
+        or (len(raw_tokens) == 2 and _BARE_US_CODE_RE.search(raw_tokens[0]) and _COMMA_UK_HUB_RE.match(raw_tokens[1]))
+    )
+    if has_unambiguous_hub_token and not is_london_homonym_target:
+        return fallback_loc, False
+
     if (
         _NON_UK_HOMONYM_RE.search(cleaned_loc)
         or _US_STATE_CODE_RE.search(cleaned_loc)

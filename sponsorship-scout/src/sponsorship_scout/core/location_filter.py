@@ -134,18 +134,19 @@ _DASH_SLASH_FOREIGN_CODE_RE = re.compile(
 )
 
 # Ambiguous city names that exist in North America / Australia (e.g., London ON, Cambridge MA, Birmingham AL)
+# Every 'on' guards against 'On-site' / 'On site' so 'Durham, On-site', 'Cambridge, On-site', 'York, On-site' stay UK!
 _NON_UK_HOMONYM_RE = re.compile(
     r'(?:'
-    r'london\s*,\s*(?:on|ontario|canada|ky|kentucky|oh|ohio)\b|'
-    r'cambridge\s*,\s*(?:ma|massachusetts|on|ontario|md|mn|oh)\b|'
+    r'london\s*,\s*(?:on(?!\s*[-]?\s*site\b)|ontario|canada|ky|kentucky|oh|ohio)\b|'
+    r'cambridge\s*,\s*(?:ma|massachusetts|on(?!\s*[-]?\s*site\b)|ontario|md|mn|oh)\b|'
     r'manchester\s*,\s*(?:nh|new\s+hampshire|ct|mo|tn|ia|ky|ny|new\s+york)\b|'
     r'birmingham\s*,\s*(?:al|alabama|mi|michigan)\b|'
-    r'durham\s*,\s*(?:nc|north\s+carolina|nh|new\s+hampshire|on|ontario)\b|'
+    r'durham\s*,\s*(?:nc|north\s+carolina|nh|new\s+hampshire|on(?!\s*[-]?\s*site\b)|ontario)\b|'
     r'worcester\s*,\s*(?:ma|massachusetts)\b|'
     r'bangor\s*,\s*(?:me|maine)\b|'
     r'oxford\s*,\s*(?:ms|oh|mi|al|nc|pa)\b|'
     r'reading\s*,\s*(?:pa|ma|oh)\b|'
-    r'york\s*,\s*(?:pa|ne|sc|me|on|ny|new\s+york)\b|'
+    r'york\s*,\s*(?:pa|ne|sc|me|on(?!\s*[-]?\s*site\b)|ny|new\s+york)\b|'
     r'newcastle\s*,\s*(?:nsw|australia|wa|pa|de|wy)\b|'
     r'perth\s*,\s*(?:wa|australia|western australia)\b|'
     r'bristol\s*,\s*(?:ct|tn|va|pa|ri)\b|'
@@ -153,8 +154,8 @@ _NON_UK_HOMONYM_RE = re.compile(
     r'derby\s*,\s*(?:ct|ks|ny)\b|'
     r'newport\s*,\s*(?:ri|ky|or|va|nh|beach)\b|'
     r'richmond\s*,\s*(?:va|ca|bc|ky|in|tx|vic)\b|'
-    r'kingston\s*,\s*(?:on|ny|jamaica|pa|ma|wa|ri)\b|'
-    r'stratford\s*,\s*(?:ct|on|nj)\b|'
+    r'kingston\s*,\s*(?:on(?!\s*[-]?\s*site\b)|ny|jamaica|pa|ma|wa|ri)\b|'
+    r'stratford\s*,\s*(?:ct|on(?!\s*[-]?\s*site\b)|nj)\b|'
     r'bedford\s*,\s*(?:ma|nh|tx|oh|va|in|ns)\b|'
     r'lincoln\s*,\s*(?:ne|nebraska|ca|ri|ma|il)\b|'
     r'norwich\s*,\s*(?:ct|ny|vt)\b|'
@@ -179,27 +180,52 @@ _UNAMBIGUOUS_UK_MULTI_HUB_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Major UK cities & foreign hub cities used for comma-separated multi-hub listings (e.g. "London, New York")
+# Strong unambiguous UK hub cities (zero New York state homonym; safe anchor in comma-separated multi-hub lists)
 _COMMA_UK_HUB_RE = re.compile(
-    r'^(?:london|edinburgh|belfast|glasgow|cardiff|bristol|leeds|liverpool|sheffield)$',
+    r'^(?:london|edinburgh|belfast|glasgow|cardiff|leeds|liverpool|sheffield)$',
+    re.IGNORECASE,
+)
+_COMMA_ANY_UK_CITY_RE = re.compile(
+    r'^(?:london|manchester|birmingham|leeds|glasgow|liverpool|newcastle|sheffield|'
+    r'belfast|bristol|edinburgh|cardiff|cambridge|oxford|reading|brighton|'
+    r'nottingham|leicester|coventry|southampton|portsmouth|plymouth|exeter|'
+    r'aberdeen|dundee|swansea|york|bath|norwich|milton\s+keynes|guildford|'
+    r'slough|watford|stevenage|derby|durham|warwick|swindon|bournemouth|'
+    r'uk|u\.k\.|united\s+kingdom|england|scotland|wales|northern\s+ireland)$',
     re.IGNORECASE,
 )
 _COMMA_FOREIGN_HUB_CITY_RE = re.compile(
-    r'^(?:new\s+york|nyc|san\s+francisco|los\s+angeles|seattle|chicago|austin|boston|miami|'
-    r'berlin|munich|paris|amsterdam|dublin|madrid|barcelona|milan|stockholm|zurich|'
-    r'singapore|tokyo|sydney|melbourne|toronto|vancouver|dubai|bengaluru|bangalore|'
-    r'tel\s+aviv|hong\s+kong|seoul|frankfurt|copenhagen|oslo|warsaw|lisbon|prague)$',
+    r'^(?:new\s+york(?:\s+city)?|nyc|san\s+francisco|los\s+angeles|seattle|chicago|austin|boston|miami|'
+    r'atlanta|denver|dallas|houston|philadelphia|washington\s+d\.?c\.?|palo\s+alto|mountain\s+view|'
+    r'berlin|munich|münchen|paris|amsterdam|dublin|madrid|barcelona|milan|rome|vienna|brussels|'
+    r'stockholm|zurich|zürich|geneva|copenhagen|oslo|helsinki|warsaw|krakow|lisbon|prague|'
+    r'singapore|tokyo|sydney|melbourne|toronto|vancouver|montreal|dubai|bengaluru|bangalore|'
+    r'mumbai|hyderabad|tel\s+aviv|hong\s+kong|seoul|frankfurt|hamburg|lyon|rotterdam|utrecht)$',
     re.IGNORECASE,
 )
-
+_COMMA_FOREIGN_COUNTRY_RE = re.compile(
+    r'^(?:us|usa|u\.s\.a\.?|united\s+states|ireland|germany|france|netherlands|holland|'
+    r'spain|italy|poland|sweden|norway|denmark|finland|switzerland|austria|belgium|portugal|'
+    r'canada|australia|new\s+zealand|singapore|india|japan|china|hong\s+kong|south\s+korea|'
+    r'uae|israel|emea|europe|apac|americas|global)$',
+    re.IGNORECASE,
+)
 _COMMA_NEUTRAL_MODE_RE = re.compile(
-    r'^(?:remote|hybrid|on[\s-]?site|onsite|flexible)$',
+    r'^(?:remote|hybrid|on[\s-]?site|onsite|flexible|in[\s-]?office)$',
+    re.IGNORECASE,
+)
+_WORK_MODE_PARENS_RE = re.compile(
+    r'\s*\(\s*(?:hybrid|remote|on[\s-]?site|onsite|flexible|in[\s-]?office)\s*\)',
+    re.IGNORECASE,
+)
+_WORK_MODE_TRAILING_RE = re.compile(
+    r'(?:,\s*|\s+[-–—]\s+)(?:hybrid|remote|on[\s-]?site|onsite|flexible|in[\s-]?office)\s*$',
     re.IGNORECASE,
 )
 
 # Safe UK place phrases whose words collide with foreign names (stripped ONLY before foreign checks)
 _SAFE_UK_PHRASE_RE = re.compile(
-    r'\b(?:northern\s+ireland|canada\s+water)\b|\bvictoria(?=\s*,\s*london\b)',
+    r'\b(?:northern\s+ireland|canada\s+water|virginia\s+water)\b|\bvictoria(?=\s*,\s*london\b)',
     re.IGNORECASE,
 )
 
@@ -207,7 +233,8 @@ _SAFE_UK_PHRASE_RE = re.compile(
 _PRIMARY_MULTI_LOC_SPLIT_RE = re.compile(
     r'[;|]+|(?<![,(\-/])\s+(?:or|Or|OR(?=\s+[A-Z][a-z]))\s+|\s+(?:and|And)\s+|\s*&\s*'
 )
-_SECONDARY_MULTI_LOC_SPLIT_RE = re.compile(r'\s+[-–—]\s+|\s*/\s*')
+_SECONDARY_SLASH_SPLIT_RE = re.compile(r'\s*/\s*')
+_SECONDARY_DASH_SPLIT_RE = re.compile(r'\s+[-–—]\s+')
 _UK_COMPOUND_AND_RE = re.compile(
     r'\b(tyne)\s*(?:and|&)\s*(wear)\b|\b(brighton)\s*(?:and|&)\s*(hove)\b',
     re.IGNORECASE,
@@ -222,12 +249,12 @@ _ORG_GROUP_TAG_RE = re.compile(
 
 
 def _strip_safe_uk_phrases_for_foreign(text: str) -> str:
-    """Remove UK phrases containing foreign substrings ('Northern Ireland', 'Canada Water', 'Victoria, London')."""
+    """Remove UK phrases containing foreign substrings ('Northern Ireland', 'Canada Water', 'Virginia Water', 'Victoria, London')."""
     return _SAFE_UK_PHRASE_RE.sub("", text or "")
 
 
 def _split_multi_locations(raw: str) -> list:
-    """Split multi-office location strings cleanly without tearing US state codes (', OR', ' - MA', ' / NC') or 'Tyne & Wear'."""
+    """Split multi-office location strings cleanly without tearing 2-part '<city> - / <STATE>' or 'Tyne & Wear'."""
     if not raw:
         return []
     # Preserve UK compound names ('Tyne & Wear', 'Tyne and Wear', 'Brighton & Hove') across 'and'/'&' splitting
@@ -238,34 +265,80 @@ def _split_multi_locations(raw: str) -> list:
     primary = [p.replace("__AND__", " and ").strip() for p in _PRIMARY_MULTI_LOC_SPLIT_RE.split(protected) if p.strip()]
     out = []
     for piece in primary:
-        if _SECONDARY_MULTI_LOC_SPLIT_RE.search(piece):
-            # Do NOT split '<city> - <STATE/US>' or '<city> / <STATE/US>' unless an explicit UK country marker is present
-            # (keeps 'London, UK / US' and 'Remote - UK / EMEA' splittable while keeping 'Cambridge - MA' / 'London - US' intact!)
+        # 1. Split on '/' — keep 2-part '<city> / <STATE/US>' intact (unless explicit UK country marker),
+        #    while ALWAYS splitting 3+ slash lists like 'London / New York / Remote - US'!
+        slash_parts = [s.strip() for s in _SECONDARY_SLASH_SPLIT_RE.split(piece) if s.strip()]
+        if len(slash_parts) == 2:
             uk_view = _NON_UK_HOMONYM_RE.sub("", piece)
             if _DASH_SLASH_FOREIGN_CODE_RE.search(piece) and not _UK_COUNTRY_RE.search(uk_view):
-                out.append(piece)
-                continue
-            out.extend(s.strip() for s in _SECONDARY_MULTI_LOC_SPLIT_RE.split(piece) if s.strip())
-        else:
-            out.append(piece)
+                slash_parts = [piece]
+        # 2. Within each slash part, split on ' - ' unless it is a '<city> - <STATE/US>' or '<US> - <city>' pair!
+        for sp in slash_parts:
+            if _SECONDARY_DASH_SPLIT_RE.search(sp):
+                uk_view = _NON_UK_HOMONYM_RE.sub("", sp)
+                if _DASH_SLASH_FOREIGN_CODE_RE.search(sp) and not _UK_COUNTRY_RE.search(uk_view):
+                    out.append(sp)
+                    continue
+                out.extend(d.strip() for d in _SECONDARY_DASH_SPLIT_RE.split(sp) if d.strip())
+            else:
+                out.append(sp)
     return out
 
 
 def _is_comma_multi_hub_uk(raw: str) -> bool:
-    """True for comma-separated global hub lists like 'London, New York' or 'London, New York, Remote'.
+    """True for comma-separated multi-office hub lists containing an unambiguous UK hub.
 
-    Never matches city+state/country pairs like 'London, Kentucky', 'London, Ontario', or 'Durham, New Hampshire'.
+    Examples accepted:
+      'London, New York', 'London, New York City', 'London, New York, US',
+      'London (Hybrid), New York', 'London, New York (Hybrid)', 'London, New York, Remote',
+      'London, Manchester, New York', 'London, Cambridge, New York',
+      'Birmingham, London, New York', 'Manchester, London, New York', 'London, Manchester, Dublin'.
+    Examples rejected:
+      'Manchester, New York', 'York, New York', 'London, Ontario', 'London, ON',
+      'London, Ontario, Remote', 'Cambridge, MA', 'London, US', 'London, US, Remote', 'Newport, OR, USA'.
     """
-    parts = [p.strip() for p in raw.split(",") if p.strip()]
+    parts = [_WORK_MODE_PARENS_RE.sub("", p).strip() for p in (raw or "").split(",")]
+    parts = [p for p in parts if p]
     if len(parts) < 2:
         return False
-    has_uk_hub = any(_COMMA_UK_HUB_RE.match(p) for p in parts)
-    if not has_uk_hub:
+
+    # Require at least one strong unambiguous UK hub (e.g. London, Edinburgh, Belfast, Glasgow, Cardiff, Leeds, Liverpool, Sheffield)
+    if not any(_COMMA_UK_HUB_RE.match(p) for p in parts):
         return False
-    return all(
-        _COMMA_UK_HUB_RE.match(p) or _COMMA_FOREIGN_HUB_CITY_RE.match(p) or _COMMA_NEUTRAL_MODE_RE.match(p)
-        for p in parts
-    )
+
+    # Reject if a strong UK hub is itself paired with a non-UK state/province/country
+    # (e.g. 'London, Ontario, Remote', 'London, ON, Canada', 'London, US, Remote', 'London, OR, USA', 'London, Kentucky')
+    # while ALLOWING multi-city lists like 'London, Manchester, New York' and 'Manchester, London, New York'!
+    for i, a in enumerate(parts):
+        if not _COMMA_UK_HUB_RE.match(a):
+            continue
+        if i + 1 < len(parts):
+            b = parts[i + 1]
+            pair_str = f"{a}, {b}"
+            if _COMMA_FOREIGN_HUB_CITY_RE.match(b):
+                continue
+            if (
+                _NON_UK_HOMONYM_RE.fullmatch(pair_str)
+                or _US_STATE_CODE_RE.search(pair_str)
+                or _BARE_US_CODE_RE.search(pair_str)
+                or _COMMA_FOREIGN_COUNTRY_RE.match(b)
+            ):
+                return False
+
+    # Every part must be a recognised UK city, foreign hub city, neutral work mode, OR a foreign country/code
+    # following a preceding foreign hub city (e.g. 'London, New York, US' or 'London, Dublin, Ireland').
+    for idx, p in enumerate(parts):
+        if _COMMA_ANY_UK_CITY_RE.match(p) or _COMMA_FOREIGN_HUB_CITY_RE.match(p) or _COMMA_NEUTRAL_MODE_RE.match(p):
+            continue
+        if idx > 0 and _COMMA_FOREIGN_HUB_CITY_RE.match(parts[idx - 1]) and (
+            _COMMA_FOREIGN_COUNTRY_RE.match(p)
+            or _US_STATE_CODE_RE.search(f", {p}")
+            or _BARE_US_CODE_RE.search(f", {p}")
+        ):
+            continue
+        return False
+
+    return True
 
 
 def _single_segment_is_uk(seg: str) -> bool:
@@ -281,8 +354,16 @@ def _single_segment_is_uk(seg: str) -> bool:
     if _is_comma_multi_hub_uk(s):
         return True
 
+    # Strip work-mode suffixes like '(Hybrid)', '(On-site)', ', On-site' before UK/foreign matching
+    s_clean = _WORK_MODE_PARENS_RE.sub("", s).strip(" ,;-–—")
+    s_clean = _WORK_MODE_TRAILING_RE.sub("", s_clean).strip(" ,;-–—")
+    if not s_clean:
+        return False
+    if _is_comma_multi_hub_uk(s_clean):
+        return True
+
     # Strip non-UK homonyms ONLY for UK pattern detection (never erase foreign markers!)
-    uk_view = _NON_UK_HOMONYM_RE.sub("", s)
+    uk_view = _NON_UK_HOMONYM_RE.sub("", s_clean)
 
     # 1. Explicit UK country/nation marker or UK postcode ALWAYS wins (matching original base behaviour!)
     if _UK_COUNTRY_RE.search(uk_view):
@@ -291,11 +372,11 @@ def _single_segment_is_uk(seg: str) -> bool:
         return True
 
     # 2. Without an explicit UK country marker or postcode, require zero foreign contradiction
-    foreign_view = _strip_safe_uk_phrases_for_foreign(s)
+    foreign_view = _strip_safe_uk_phrases_for_foreign(s_clean)
     has_foreign = (
-        bool(_NON_UK_HOMONYM_RE.search(s))
-        or bool(_US_STATE_CODE_RE.search(s))
-        or bool(_BARE_US_CODE_RE.search(s))
+        bool(_NON_UK_HOMONYM_RE.search(s_clean))
+        or bool(_US_STATE_CODE_RE.search(s_clean))
+        or bool(_BARE_US_CODE_RE.search(s_clean))
         or bool(_FOREIGN_RE.search(foreign_view))
     )
     if not has_foreign and _UK_CITY_REGION_RE.search(uk_view):
