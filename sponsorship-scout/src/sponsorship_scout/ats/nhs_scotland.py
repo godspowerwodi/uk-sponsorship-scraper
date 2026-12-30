@@ -290,36 +290,36 @@ async def fetch_nhs_scotland(
 
     sem = asyncio.Semaphore(5)
 
+    def _scot_stub(url: str, attempted: bool = False) -> Dict:
+        stub = {
+            "title": "NHS Scotland Role",
+            "company": "NHS Scotland",
+            "location": "Scotland, UK",
+            "salary": "",
+            "url": url,
+            "_already_in_db": True,
+            "_source_platform": "nhs_scotland",
+        }
+        if attempted:
+            stub["_reread_attempted"] = True
+        return stub
+
     async def fetch_detail(url: str, is_reread: bool = False):
+        hashed = get_job_id_from_url(url)
+        is_stored_blank = (not is_reread) and (hashed in stored_set)
         async with sem:
             if throttle_aborted:
-                if is_reread:
-                    return {
-                        "title": "NHS Scotland Role",
-                        "company": "NHS Scotland",
-                        "location": "Scotland, UK",
-                        "salary": "",
-                        "url": url,
-                        "_already_in_db": True,
-                        "_source_platform": "nhs_scotland",
-                    }
+                if is_reread or is_stored_blank:
+                    return _scot_stub(url)
                 return None
             await asyncio.sleep(random.uniform(0.2, 0.5))
             html = await polite_get(url, timeout=15, track_listing=False)
             if not html:
                 if is_reread:
-                    return {
-                        "title": "NHS Scotland Role",
-                        "company": "NHS Scotland",
-                        "location": "Scotland, UK",
-                        "salary": "",
-                        "url": url,
-                        "_already_in_db": True,
-                        "_reread_attempted": True,
-                        "_source_platform": "nhs_scotland",
-                    }
+                    return _scot_stub(url, attempted=True)
+                if is_stored_blank:
+                    return _scot_stub(url)
                 return None
-            hashed = get_job_id_from_url(url)
             expected_title = (stored_idx.get(hashed) or {}).get("title") or ""
             job = _extract_job_from_detail_html(html, url, expected_title=expected_title, is_reread=is_reread)
             if job and job.get("title"):
@@ -328,16 +328,9 @@ async def fetch_nhs_scotland(
                     job["_reread_attempted"] = True
                 return job
             if is_reread:
-                return {
-                    "title": "NHS Scotland Role",
-                    "company": "NHS Scotland",
-                    "location": "Scotland, UK",
-                    "salary": "",
-                    "url": url,
-                    "_already_in_db": True,
-                    "_reread_attempted": True,
-                    "_source_platform": "nhs_scotland",
-                }
+                return _scot_stub(url, attempted=True)
+            if is_stored_blank:
+                return _scot_stub(url)
             return None
 
     reread_results: List[Dict] = []
@@ -350,6 +343,9 @@ async def fetch_nhs_scotland(
     if batch:
         details = await asyncio.gather(*(fetch_detail(u, is_reread=False) for u in batch))
         fetched_jobs = [d for d in details if d]
+    for rem_url in urls_to_fetch[MAX_UNCACHED_DETAILS_PER_RUN:]:
+        if get_job_id_from_url(rem_url) in stored_set:
+            cached_jobs.append(_scot_stub(rem_url))
 
     combined = reread_results + fetched_jobs + cached_jobs
     print(

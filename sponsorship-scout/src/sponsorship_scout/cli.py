@@ -11,7 +11,7 @@ from datetime import timedelta
 from typing import Dict, List, Optional, Set, Tuple
 
 from .core.config import load_config
-from .core.engine import run_discovery, run_engine, _source_bucket
+from .core.engine import run_discovery, run_engine, _source_bucket, _normalize_stored_location_for_d1
 from .core.source_store import NOW, _when
 from .core.sponsorship_filter import excludes_visa_sponsorship, is_ineligible_skilled_worker_title, confirms_visa_sponsorship
 from .core.uk_sponsors import (
@@ -124,6 +124,7 @@ def run_audit_matcher(
     refusal_hits = 0
     refusal_by_portal: Dict[str, List[int]] = defaultdict(lambda: [0, 0])
     refusal_employers_by_portal: Dict[str, Set[str]] = defaultdict(set)
+    foreign_location_rows: List[Dict] = []
 
     desc_map = descriptions_by_id or {}
 
@@ -131,8 +132,22 @@ def run_audit_matcher(
         det = detail_map.get(jid) or {}
         comp = str(row.get("company") or "").strip()
         bucket = _source_bucket(row)
+        loc_str = str(row.get("location") or "").strip()
+        url_str = str(row.get("url") or "").strip()
         last_seen_val = row.get("last_seen_at") or det.get("last_seen_at") or row.get("created_at")
         is_recent = _when(last_seen_val) >= seven_days_ago
+
+        is_foreign_loc = False
+        if loc_str:
+            _, is_foreign_loc = _normalize_stored_location_for_d1(loc_str, loc_str, url_str, company=comp)
+            if is_foreign_loc:
+                foreign_location_rows.append({
+                    "id": jid,
+                    "company": comp,
+                    "title": str(row.get("title") or ""),
+                    "location": loc_str,
+                    "portal": bucket,
+                })
 
         if comp and comp.lower() not in PLACEHOLDER_COMPANY_NAMES:
             total_checked += 1
@@ -164,7 +179,7 @@ def run_audit_matcher(
             if raw_conf is None:
                 raw_conf = det.get("sponsorship_confirmed")
             spons_conf = bool(raw_conf) or confirms_visa_sponsorship(desc, title=title)
-            if excludes_visa_sponsorship(desc, title=title) or is_ineligible_skilled_worker_title(title, sponsorship_confirmed=spons_conf):
+            if is_foreign_loc or excludes_visa_sponsorship(desc, title=title) or is_ineligible_skilled_worker_title(title, sponsorship_confirmed=spons_conf):
                 refusal_hits += 1
                 refusal_by_portal[bucket][1] += 1
                 if comp:
@@ -232,6 +247,9 @@ def run_audit_matcher(
                 print(f"  - {p}: {hits}/{chk} ({hits / chk:.2%})")
         for p, hits, chk, emp_cnt, share in refusal_portal_breaches:
             print(f"  [REFUSAL BREACH] {p}: {hits}/{chk} ({share:.2%}) across {emp_cnt} employers (>25% limit)")
+    print(f"Foreign-location dry-run hits: {len(foreign_location_rows)}")
+    for fr in foreign_location_rows[:30]:
+        print(f"  [FOREIGN LOC] {fr['portal']}: {fr['company']} - {fr['title']} | location={fr['location']!r}")
     print(f"AUDIT RESULT: {'PASS' if passed else 'FAIL'}")
 
     return {
@@ -246,6 +264,7 @@ def run_audit_matcher(
         "refusal_checked": refusal_checked,
         "global_refusal_share": global_refusal_share,
         "refusal_portal_breaches": refusal_portal_breaches,
+        "foreign_location_rows": foreign_location_rows,
     }
 
 

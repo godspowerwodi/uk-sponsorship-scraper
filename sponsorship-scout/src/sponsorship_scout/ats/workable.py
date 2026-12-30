@@ -229,6 +229,9 @@ async def screen_workable_jobs(
             continue
         if state.get("aborted") or state.get("forms", 0) >= MAX_FORMS_PER_RUN:
             state["waiting"] = state.get("waiting", 0) + 1
+            if is_stored:
+                job["_already_in_db"] = True
+                kept.append(job)
             continue
         state["forms"] = state.get("forms", 0) + 1
         sections, form_status = await _get_json(
@@ -239,6 +242,9 @@ async def screen_workable_jobs(
         )
         if form_status not in (200, 404):
             state["waiting"] = state.get("waiting", 0) + 1
+            if is_stored:
+                job["_already_in_db"] = True
+                kept.append(job)
             continue
         fields = (
             [f for s in sections or [] if isinstance(s, dict) for f in s.get("fields") or []]

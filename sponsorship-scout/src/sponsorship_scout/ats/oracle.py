@@ -286,7 +286,19 @@ async def fetch_oracle_details(
             })
 
     for req_id, row, url in new_items:
+        is_stored_item = get_job_id_from_url(url) in stored_set
         if fetched >= MAX_NEW_DETAILS_PER_SITE or state.get("stopped"):
+            if is_stored_item:
+                jobs.append({
+                    "title": clean_whitespace(str(row.get("Title") or "")),
+                    "company": company,
+                    "location": "United Kingdom",
+                    "url": url,
+                    "salary": "",
+                    "description": "",
+                    "_already_in_db": True,
+                    "_source_platform": "oracle",
+                })
             continue
         fetched += 1
         enc_id = quote(str(req_id), safe="")
@@ -300,6 +312,17 @@ async def fetch_oracle_details(
         job = job_from_detail(items[0], url, company) if items else None
         if job and job["title"]:
             jobs.append(job)
+        elif is_stored_item:
+            jobs.append({
+                "title": clean_whitespace(str(row.get("Title") or "")),
+                "company": company,
+                "location": "United Kingdom",
+                "url": url,
+                "salary": "",
+                "description": "",
+                "_already_in_db": True,
+                "_source_platform": "oracle",
+            })
 
     print(f"[Oracle] {company}: {len(uk_rows)} UK jobs listed, {fetched} new adverts read.")
     return company, jobs

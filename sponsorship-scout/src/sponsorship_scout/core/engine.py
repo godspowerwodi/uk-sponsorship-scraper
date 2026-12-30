@@ -19,7 +19,18 @@ from .uk_sponsors import (
     WORKABLE_PRIORITY_TENANTS,
     WORKDAY_BOARDS,
 )
-from .location_filter import is_uk_location, _NON_UK_HOMONYM_RE, _US_STATE_CODE_RE, _FOREIGN_RE
+from .location_filter import (
+    is_uk_location,
+    _NON_UK_HOMONYM_RE,
+    _US_STATE_CODE_RE,
+    _FOREIGN_RE,
+    _UK_COUNTRY_RE,
+    _UK_CITY_REGION_RE,
+    _UK_POSTCODE_RE,
+    _MULTI_LOC_SPLIT_RE,
+    _strip_safe_uk_phrases_for_foreign,
+    _is_comma_multi_hub_uk,
+)
 from .sponsorship_filter import (
     excludes_visa_sponsorship,
     excludes_visa_sponsorship_in_form,
@@ -132,17 +143,18 @@ _NEUTRAL_WORK_MODES_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Full 50 US states (used in Step 1 veto BEFORE is_uk_location AND in Step 2!)
+# Full US states excluding bare 'washington' (handled contextually so 'Washington, Tyne and Wear' passes!)
 _FULL_US_STATE_RE = re.compile(
     r"\b(?:alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|"
     r"georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|"
     r"massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|"
     r"new\s+hampshire|new\s+jersey|new\s+mexico|new\s+york|north\s+carolina|north\s+dakota|"
     r"ohio|oklahoma|oregon|pennsylvania|rhode\s+island|south\s+carolina|south\s+dakota|"
-    r"tennessee|texas|utah|vermont|virginia|washington|west\s+virginia|wisconsin|wyoming|"
-    r"district\s+of\s+columbia)\b",
+    r"tennessee|texas|utah|vermont|virginia|washington\s+(?:state|d\.?c\.?)|west\s+virginia|"
+    r"wisconsin|wyoming|district\s+of\s+columbia)\b",
     re.IGNORECASE,
 )
+_BARE_WASHINGTON_RE = re.compile(r"\bwashington\b", re.IGNORECASE)
 
 # Explicit closed foreign countries/major foreign cities for Step 2 (NEVER matches EMEA, Global, or bare Boston!)
 _EXPLICIT_FOREIGN_RE = re.compile(
@@ -185,28 +197,42 @@ def _passes_d1_uk_check(location: str, url: str = "", company: str = "") -> bool
     return bool(_D1_UK_LOC_RE.search(loc_for_uk) or _D1_UK_POSTCODE_RE.search(loc_for_uk))
 
 
+def _has_us_washington_signal(text: str) -> bool:
+    """True when 'Washington' appears WITHOUT a UK marker ('Washington, Tyne and Wear' -> False)."""
+    if not _BARE_WASHINGTON_RE.search(text or ""):
+        return False
+    return not (
+        _UK_COUNTRY_RE.search(text)
+        or _UK_POSTCODE_RE.search(text)
+        or _UK_CITY_REGION_RE.search(text)
+    )
+
+
 def _segment_has_foreign_veto(seg: str) -> bool:
-    """Three-part veto (+ full US state names) protecting Step 1 against US/CA homonyms."""
+    """Foreign veto protecting Step 1 against US/CA homonyms while preserving Northern Ireland & UK Washington."""
     s = (seg or "").strip()
     if not s:
         return False
+    if _is_comma_multi_hub_uk(s):
+        return False
+    s_foreign = _strip_safe_uk_phrases_for_foreign(s)
     if _NON_UK_HOMONYM_RE.search(s):
         return True
     if _US_STATE_CODE_RE.search(s):
         return True
-    if _FULL_US_STATE_RE.search(s):
+    if _FULL_US_STATE_RE.search(s_foreign) or _has_us_washington_signal(s):
         return True
-    if _BARE_US_RE.search(s):
+    if _BARE_US_RE.search(s_foreign):
         return True
     if "," in s:
-        tail = s.rsplit(",", 1)[-1].strip()
+        tail = _strip_safe_uk_phrases_for_foreign(s.rsplit(",", 1)[-1].strip())
         if tail and (_FOREIGN_RE.search(tail) or _EXPLICIT_FOREIGN_RE.search(tail) or _FULL_US_STATE_RE.search(tail)):
             return True
     return False
 
 
 def _segment_is_safe_uk(seg: str, url: str = "", company: str = "") -> bool:
-    """True when a single ; / | segment is unambiguously UK (veto runs BEFORE is_uk_location!)."""
+    """True when a single location segment is unambiguously UK (veto runs BEFORE is_uk_location!)."""
     s = (seg or "").strip()
     if not s:
         return False
@@ -227,6 +253,8 @@ def _normalize_stored_location_for_d1(
 ) -> Tuple[Optional[str], bool]:
     """4-step D1-safe location & foreign-relocation rule for stored UK jobs.
 
+    Invariant: ANY location accepted by is_uk_location() on insert MUST survive Step 1
+    (never classified as foreign relocation on the next run).
     Returns: (final_location_or_None, is_explicit_foreign_relocation).
     """
     fallback_loc = (stored_loc or "").strip() or "United Kingdom"
@@ -243,10 +271,10 @@ def _normalize_stored_location_for_d1(
     u_low = (url or "").lower()
     is_uk_portal = any(d in u_low for d in _UK_PORTAL_DOMAINS)
 
-    # Step 1: UK-only portal OR any safe UK segment (with veto BEFORE is_uk_location!)
-    segments = [p.strip() for p in re.split(r"[;|/]+", cleaned_loc) if p.strip()]
+    # Step 1: UK-only portal, unified is_uk_location() parity, OR any safe UK segment
+    segments = [p.strip() for p in _MULTI_LOC_SPLIT_RE.split(cleaned_loc) if p.strip()]
     any_safe_uk_seg = any(_segment_is_safe_uk(seg, url, company) for seg in segments)
-    whole_safe_uk = (not _segment_has_foreign_veto(cleaned_loc)) and is_uk_location(cleaned_loc)
+    whole_safe_uk = is_uk_location(cleaned_loc, url=url, company=company)
 
     if is_uk_portal or whole_safe_uk or any_safe_uk_seg:
         if _passes_d1_uk_check(cleaned_loc, url, company):
@@ -257,12 +285,14 @@ def _normalize_stored_location_for_d1(
         return fallback_loc, False
 
     # Step 2: Explicit foreign relocation -> delete via immediate_delete_ids (NEVER append ', UK')
+    foreign_view = _strip_safe_uk_phrases_for_foreign(cleaned_loc)
     if (
         _NON_UK_HOMONYM_RE.search(cleaned_loc)
         or _US_STATE_CODE_RE.search(cleaned_loc)
-        or _BARE_US_RE.search(cleaned_loc)
-        or _FULL_US_STATE_RE.search(cleaned_loc)
-        or _EXPLICIT_FOREIGN_RE.search(cleaned_loc)
+        or _BARE_US_RE.search(foreign_view)
+        or _FULL_US_STATE_RE.search(foreign_view)
+        or _has_us_washington_signal(cleaned_loc)
+        or _EXPLICIT_FOREIGN_RE.search(foreign_view)
     ):
         return None, True
 
@@ -659,6 +689,7 @@ async def scan_companies(
         b = board_from_job_url(row.get("url") or "")
         if b and b[0] in COMPANY_PLATFORMS | {"workable", "teamtailor"}:
             seeded_by_platform.setdefault(b[0], set()).add(b[1])
+            store.register_seeded(b[0], b[1])
 
     today_str = NOW().strftime("%Y-%m-%d")
 
@@ -876,8 +907,13 @@ async def scan_companies(
         )
         if full_scan:
             others = sorted(t for t in tenant_ids if t not in PRIORITY_TENANTS)
-            known_tasks = [(scraper, name) for name in others for scraper in TENANT_SCRAPERS]
-            print(f"[Boards] Full scan: trying {len(others)} register names on {len(TENANT_SCRAPERS)} platforms.")
+            for name in others:
+                for scraper in TENANT_SCRAPERS:
+                    plat = platform_of(scraper)
+                    if (plat, name) not in seen_known:
+                        seen_known.add((plat, name))
+                        known_tasks.append((scraper, name))
+            print(f"[Boards] Full scan: trying {len(others)} register names ({len(known_tasks)} total board checks including seeded boards).")
         else:
             print(f"[Boards] Reading {len(known_tasks)} boards found on earlier runs.")
 
@@ -1157,12 +1193,26 @@ async def run_engine(config: Config, search_terms: List[str] = None):
             if raw_comp and raw_comp.lower() not in PLACEHOLDER_COMPANY_NAMES:
                 st, rts = _check_company(raw_comp)
                 if st == "licensed":
+                    # Preserve richer stored display/legal name over raw ATS slug (e.g. 'acmerobotics' -> 'Acme Robotics UK Limited')
+                    if (
+                        stored_comp
+                        and stored_comp.lower() not in PLACEHOLDER_COMPANY_NAMES
+                        and stored_comp.lower() != raw_comp.lower()
+                        and (
+                            (" " not in raw_comp and " " in stored_comp)
+                            or (raw_comp == raw_comp.lower() and stored_comp != stored_comp.lower())
+                        )
+                    ):
+                        st_db, _ = _check_company(stored_comp)
+                        if st_db == "licensed":
+                            return st, rts, stored_comp, True
                     return st, rts, raw_comp, False
                 if stored_comp and stored_comp.lower() != raw_comp.lower():
                     st2, rts2 = _check_company(stored_comp)
-                    if st2 != "absent":
+                    if st2 == "licensed":
                         return st2, rts2, stored_comp, True
-                    if stored_comp.lower() in PLACEHOLDER_COMPANY_NAMES:
+                    # Fail safe: if EITHER raw_comp or stored_comp is ambiguous (or placeholder), return 'ambiguous'!
+                    if st == "ambiguous" or st2 == "ambiguous" or stored_comp.lower() in PLACEHOLDER_COMPANY_NAMES:
                         return "ambiguous", [], stored_comp, True
                     return "absent", [], stored_comp, True
                 return st, rts, raw_comp, False

@@ -252,6 +252,10 @@ async def fetch_reed_api(
             job["_already_in_db"] = True
             cached_jobs.append(job)
             continue
+        if is_stored:
+            job["_is_stored_blank"] = True
+            to_fetch.append(job)
+            continue
         if not employer_is_licensed(job["company"]):
             unlicensed += 1
             continue
@@ -263,8 +267,9 @@ async def fetch_reed_api(
     async def fetch_detail(job: Dict):
         rid = job.pop("_reed_id", "")
         is_reread = bool(job.get("_is_reread"))
+        is_stored_blank = bool(job.pop("_is_stored_blank", False))
         if not rid or rate_limited:
-            if is_reread:
+            if is_reread or is_stored_blank:
                 job["_already_in_db"] = True
                 cached_jobs.append(job)
             return
@@ -287,13 +292,18 @@ async def fetch_reed_api(
                                 return
             except Exception:
                 pass
-            if is_reread:
+            if is_reread or is_stored_blank:
                 job["_already_in_db"] = True
                 cached_jobs.append(job)
 
     if reread_jobs:
         await asyncio.gather(*(fetch_detail(j) for j in reread_jobs))
     await asyncio.gather(*(fetch_detail(j) for j in to_fetch[:MAX_UNCACHED_DETAILS_PER_RUN]))
+    for rem in to_fetch[MAX_UNCACHED_DETAILS_PER_RUN:]:
+        if rem.pop("_is_stored_blank", False):
+            rem.pop("_reed_id", None)
+            rem["_already_in_db"] = True
+            cached_jobs.append(rem)
 
     combined = fetched_jobs + cached_jobs
     print(

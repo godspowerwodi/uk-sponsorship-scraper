@@ -107,6 +107,7 @@ class SourceStore:
         self._dirty_sources: Set[Tuple[str, str]] = set()
         self._new_discovery_keys: Set[Tuple[str, str]] = set()
         self._reprobe_updates: Set[Tuple[str, str]] = set()
+        self._seeded_keys: Set[Tuple[str, str]] = set()
         self._dirty_rejected: Set[str] = set()
         # platform -> [requests answered, requests refused or failed] for this run
         self.health: Dict[str, List[int]] = {}
@@ -304,6 +305,11 @@ class SourceStore:
         }
         self._dirty_sources.add(key)
 
+    def register_seeded(self, platform: str, slug: str) -> None:
+        """Mark a pre-cutover board that has live rows in public.jobs so 404s are tracked toward 'missing'."""
+        if platform and slug and not platform.startswith("_"):
+            self._seeded_keys.add((platform, slug))
+
     # ---- boards --------------------------------------------------------------
     def note_board(
         self,
@@ -316,6 +322,7 @@ class SourceStore:
         complete: bool = True,
         discovery: bool = False,
         reprobe: bool = False,
+        seeded: bool = False,
     ) -> None:
         """Record the outcome of one completed board listing attempt.
 
@@ -331,7 +338,8 @@ class SourceStore:
         existed = key in self.sources
         row = self.sources.get(key)
         if row is None:
-            if uk_jobs is None and not extra:
+            is_seeded_404 = (status in (404, 410)) and (seeded or key in self._seeded_keys)
+            if uk_jobs is None and not extra and not is_seeded_404:
                 return
             row = {
                 "platform": platform,

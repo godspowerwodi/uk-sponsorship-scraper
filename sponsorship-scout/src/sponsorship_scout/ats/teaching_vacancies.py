@@ -193,6 +193,7 @@ async def fetch_teaching_vacancies(
     seen_urls: Set[str] = set()
     max_reported_total = 0
     hit_cap = False
+    had_overlap = False
 
     for page in range(1, MAX_LISTING_PAGES + 1):
         if throttle_aborted:
@@ -210,6 +211,8 @@ async def fetch_teaching_vacancies(
             break
         if rep_total > max_reported_total:
             max_reported_total = rep_total
+        if any(u in seen_urls for u in found):
+            had_overlap = True
         new_on_page = [u for u in found if u not in seen_urls]
         if not new_on_page:
             break
@@ -220,8 +223,18 @@ async def fetch_teaching_vacancies(
         if max_reported_total == 0 or len(listing_urls) < max_reported_total:
             hit_cap = True
 
-    total_satisfied = (max_reported_total == 0) or (len(listing_urls) >= max_reported_total)
-    is_complete = (not had_listing_error) and (not throttle_aborted) and (not hit_cap) and total_satisfied
+    total_satisfied = (
+        (max_reported_total == 0)
+        if not listing_urls
+        else (max_reported_total > 0 and len(listing_urls) >= max_reported_total)
+    )
+    is_complete = (
+        (not had_listing_error)
+        and (not throttle_aborted)
+        and (not hit_cap)
+        and (not had_overlap)
+        and total_satisfied
+    )
     store.note_board(
         "portal",
         "teaching-vacancies.service.gov.uk",
@@ -275,34 +288,35 @@ async def fetch_teaching_vacancies(
 
     detail_sem = asyncio.Semaphore(5)
 
+    def _tv_stub(url: str, attempted: bool = False) -> Dict:
+        stub = {
+            "title": "",
+            "company": "UK School / College",
+            "location": "United Kingdom",
+            "url": url,
+            "_already_in_db": True,
+            "_source_platform": "teaching_vacancies",
+        }
+        if attempted:
+            stub["_reread_attempted"] = True
+        return stub
+
     async def fetch_detail(url: str, is_reread: bool = False):
+        hashed = get_job_id_from_url(url)
+        is_stored_blank = (not is_reread) and (hashed in stored_set)
         if throttle_aborted:
-            if is_reread:
-                return {
-                    "title": "",
-                    "company": "UK School / College",
-                    "location": "United Kingdom",
-                    "url": url,
-                    "_already_in_db": True,
-                    "_source_platform": "teaching_vacancies",
-                }
+            if is_reread or is_stored_blank:
+                return _tv_stub(url)
             return None
         async with detail_sem:
             await asyncio.sleep(random.uniform(0.08, 0.2))
             html = await polite_get(url, timeout=15, track_listing=False)
             if not html:
                 if is_reread:
-                    return {
-                        "title": "",
-                        "company": "UK School / College",
-                        "location": "United Kingdom",
-                        "url": url,
-                        "_already_in_db": True,
-                        "_reread_attempted": True,
-                        "_source_platform": "teaching_vacancies",
-                    }
+                    return _tv_stub(url, attempted=True)
+                if is_stored_blank:
+                    return _tv_stub(url)
                 return None
-            hashed = get_job_id_from_url(url)
             expected_title = (stored_idx.get(hashed) or {}).get("title") or ""
             item = _extract_job_from_detail_html(html, url, expected_title=expected_title, is_reread=is_reread)
             if item and item.get("title"):
@@ -311,15 +325,9 @@ async def fetch_teaching_vacancies(
                     item["_reread_attempted"] = True
                 return item
             if is_reread:
-                return {
-                    "title": "",
-                    "company": "UK School / College",
-                    "location": "United Kingdom",
-                    "url": url,
-                    "_already_in_db": True,
-                    "_reread_attempted": True,
-                    "_source_platform": "teaching_vacancies",
-                }
+                return _tv_stub(url, attempted=True)
+            if is_stored_blank:
+                return _tv_stub(url)
             return None
 
     if reread_urls:
@@ -331,7 +339,7 @@ async def fetch_teaching_vacancies(
     if urls_to_fetch:
         details = await asyncio.gather(*(fetch_detail(u, is_reread=False) for u in urls_to_fetch))
         for item in details:
-            if item and item.get("title"):
+            if item and (item.get("title") or item.get("_already_in_db")):
                 jobs.append(item)
 
     print(

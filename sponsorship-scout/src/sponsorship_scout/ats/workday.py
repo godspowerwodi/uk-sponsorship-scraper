@@ -296,29 +296,57 @@ async def fetch_workday_boards(
         except Exception:
             return None
 
+    def _make_workday_stub(b: Dict, item: Dict, faceted: bool) -> Dict:
+        shown = item.get("place") or "United Kingdom"
+        if faceted and not is_uk_location(shown):
+            shown = f"{shown}, UK"
+        return {
+            "title": item["title"],
+            "company": b["company"],
+            "location": shown,
+            "url": item["url"],
+            "salary": "",
+            "description": "",
+            "_already_in_db": True,
+            "_source_platform": "workday",
+        }
+
+    def _flush_stored_waiting(b: Dict, faceted: bool, waiting: List[Dict]) -> None:
+        """Emit _already_in_db touch stubs for any stored blank-description jobs left unfetched."""
+        for rem in waiting:
+            if rem.get("is_stored"):
+                all_jobs.append(_make_workday_stub(b, rem, faceted))
+
     async def read_adverts(sess: Any, b: Dict, api: str, faceted: bool, waiting: List[Dict], limit: int) -> int:
         done = 0
         while waiting and done < limit and time_left() and stats["details"] < MAX_UNCACHED_DETAILS_PER_RUN:
             item = waiting.pop(0)
+            is_stored_item = bool(item.get("is_stored"))
             resp, status = await call(sess, "GET", f"{api}{item['path']}")
             done += 1
             if status in (0, 403, 429):
+                if is_stored_item:
+                    all_jobs.append(_make_workday_stub(b, item, faceted))
                 return status
             info = ((as_json(resp) or {}) if status == 200 else {}).get("jobPostingInfo")
             if not isinstance(info, dict):
+                if is_stored_item:
+                    all_jobs.append(_make_workday_stub(b, item, faceted))
                 continue
             stats["details"] += 1
             place = _format_workday_location(info, item["place"], faceted)
             text = sanitize_jd_html(str(info.get("jobDescription") or ""), is_full_page=False)
             if len(text) < 80:
+                if is_stored_item:
+                    all_jobs.append(_make_workday_stub(b, item, faceted))
                 continue
-            if not place or not is_uk_location(place):
+            if not is_stored_item and (not place or not is_uk_location(place)):
                 store.reject(get_job_id_from_url(item["url"]), item["url"], "not in the UK")
                 continue
             all_jobs.append({
                 "title": clean_whitespace(info.get("title") or item["title"]),
                 "company": b["company"],
-                "location": place,
+                "location": place or item["place"] or "United Kingdom",
                 "url": item["url"],
                 "salary": extract_gbp_salary(text),
                 "closing_date": parse_date_to_iso(str(info.get("endDate") or "")) or extract_closing_date(text),
@@ -532,6 +560,7 @@ async def fetch_workday_boards(
                         "place": place,
                         "url": url,
                         "posted": clean_whitespace(p.get("postedOn") or ""),
+                        "is_stored": is_stored,
                     })
             stats["listed"] += uk
 
@@ -565,9 +594,15 @@ async def fetch_workday_boards(
                     complete=False,
                 )
 
-            if not had_page_error and await read_adverts(sess, b, api, faceted, waiting, MAX_DETAILS_FIRST_VISIT) == 200 and waiting:
-                later.append({"sess": sess, "b": b, "api": api, "faceted": faceted, "waiting": waiting})
-                sess = None
+            if not had_page_error:
+                st_adv = await read_adverts(sess, b, api, faceted, waiting, MAX_DETAILS_FIRST_VISIT)
+                if st_adv == 200 and waiting:
+                    later.append({"sess": sess, "b": b, "api": api, "faceted": faceted, "waiting": waiting})
+                    sess = None
+                elif waiting:
+                    _flush_stored_waiting(b, faceted, waiting)
+            elif waiting:
+                _flush_stored_waiting(b, faceted, waiting)
         finally:
             if sess is not None:
                 _close(sess)
@@ -631,8 +666,12 @@ async def fetch_workday_boards(
         if ok and v["waiting"]:
             later.append(v)
         else:
+            if v["waiting"]:
+                _flush_stored_waiting(v["b"], v["faceted"], v["waiting"])
             _close(v["sess"])
     for v in later:
+        if v["waiting"]:
+            _flush_stored_waiting(v["b"], v["faceted"], v["waiting"])
         _close(v["sess"])
 
     left = sum(len(v["waiting"]) for v in later)

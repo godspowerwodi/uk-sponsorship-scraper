@@ -139,6 +139,7 @@ async def fetch_jobs_ac_uk(
     last_error_status = 0
     max_reported_total = 0
     hit_page_cap = False
+    had_overlap = False
 
     async def polite_get(url: str, timeout: int = 15, track_listing: bool = False):
         nonlocal throttle_hits, throttle_aborted, had_listing_error, last_error_status
@@ -214,6 +215,8 @@ async def fetch_jobs_ac_uk(
             for batch, c_urls in batch_results:
                 if c_urls:
                     non_empty += 1
+                    if any(u in raw_card_urls for u in c_urls):
+                        had_overlap = True
                     raw_card_urls.update(c_urls)
                 if batch:
                     raw_jobs.extend(batch)
@@ -226,8 +229,18 @@ async def fetch_jobs_ac_uk(
     capped = hit_page_cap or (len(all_unique) > 3000)
     unique_jobs = all_unique[:3000]
 
-    total_satisfied = (max_reported_total == 0) or (len(raw_card_urls) >= max_reported_total)
-    is_complete = (not had_listing_error) and (not throttle_aborted) and (not capped) and total_satisfied
+    total_satisfied = (
+        (max_reported_total == 0)
+        if not raw_card_urls
+        else (max_reported_total > 0 and len(raw_card_urls) >= max_reported_total)
+    )
+    is_complete = (
+        (not had_listing_error)
+        and (not throttle_aborted)
+        and (not capped)
+        and (not had_overlap)
+        and total_satisfied
+    )
     store.note_board(
         "portal",
         "jobs.ac.uk",
@@ -280,8 +293,10 @@ async def fetch_jobs_ac_uk(
 
     async def enrich_job(job: Dict):
         is_reread = bool(job.get('_is_reread'))
+        jid = get_job_id_from_url(job['url'])
+        is_stored_blank = (not is_reread) and (jid in stored_set)
         if throttle_aborted:
-            if is_reread:
+            if is_reread or is_stored_blank:
                 job['_already_in_db'] = True
                 uk_verified_jobs.append(job)
             return
@@ -292,7 +307,7 @@ async def fetch_jobs_ac_uk(
                     job['_reread_attempted'] = True
                 html = await polite_get(job['url'], timeout=12, track_listing=False)
                 if not html:
-                    if is_reread:
+                    if is_reread or is_stored_blank:
                         job['_already_in_db'] = True
                         uk_verified_jobs.append(job)
                     return
@@ -321,14 +336,13 @@ async def fetch_jobs_ac_uk(
                     raw_desc = ld_obj.get('description') or ''
                     clean_desc = sanitize_jd_html(raw_desc, is_full_page=False) if raw_desc else ''
                     if is_reread:
-                        jid = get_job_id_from_url(job['url'])
                         expected_title = (stored_idx.get(jid) or {}).get('title') or job.get('title') or ''
                         if len(clean_desc.strip()) < 80 or not title_matches_expected(ld_title, expected_title):
                             job['_already_in_db'] = True
                             uk_verified_jobs.append(job)
                             return
                     loc_str, country = _extract_location_and_country(ld_obj.get('jobLocation'))
-                    if not is_reread and country and not _UK_COUNTRY_RE.search(country):
+                    if not is_reread and not is_stored_blank and country and not _UK_COUNTRY_RE.search(country):
                         return
                     if loc_str:
                         job['location'] = loc_str
@@ -361,7 +375,7 @@ async def fetch_jobs_ac_uk(
                 job['closing_date'] = extract_closing_date(job['description'])
                 uk_verified_jobs.append(job)
             except Exception:
-                if is_reread:
+                if is_reread or is_stored_blank:
                     job['_already_in_db'] = True
                     uk_verified_jobs.append(job)
 

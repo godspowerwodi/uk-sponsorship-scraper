@@ -1125,6 +1125,107 @@ class EngineTests(Base):
             self.go({("greenhouse", "acmerobotics"): [self.job(u, comp="acmerobotics")]}, {"acmerobotics"}, sponsors=sponsors, db=db)
         self.assertEqual(len(db.db["jobs"]), 1)
         self.assertEqual(db.db["jobs"][0]["created_at"], "2026-12-20T10:00:00+00:00")
+        self.assertEqual(db.db["jobs"][0]["company"], "Acme Robotics UK Limited")
+
+    def test_full_scan_preserves_seeded_boards_not_in_tenant_ids(self):
+        # B3: Empty job_sources triggers full_scan, yet seeded stored board NOT in tenant_ids MUST still be scanned!
+        u = "https://boards.greenhouse.io/customseededco/jobs/7"
+        db = FakeSupabase(jobs=[{
+            "id": jid(u), "title": "Engineer", "company": "Acme Limited", "location": "London, UK",
+            "url": u, "visa_routes": "Skilled Worker", "description": LONG,
+            "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": ago(hours=3),
+        }])
+        asked, _ = self.go(
+            {("greenhouse", "customseededco"): [self.job(u, comp="Acme Limited")]},
+            tenants={"otherco"},
+            db=db,
+        )
+        self.assertIn(("greenhouse", "customseededco"), asked)
+        self.assertEqual(asked.count(("greenhouse", "customseededco")), 1)
+        self.assertEqual(len(db.db["jobs"]), 1)
+
+    def test_pre_cutover_seeded_404_board_transitions_to_missing_after_three_misses(self):
+        # Seeded pre-cutover board (not yet in job_sources) records 404s -> missing after 3!
+        self.store.register_seeded("greenhouse", "retiredco")
+        for _ in range(2):
+            self.store.note_board("greenhouse", "retiredco", 404, complete=False)
+        self.assertFalse(self.store.is_missing("greenhouse", "retiredco"))
+        self.store.note_board("greenhouse", "retiredco", 404, complete=False)
+        self.assertTrue(self.store.is_missing("greenhouse", "retiredco"))
+        # Unseeded unknown 404 board is still NEVER stored
+        self.store.note_board("greenhouse", "randomunknown404", 404, complete=False)
+        self.assertNotIn(("greenhouse", "randomunknown404"), self.store.sources)
+
+    def test_ambiguous_incoming_with_absent_stored_company_fails_safe(self):
+        # Same-pass: raw_comp resolves 'ambiguous' and stored_comp resolves 'absent' -> fail safe (preserved, NOT revoked!)
+        u = "https://boards.greenhouse.io/alpha/jobs/99"
+        old_seen = ago(hours=4)
+        db = FakeSupabase(jobs=[{
+            "id": jid(u), "title": "Engineer", "company": "Old Legacy Name Ltd", "location": "London, UK",
+            "url": u, "visa_routes": "Skilled Worker", "description": LONG,
+            "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": old_seen,
+        }])
+        sponsors = {
+            "alpha group ltd": {"Skilled Worker"},
+            "alpha holdings uk ltd": {"Skilled Worker"},
+        }
+        self.go({("greenhouse", "alpha"): [self.job(u, comp="Alpha")]}, {"alpha"}, sponsors=sponsors, db=db)
+        self.assertEqual(len(db.db["jobs"]), 1)
+        self.assertGreater(db.db["jobs"][0]["last_seen_at"], old_seen)
+
+    def test_stored_blank_description_jobs_emitted_as_touches_on_workday_and_workable_caps(self):
+        # B2: Stored job with blank description (in all_stored_ids, NOT in existing_ids) survives 2 complete reads even on cap/500!
+        wd_url = "https://gsk.wd3.myworkdayjobs.com/Careers/job/London/E_0"
+        wd_id = jid(wd_url)
+        wk_url = "https://apply.workable.com/acme/j/WBLANK/"
+        wk_id = jid(wk_url)
+
+        # Workday: detail cap = 0 (hit immediately) + 429 on detail -> stored blank-desc job STILL emits touch stub!
+        fake_wd = FakeWorkday(jobs=2)
+        fake_wd.clock = self.clock
+        self.swap(workday, "asyncio", types.SimpleNamespace(sleep=self.clock.sleep, to_thread=self._inline_thread))
+        self.swap(workday, "time", self.clock)
+        self.swap(workday, "_build_tenant_session", fake_wd.session)
+        self.swap(workday, "MAX_UNCACHED_DETAILS_PER_RUN", 0)
+        boards = [dict(tenant="gsk", wd="wd3", site="Careers", company="GSK")]
+        wd_out = run(workday.fetch_workday_boards(None, boards, existing_ids=set(), all_stored_ids={wd_id}))
+        self.assertEqual([j["url"] for j in wd_out], [wd_url])
+        self.assertTrue(wd_out[0].get("_already_in_db"))
+
+        # Workable: form cap exhausted AND form HTTP 500 -> stored blank-desc job STILL emits touch stub!
+        s_wk_cap = FakeSession(lambda u, p: FakeResponse(200, {"jobs": [workable_job("WBLANK")]}))
+        _, wk_out_cap = run(workable.fetch_workable(
+            s_wk_cap, "acme", existing_ids=set(), all_stored_ids={wk_id}, state={"forms": workable.MAX_FORMS_PER_RUN}
+        ))
+        self.assertEqual([j["url"] for j in wk_out_cap], [wk_url])
+        self.assertTrue(wk_out_cap[0].get("_already_in_db"))
+
+        s_wk_500 = FakeSession(lambda u, p: FakeResponse(500) if u.endswith("/form") else FakeResponse(200, {"jobs": [workable_job("WBLANK")]}))
+        _, wk_out_500 = run(workable.fetch_workable(
+            s_wk_500, "acme", existing_ids=set(), all_stored_ids={wk_id}, state={}
+        ))
+        self.assertEqual([j["url"] for j in wk_out_500], [wk_url])
+        self.assertTrue(wk_out_500[0].get("_already_in_db"))
+
+        # Verify 2 consecutive complete board reads preserve BOTH stored blank-description jobs in Supabase!
+        db = FakeSupabase(jobs=[
+            {"id": wd_id, "title": "Engineer 0", "company": "GSK", "location": "London, UK", "url": wd_url,
+             "visa_routes": "Skilled Worker", "description": "", "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": ago(hours=5)},
+            {"id": wk_id, "title": "Engineer", "company": "Acme", "location": "London, UK", "url": wk_url,
+             "visa_routes": "Skilled Worker", "description": "", "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": ago(hours=5)},
+        ])
+        install_supabase(db)
+        self.swap(dest_supabase, "create_client", lambda *_: db)
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            for _ in range(2):
+                self.advance_time(hours=6)
+                self.store.note_board("workday", "gsk|wd3|careers", 200, uk_jobs=2, complete=True)
+                self.store.note_board("workable", "acme", 200, uk_jobs=1, complete=True)
+                send_to_supabase(wd_out + wk_out_500)
+        finally:
+            del os.environ["SUPABASE_URL"], os.environ["SUPABASE_KEY"]
+        self.assertEqual({r["id"] for r in db.db["jobs"]}, {wd_id, wk_id})
 
     def test_new_reed_copy_cannot_displace_stored_workday_job_in_d1(self):
         wd_url = "https://rollsroyce.wd3.myworkdayjobs.com/professional/job/Derby/ME_1"
@@ -1500,6 +1601,40 @@ class StrictMatcherTests(Base):
         self.assertEqual(uk_sponsors._split_trading_name("i.t.a tax accounting"), ("i.t.a tax accounting", "", False))
         self.assertEqual(uk_sponsors._split_trading_name("r.t.a. recovery and storage ltd"), ("r.t.a. recovery and storage ltd", "", False))
 
+        # B4: Real 3-run engine survival test for trading-as legal half!
+        u_ta = "https://boards.greenhouse.io/fnservices/jobs/1"
+        db = FakeSupabase(jobs=[])
+        install_supabase(db)
+        self.swap(dest_supabase, "create_client", lambda *_: db)
+        async def fake_gh(session, company, **kw):
+            return company, [{"title": "Operations Manager", "company": "F&N Services Limited", "location": "London, UK", "url": u_ta, "description": LONG, "_source_platform": "greenhouse"}]
+        fake_gh.__name__ = "fetch_greenhouse"
+        offline_session = FakeSession(lambda u, p: FakeResponse(200, {}))
+        self.swap(engine.aiohttp, "ClientSession", lambda *a, **kw: offline_session)
+        self.swap(engine, "TENANT_SCRAPERS", [fake_gh])
+        self.swap(engine, "CENTRALIZED_SCRAPERS", [])
+        self.swap(engine, "WORKDAY_BOARDS", [])
+        self.swap(engine, "WORKABLE_PRIORITY_TENANTS", set())
+        self.swap(engine, "PRIORITY_TENANTS", {"fnservices"})
+        self.swap(engine, "fetch_sponsors_and_generate_tenants", lambda k, store=None: (sponsors, {"fnservices"}))
+        profile = Profile(name="t", industry_keywords=[], target_terms=[], target_locations=[], destinations=[SupabaseDestination(type="supabase")])
+        old, tmp = os.getcwd(), tempfile.mkdtemp()
+        os.chdir(tmp)
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            run(engine.run_engine(Config(profiles=[profile]), []))
+            self.assertEqual(len(db.db["jobs"]), 1)
+            db.db["jobs"][0]["created_at"] = "2026-12-20T10:00:00+00:00"
+            for _ in range(2):
+                self.advance_time(hours=6)
+                run(engine.run_engine(Config(profiles=[profile]), []))
+        finally:
+            os.chdir(old)
+            os.environ.pop("SUPABASE_URL", None)
+            os.environ.pop("SUPABASE_KEY", None)
+        self.assertEqual(len(db.db["jobs"]), 1)
+        self.assertEqual(db.db["jobs"][0]["created_at"], "2026-12-20T10:00:00+00:00")
+
     def test_franchise_trading_names_and_bare_subway_refused_for_new_preserved_for_stored(self):
         sponsors = {
             "eaa retail services ltd t/as greggs": {"Skilled Worker"},
@@ -1563,6 +1698,45 @@ class StrictMatcherTests(Base):
         }
         self.assertEqual(uk_sponsors.match_sponsor("Home Group", sponsors)[0], "licensed")
         self.assertEqual(uk_sponsors.match_sponsor("HOMECARE SOLUTIONS", sponsors)[0], "licensed")
+
+        # B4: Real 3-run engine survival test for all-generic legal-suffix names!
+        u1 = "https://boards.greenhouse.io/homegroup/jobs/1"
+        u2 = "https://boards.greenhouse.io/homegroup/jobs/2"
+        db = FakeSupabase(jobs=[])
+        install_supabase(db)
+        self.swap(dest_supabase, "create_client", lambda *_: db)
+        async def fake_gh(session, company, **kw):
+            return company, [
+                {"title": "Housing Officer", "company": "Home Group", "location": "London, UK", "url": u1, "description": LONG, "_source_platform": "greenhouse"},
+                {"title": "Care Coordinator", "company": "HOMECARE SOLUTIONS", "location": "Leeds, UK", "url": u2, "description": LONG, "_source_platform": "greenhouse"},
+            ]
+        fake_gh.__name__ = "fetch_greenhouse"
+        offline_session = FakeSession(lambda u, p: FakeResponse(200, {}))
+        self.swap(engine.aiohttp, "ClientSession", lambda *a, **kw: offline_session)
+        self.swap(engine, "TENANT_SCRAPERS", [fake_gh])
+        self.swap(engine, "CENTRALIZED_SCRAPERS", [])
+        self.swap(engine, "WORKDAY_BOARDS", [])
+        self.swap(engine, "WORKABLE_PRIORITY_TENANTS", set())
+        self.swap(engine, "PRIORITY_TENANTS", {"homegroup"})
+        self.swap(engine, "fetch_sponsors_and_generate_tenants", lambda k, store=None: (sponsors, {"homegroup"}))
+        profile = Profile(name="t", industry_keywords=[], target_terms=[], target_locations=[], destinations=[SupabaseDestination(type="supabase")])
+        old, tmp = os.getcwd(), tempfile.mkdtemp()
+        os.chdir(tmp)
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            run(engine.run_engine(Config(profiles=[profile]), []))
+            self.assertEqual(len(db.db["jobs"]), 2)
+            for r in db.db["jobs"]:
+                r["created_at"] = "2026-12-20T10:00:00+00:00"
+            for _ in range(2):
+                self.advance_time(hours=6)
+                run(engine.run_engine(Config(profiles=[profile]), []))
+        finally:
+            os.chdir(old)
+            os.environ.pop("SUPABASE_URL", None)
+            os.environ.pop("SUPABASE_KEY", None)
+        self.assertEqual({r["id"] for r in db.db["jobs"]}, {jid(u1), jid(u2)})
+        self.assertTrue(all(r["created_at"] == "2026-12-20T10:00:00+00:00" for r in db.db["jobs"]))
 
     def test_university_and_nhs_normalisation_and_uk_university_placeholder(self):
         sponsors = {
@@ -1656,6 +1830,16 @@ class StrictMatcherTests(Base):
         res_empty = scout_cli.run_audit_matcher(sponsors=sponsors, stored_jobs=stored_no_desc, descriptions_by_id={})
         self.assertEqual(res_empty["refusal_checked"], 0)
         self.assertFalse(res_empty["passed"])
+
+        # 2b. Foreign-location dry-run in audit-matcher: valid UK strings -> 0 hits; foreign row -> reported!
+        stored_loc_audit = {
+            "ni": {"id": "ni", "company": "Acme Limited", "url": "https://boards.greenhouse.io/acme/jobs/1", "title": "Eng", "location": "Belfast, Northern Ireland", "description": LONG, "created_at": ago(days=2)},
+            "wt": {"id": "wt", "company": "Acme Limited", "url": "https://boards.greenhouse.io/acme/jobs/2", "title": "Eng", "location": "Washington, Tyne and Wear", "description": LONG, "created_at": ago(days=2)},
+            "ln": {"id": "ln", "company": "Acme Limited", "url": "https://boards.greenhouse.io/acme/jobs/3", "title": "Eng", "location": "London or New York", "description": LONG, "created_at": ago(days=2)},
+            "us": {"id": "us", "company": "Acme Limited", "url": "https://boards.greenhouse.io/acme/jobs/4", "title": "Eng", "location": "Cambridge, MA", "description": LONG, "created_at": ago(days=2)},
+        }
+        res_loc = scout_cli.run_audit_matcher(sponsors=sponsors, stored_jobs=stored_loc_audit)
+        self.assertEqual([r["id"] for r in res_loc["foreign_location_rows"]], ["us"])
 
         # 3. Mixed 'Z' vs '+00:00' timestamps in ReReadBudget sort strictly by real UTC time!
         u_older_z = "https://acme.wd3.myworkdayjobs.com/C/job/London/OLD_Z"
@@ -1860,6 +2044,44 @@ class ReReadAndCompletenessTests(Base):
             os.environ.pop("SUPABASE_URL", None)
             os.environ.pop("SUPABASE_KEY", None)
 
+        # B4: Global refusal breaker (>15% across >=20 full-screen-checked stored jobs) aborts BEFORE store.save() or send_to_supabase()!
+        ref_20 = [
+            {"id": jid(f"https://boards.greenhouse.io/acme/jobs/r{i}"), "title": "Engineer", "company": "Acme Limited",
+             "location": "London, UK", "salary": "£50,000", "url": f"https://boards.greenhouse.io/acme/jobs/r{i}",
+             "visa_routes": "Skilled Worker", "description": LONG, "created_at": "2026-12-01T10:00:00+00:00",
+             "last_seen_at": ago(hours=2), "advert_checked_at": ago(hours=2), "advert_reread_attempted_at": ago(hours=2)}
+            for i in range(20)
+        ]
+        db_gb = FakeSupabase(jobs=[dict(r) for r in ref_20])
+        install_supabase(db_gb)
+        self.swap(dest_supabase, "create_client", lambda *_: db_gb)
+        self.store = SourceStore()
+        set_store(self.store)
+
+        async def fake_global_spike(session, company, **kw):
+            return company, [
+                {"title": r["title"], "company": r["company"], "location": r["location"], "url": r["url"],
+                 "description": REFUSES if idx < 5 else LONG, "_source_platform": "greenhouse"}
+                for idx, r in enumerate(ref_20)
+            ]
+        fake_global_spike.__name__ = "fetch_greenhouse"
+        self.swap(engine, "TENANT_SCRAPERS", [fake_global_spike])
+        self.swap(engine, "fetch_sponsors_and_generate_tenants", lambda k, store=None: ({"acme limited": {"Skilled Worker"}}, {"acme"}))
+        old, tmp3 = os.getcwd(), tempfile.mkdtemp()
+        os.chdir(tmp3)
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            with self.assertRaises(SystemExit):
+                run(engine.run_engine(Config(profiles=[profile]), []))
+        finally:
+            os.chdir(old)
+            os.environ.pop("SUPABASE_URL", None)
+            os.environ.pop("SUPABASE_KEY", None)
+        # Zero writes occurred: all 20 rows untouched and _meta/register_count NOT written!
+        self.assertEqual(len(db_gb.db["jobs"]), 20)
+        self.assertFalse(any(op["kind"] in ("upsert", "delete", "update") for op in db_gb.ops))
+        self.assertIsNone(self.store.get_meta("register_count").get("count"))
+
     def test_reread_queue_never_starves_same_platform_or_cross_platform(self):
         # 1. Same-platform starvation test: 150 failing Workday jobs listed BEFORE 1 older healthy Workday job
         #    AND 1 newer healthy Workday job behind the 150 failing ones!
@@ -1953,6 +2175,35 @@ class ReReadAndCompletenessTests(Base):
         self.assertTrue(db_pgrst.db["jobs"][0]["sponsorship_confirmed"])
         self.assertEqual(db_pgrst.db["jobs"][0]["closing_date"], "2027-02-01")
 
+        # 5. B4: SmartRecruiters two-phase multi-company oldest-first re-read test!
+        u_sr_a = "https://jobs.smartrecruiters.com/compA/101"
+        u_sr_b = "https://jobs.smartrecruiters.com/compB/202"
+        sr_idx = {
+            jid(u_sr_a): {"id": jid(u_sr_a), "url": u_sr_a, "created_at": "2026-11-15T10:00:00+00:00", "advert_checked_at": "2026-11-15T10:00:00+00:00", "advert_reread_attempted_at": None},
+            jid(u_sr_b): {"id": jid(u_sr_b), "url": u_sr_b, "created_at": "2026-10-01T10:00:00+00:00", "advert_checked_at": "2026-10-01T10:00:00+00:00", "advert_reread_attempted_at": None},
+        }
+        def sr_route(url, params):
+            if "compA/postings?" in url:
+                return FakeResponse(200, {"totalFound": 1, "content": [{"id": "101", "name": "Eng A", "location": {"city": "London"}, "ref": "https://api.smartrecruiters.com/v1/companies/compA/postings/101"}]})
+            if "compB/postings?" in url:
+                return FakeResponse(200, {"totalFound": 1, "content": [{"id": "202", "name": "Eng B", "location": {"city": "London"}, "ref": "https://api.smartrecruiters.com/v1/companies/compB/postings/202"}]})
+            return FakeResponse(200, {"active": True, "jobAd": {"sections": {"jobDescription": {"title": "Role", "text": LONG}}}})
+        s_sr = FakeSession(sr_route)
+        sr_listed = []
+        for co in ("compA", "compB"):
+            _, rows_co = run(smartrecruiters.list_smartrecruiters_board(s_sr, co, existing_ids=set(sr_idx.keys()), store=self.store))
+            sr_listed.extend(rows_co)
+        b_sr = engine.ReReadBudget(sr_idx, enabled=True, per_platform_cap=1)
+        sr_chosen = set(b_sr.select_for_platform("smartrecruiters", [jid(j["url"]) for j in sr_listed]))
+        # Company B is older (Oct 1 vs Nov 15) -> selected BEFORE Company A across the platform!
+        self.assertEqual(sr_chosen, {jid(u_sr_b)})
+        sr_final = run(smartrecruiters.fetch_smartrecruiters_details(s_sr, sr_listed, reread_ids=sr_chosen))
+        by_u = {j["url"]: j for j in sr_final}
+        self.assertTrue(by_u[u_sr_b].get("_reread_attempted"))
+        self.assertFalse(by_u[u_sr_b].get("_already_in_db", False))
+        self.assertGreaterEqual(len(by_u[u_sr_b]["description"]), 80)
+        self.assertTrue(by_u[u_sr_a].get("_already_in_db"))
+
     def test_reread_html_200_error_and_closed_pages_never_overwrite_stored_advert(self):
         # 1. NHS England & jobs.ac.uk HTTP 200 error & closed shells (>=80 chars!) rejected on re-read
         err_html = "<html><head><title>Sorry, there is a problem with the service</title></head><body><h1>Sorry, there is a problem with the service</h1><main><p>" + "Please try again later when NHS services resume. " * 4 + "</p></main></body></html>"
@@ -2004,6 +2255,58 @@ class ReReadAndCompletenessTests(Base):
         self.assertFalse(valid_jac)
         _, valid_tv, _ = teaching_vacancies._parse_listing_page(shell)
         self.assertFalse(valid_tv)
+
+        # B4: Run REAL connectors returning HTML-200 shell mid-listing + verify 26h/84h preservation in send_to_supabase()!
+        jac_ok_p1 = '<div class="j-search-results">Showing 1-25 of 50 jobs found<div class="j-search-result__result"><div class="j-search-result__text"><a href="/job/J1">Lecturer</a></div><div class="j-search-result__employer">University of Leeds</div></div></div>'
+        s_jac = FakeSession(lambda u, p: FakeResponse(200, jac_ok_p1 if "startIndex=1" in u else shell))
+        self.swap(db_cache, "get_existing_job_ids_with_desc", lambda *a, **k: set())
+        run(jobs_ac_uk.fetch_jobs_ac_uk(s_jac, []))
+        self.assertFalse(self.store.read_since("portal", "jobs.ac.uk", ago(days=2)))
+
+        tv_ok_p1 = '<html><body><main>40 jobs found<a href="/jobs/physics-teacher-1">Physics Teacher</a></main></body></html>'
+        s_tv = FakeSession(lambda u, p: FakeResponse(200, tv_ok_p1 if "page=1" in u else shell))
+        run(teaching_vacancies.fetch_teaching_vacancies(s_tv, []))
+        self.assertFalse(self.store.read_since("portal", "teaching-vacancies.service.gov.uk", ago(days=2)))
+
+        # Cross-page overlap and missing total on jobs.ac.uk & Teaching Vacancies fail closed (complete=False)!
+        tv_dup_p1 = '<html><body><main>2 jobs found<a href="/jobs/math-teacher-1">Math</a></main></body></html>'
+        tv_dup_p2 = '<html><body><main>2 jobs found<a href="/jobs/math-teacher-1">Math</a><a href="/jobs/chem-teacher-2">Chem</a></main></body></html>'
+        self.store = SourceStore()
+        set_store(self.store)
+        s_tv_dup = FakeSession(lambda u, p: FakeResponse(200, tv_dup_p1 if "page=1" in u else (tv_dup_p2 if "page=2" in u else '<html><body><main>0 jobs found</main></body></html>')))
+        run(teaching_vacancies.fetch_teaching_vacancies(s_tv_dup, []))
+        self.assertFalse(self.store.read_since("portal", "teaching-vacancies.service.gov.uk", ago(days=2)))
+
+        # TracJobs HTML-200 shell mid-listing + 1,340-page ceiling (> NHS_CEILING_JOBS -> complete=False, capped=True)!
+        nhs_ceiling_p1 = (
+            '<html><body><h1>15,000 jobs found</h1><ul class="nhsuk-list search-results">'
+            '<li data-test="search-result"><a data-test="search-result-job-title" href="/candidate/jobadvert/C1">Nurse</a></li></ul></body></html>'
+        )
+        s_nhs_ceil = FakeSession(lambda u, p: FakeResponse(200, nhs_ceiling_p1 if "page=1" in u else '<html><body><ul class="nhsuk-list search-results"></ul></body></html>'))
+        self.swap(tracjobs, "MAX_NHS_JOBS", 9000)
+        run(tracjobs.fetch_tracjobs(s_nhs_ceil, []))
+        self.assertTrue(self.store.get("tracjobs", "nhs_england")["extra"].get("capped"))
+        self.assertFalse(any(self.store.read_since("tracjobs", f"slice_{i}", ago(days=2)) for i in (0, 1, 2)))
+
+        # Verify send_to_supabase preserves unseen jobs past 26h/84h when portals failed with HTML-200 shells!
+        stored_portals = [
+            {"id": "jac_old", "url": "https://www.jobs.ac.uk/job/OLD1", "company": "University of Leeds", "last_seen_at": ago(hours=30), "created_at": ago(days=5)},
+            {"id": "tv_old", "url": "https://teaching-vacancies.service.gov.uk/jobs/old-teacher-1", "company": "Academy", "last_seen_at": ago(hours=30), "created_at": ago(days=5)},
+            {"id": "nhs_old", "url": "https://www.jobs.nhs.uk/candidate/jobadvert/OLD1", "company": "NHS Trust", "last_seen_at": ago(hours=90), "created_at": ago(days=5)},
+        ]
+        db_p = FakeSupabase(jobs=stored_portals)
+        install_supabase(db_p)
+        self.swap(dest_supabase, "create_client", lambda *_: db_p)
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            send_to_supabase([
+                {"url": "https://www.jobs.ac.uk/job/LIVE1", "_already_in_db": True},
+                {"url": "https://teaching-vacancies.service.gov.uk/jobs/live-1", "_already_in_db": True},
+                {"url": "https://www.jobs.nhs.uk/candidate/jobadvert/LIVE1", "_already_in_db": True},
+            ])
+        finally:
+            del os.environ["SUPABASE_URL"], os.environ["SUPABASE_KEY"]
+        self.assertEqual({r["id"] for r in db_p.db["jobs"]}, {"jac_old", "tv_old", "nhs_old"})
 
     def test_smartrecruiters_page2_429_preserves_jobs_past_26h(self):
         # Page 1 returns 200 with totalFound=150; page 2 returns 429 -> complete=False!
@@ -2071,15 +2374,86 @@ class ReReadAndCompletenessTests(Base):
 # ------------------------------------------------------------------ Location & D1 Parity
 class LocationAndD1ParityTests(Base):
     def test_rippling_and_workday_stored_jobs_bypass_connector_location_filter(self):
-        # 1. Rippling stored job edited from 'London' to 'Hybrid' / 'Harwell' still returned by connector!
+        # 1. B4: Real 3-run Workday + Rippling stored-job location-bypass test (edited to 'Filton'/'Harwell'/'Hybrid')!
         u_rip = "https://ats.rippling.com/acme/jobs/uuid-1"
+        u_wd = "https://gsk.wd3.myworkdayjobs.com/Careers/job/Filton/ENG_1"
         s_rip = FakeSession(lambda u, p: FakeResponse(200, [{"uuid": "uuid-1", "name": "Engineer", "url": u_rip, "workLocation": {"label": "Harwell"}}]))
         _, rip_jobs = run(rippling.list_rippling_board(s_rip, "acme", existing_ids={jid(u_rip)}, store=self.store))
         self.assertEqual(len(rip_jobs), 1)
         self.assertEqual(rip_jobs[0]["url"], u_rip)
 
+        # Workday connector returns stored job even when unfiltered locationsText is edited to 'Filton' (not in is_uk_location)!
+        def make_wd_filton(_origin, _ref):
+            class Reply:
+                def __init__(self, code, body=None):
+                    self.status_code, self.headers, self.body = code, {}, body
+                def json(self):
+                    return self.body
+            class S:
+                headers, cookies = {}, {}
+                def get(self, url, **_):
+                    return Reply(200, {"jobPostingInfo": {"title": "Engineer", "location": "Filton", "jobDescription": LONG}})
+                def post(self, url, json=None, **_):
+                    return Reply(200, {"total": 1, "facets": [], "jobPostings": [{"title": "Engineer", "externalPath": "/job/Filton/ENG_1", "locationsText": "Filton"}]})
+                def close(self):
+                    pass
+            return S()
+
+        self.swap(workday, "asyncio", types.SimpleNamespace(sleep=self.clock.sleep, to_thread=self._inline_thread))
+        self.swap(workday, "time", self.clock)
+        self.swap(workday, "_build_tenant_session", make_wd_filton)
+        wd_boards = [dict(tenant="gsk", wd="wd3", site="Careers", company="GSK")]
+        wd_jobs = run(workday.fetch_workday_boards(None, wd_boards, existing_ids={jid(u_wd)}, all_stored_ids={jid(u_wd)}))
+        self.assertEqual([j["url"] for j in wd_jobs], [u_wd])
+
+        # Run 3 engine cycles with these stored jobs -> both survive with created_at untouched and pass D1!
+        db_b4 = FakeSupabase(jobs=[
+            {"id": jid(u_rip), "title": "Engineer", "company": "Acme Limited", "location": "Oxford, UK", "url": u_rip,
+             "visa_routes": "Skilled Worker", "description": LONG, "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": ago(hours=3)},
+            {"id": jid(u_wd), "title": "Engineer", "company": "GSK Limited", "location": "Bristol, UK", "url": u_wd,
+             "visa_routes": "Skilled Worker", "description": LONG, "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": ago(hours=3)},
+        ])
+        install_supabase(db_b4)
+        self.swap(dest_supabase, "create_client", lambda *_: db_b4)
+        async def fake_comb(session, company, **kw):
+            return company, [
+                {"title": "Engineer", "company": "Acme Limited", "location": "Harwell", "url": u_rip, "description": LONG, "_source_platform": "rippling"},
+                {"title": "Engineer", "company": "GSK Limited", "location": "Filton", "url": u_wd, "description": LONG, "_source_platform": "workday"},
+            ]
+        fake_comb.__name__ = "fetch_greenhouse"
+        offline_session = FakeSession(lambda u, p: FakeResponse(200, {}))
+        self.swap(engine.aiohttp, "ClientSession", lambda *a, **kw: offline_session)
+        self.swap(engine, "TENANT_SCRAPERS", [fake_comb])
+        self.swap(engine, "CENTRALIZED_SCRAPERS", [])
+        self.swap(engine, "WORKDAY_BOARDS", [])
+        self.swap(engine, "WORKABLE_PRIORITY_TENANTS", set())
+        self.swap(engine, "PRIORITY_TENANTS", {"acme"})
+        self.swap(engine, "fetch_sponsors_and_generate_tenants", lambda k, store=None: ({"acme limited": {"Skilled Worker"}, "gsk limited": {"Skilled Worker"}}, {"acme"}))
+        profile = Profile(name="t", industry_keywords=[], target_terms=[], target_locations=[], destinations=[SupabaseDestination(type="supabase")])
+        old, tmp = os.getcwd(), tempfile.mkdtemp()
+        os.chdir(tmp)
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            for _ in range(3):
+                self.advance_time(hours=6)
+                run(engine.run_engine(Config(profiles=[profile]), []))
+        finally:
+            os.chdir(old)
+            os.environ.pop("SUPABASE_URL", None)
+            os.environ.pop("SUPABASE_KEY", None)
+        self.assertEqual({r["id"] for r in db_b4.db["jobs"]}, {jid(u_rip), jid(u_wd)})
+        self.assertTrue(all(r["created_at"] == "2026-12-20T10:00:00+00:00" for r in db_b4.db["jobs"]))
+        self.assertEqual(set(sync_d1.prepare_uk_records(db_b4.db["jobs"], "2026-12-30").keys()), {jid(u_rip), jid(u_wd)})
+
         # 2. 4-step D1-safe location & foreign-relocation rule verified against sync_d1.prepare_uk_records()!
         surviving_cases = [
+            ("Belfast, Northern Ireland", "Belfast, Northern Ireland", "https://boards.greenhouse.io/acme/jobs/1"),
+            ("Washington, Tyne and Wear", "Washington, Tyne and Wear", "https://boards.greenhouse.io/acme/jobs/1"),
+            ("London or New York", "London or New York", "https://boards.greenhouse.io/acme/jobs/1"),
+            ("London, New York", "London, New York", "https://boards.greenhouse.io/acme/jobs/1"),
+            ("London, UK or New York, US", "London, UK or New York, US", "https://boards.greenhouse.io/acme/jobs/1"),
+            ("Remote, UK or US", "Remote, UK or US", "https://boards.greenhouse.io/acme/jobs/1"),
+            ("London, United Kingdom & Ireland", "London, United Kingdom & Ireland", "https://boards.greenhouse.io/acme/jobs/1"),
             ("Harlow", "London, UK", "https://boards.greenhouse.io/acme/jobs/1"),
             ("Bedford", "London, UK", "https://boards.greenhouse.io/acme/jobs/1"),
             ("Canary Wharf", "London, UK", "https://boards.greenhouse.io/acme/jobs/1"),
@@ -2110,13 +2484,66 @@ class LocationAndD1ParityTests(Base):
             if new_loc in ("", "(Team - London)"):
                 self.assertEqual(out_loc, "Leeds, UK")
 
-        # 3. Foreign relocations MUST be removed (NEVER relabelled as UK!)
+        # 2b. B1: Real 3-run engine survival + insert/stored parity test for Northern Ireland, Washington (Tyne & Wear), and multi-office UK strings!
+        b1_locs = [
+            "Belfast, Northern Ireland",
+            "Washington, Tyne and Wear",
+            "London or New York",
+            "London, New York",
+            "London, UK or New York, US",
+            "Remote, UK or US",
+            "London, United Kingdom & Ireland",
+        ]
+        for b_loc in b1_locs:
+            self.assertTrue(engine.is_uk_location(b_loc, url="https://boards.greenhouse.io/acme/jobs/1"), f"is_uk_location must accept {b_loc!r}")
+            out_l, is_f = engine._normalize_stored_location_for_d1(b_loc, b_loc, "https://boards.greenhouse.io/acme/jobs/1", company="Acme Ltd")
+            self.assertFalse(is_f, f"Stored path must not delete {b_loc!r}")
+            self.assertTrue(out_l)
+
+        db_b1 = FakeSupabase(jobs=[])
+        install_supabase(db_b1)
+        self.swap(dest_supabase, "create_client", lambda *_: db_b1)
+        b1_items = [
+            {"title": f"Engineer {i}", "company": "Acme Limited", "location": b_loc,
+             "url": f"https://boards.greenhouse.io/acme/jobs/b1_{i}", "description": LONG, "_source_platform": "greenhouse"}
+            for i, b_loc in enumerate(b1_locs)
+        ]
+        async def fake_b1(session, company, **kw):
+            return company, [dict(x) for x in b1_items]
+        fake_b1.__name__ = "fetch_greenhouse"
+        self.swap(engine, "TENANT_SCRAPERS", [fake_b1])
+        self.swap(engine, "fetch_sponsors_and_generate_tenants", lambda k, store=None: ({"acme limited": {"Skilled Worker"}}, {"acme"}))
+        old, tmp_b1 = os.getcwd(), tempfile.mkdtemp()
+        os.chdir(tmp_b1)
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            run(engine.run_engine(Config(profiles=[profile]), []))
+            self.assertEqual(len(db_b1.db["jobs"]), len(b1_locs))
+            for r in db_b1.db["jobs"]:
+                r["created_at"] = "2026-12-20T10:00:00+00:00"
+            for _ in range(2):
+                self.advance_time(hours=6)
+                run(engine.run_engine(Config(profiles=[profile]), []))
+        finally:
+            os.chdir(old)
+            os.environ.pop("SUPABASE_URL", None)
+            os.environ.pop("SUPABASE_KEY", None)
+        self.assertEqual(len(db_b1.db["jobs"]), len(b1_locs))
+        self.assertTrue(all(r["created_at"] == "2026-12-20T10:00:00+00:00" for r in db_b1.db["jobs"]))
+        self.assertEqual(len(sync_d1.prepare_uk_records(db_b1.db["jobs"], "2026-12-30")), len(b1_locs))
+
+        # 3. Foreign relocations MUST be rejected on BOTH insert (is_uk_location) AND stored path (NEVER relabelled as UK!)
         for foreign_loc in (
             "Cambridge, MA", "Durham, NC", "Boston, MA", "London, ON", "Birmingham, AL",
             "Remote - US", "Raleigh, NC", "Durham, North Carolina", "Worcester, Massachusetts",
             "Birmingham, United States", "Cambridge, USA", "New York, US",
             "Durham, New Hampshire", "London, Kentucky", "Bangor, Maine",
+            "Manchester, New York", "Sydney, New South Wales, Australia",
         ):
+            self.assertFalse(
+                engine.is_uk_location(foreign_loc, url="https://boards.greenhouse.io/acme/jobs/1"),
+                f"is_uk_location must reject foreign homonym on insert: {foreign_loc!r}",
+            )
             out_loc, is_foreign = engine._normalize_stored_location_for_d1(foreign_loc, "London, UK", "https://boards.greenhouse.io/acme/jobs/1", company="Acme Ltd")
             self.assertTrue(is_foreign, f"Must be treated as foreign relocation: {foreign_loc!r} (got {out_loc!r})")
             self.assertIsNone(out_loc)
