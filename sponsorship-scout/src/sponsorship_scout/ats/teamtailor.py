@@ -1,5 +1,6 @@
 """Teamtailor: each company's public job feed holds every advert in full, so one request reads a board."""
 import asyncio
+import ipaddress
 import re
 import xml.etree.ElementTree as ET
 from typing import Dict, List, Optional, Set, Tuple
@@ -18,11 +19,26 @@ PAGE_SIZE = 200
 MAX_PAGES = 5
 MAX_WAIT_SECONDS = 120
 NS = {"tt": "https://teamtailor.com/locations"}
+_VALID_HOST_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$")
 
 
 def feed_host(slug: str) -> str:
     slug = (slug or "").strip().lower()
     return slug if "." in slug else f"{slug}.teamtailor.com"
+
+
+def is_valid_feed_host(host: str) -> bool:
+    """Strict hostname check rejecting IP literals, loopback/local/internal domains, fragments, userinfo, and ports."""
+    h = (host or "").strip().lower()
+    if not h or len(h) > 253 or not _VALID_HOST_RE.fullmatch(h):
+        return False
+    if h == "localhost" or h.endswith((".localhost", ".local", ".localdomain", ".internal")):
+        return False
+    try:
+        ipaddress.ip_address(h)
+        return False
+    except ValueError:
+        return True
 
 
 def parse_feed(
@@ -91,6 +107,8 @@ async def fetch_teamtailor(
     """state is shared across boards: once Teamtailor refuses twice, the rest wait for the next run."""
     state = state if state is not None else {}
     host, store = feed_host(slug), get_store()
+    if not is_valid_feed_host(host):
+        return slug, []
     company = ""
     jobs: List[Dict] = []
     seen_urls: Set[str] = set()
@@ -109,6 +127,7 @@ async def fetch_teamtailor(
                     f"https://{host}/jobs.rss",
                     params={"per_page": str(PAGE_SIZE), "offset": str(page * PAGE_SIZE)},
                     headers={"User-Agent": USER_AGENT},
+                    allow_redirects=False,
                     timeout=aiohttp.ClientTimeout(total=25),
                 ) as resp:
                     status = resp.status

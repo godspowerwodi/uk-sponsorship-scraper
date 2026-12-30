@@ -157,7 +157,7 @@ UK_LOC_RE = re.compile(
     r"berkshire|hampshire|hertfordshire|devon|cornwall|somerset|dorset|wiltshire|oxfordshire|"
     r"cambridgeshire|norfolk|suffolk|yorkshire|lancashire|cheshire|staffordshire|warwickshire|"
     r"buckinghamshire|bedfordshire|northamptonshire|leicestershire|nottinghamshire|derbyshire|"
-    r"gloucestershire|worcestershire|shropshire|cumbria|northumberland|tyne and wear|merseyside|"
+    r"gloucestershire|worcestershire|shropshire|cumbria|northumberland|tyne\s+(?:and|&)\s+wear|merseyside|"
     r"west midlands|greater manchester|west yorkshire|south yorkshire)\b",
     re.I,
 )

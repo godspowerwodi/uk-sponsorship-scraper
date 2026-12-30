@@ -531,6 +531,21 @@ class StoreTests(Base):
         self.assertEqual(board_from_job_url("https://boards.greenhouse.io/acme/jobs/123"), ("greenhouse", "acme"))
         self.assertEqual(board_from_job_url("https://jobs.lever.co/acme/abc"), ("lever", "acme"))
         self.assertEqual(board_from_job_url("https://www.jobs.ac.uk/job/ABC"), ("portal", "jobs.ac.uk"))
+        # Security: reject fragment/userinfo/port SSRF bypass URLs in board_from_job_url() & fetch_teamtailor()
+        for evil_url in (
+            "https://evil.com#a.teamtailor.com/jobs/123",
+            "https://evil.com@a.teamtailor.com/jobs/123",
+            "https://evil.com:8443/a.teamtailor.com/jobs/123",
+            "https://evil.com#jobs.nhs.uk/job/1",
+            "https://boards.greenhouse.io/evil#x/jobs/1",
+        ):
+            self.assertIsNone(board_from_job_url(evil_url), evil_url)
+        s_evil = FakeSession(lambda u, p: FakeResponse(200, ""))
+        self.assertEqual(run(teamtailor.fetch_teamtailor(s_evil, "evil.com#a"))[1], [])
+        self.assertEqual(run(teamtailor.fetch_teamtailor(s_evil, "evil.com@a.teamtailor.com"))[1], [])
+        self.assertEqual(run(teamtailor.fetch_teamtailor(s_evil, "169.254.169.254"))[1], [])
+        self.assertEqual(run(teamtailor.fetch_teamtailor(s_evil, "metadata.google.internal"))[1], [])
+        self.assertEqual(s_evil.calls, [])
 
     def test_survives_a_restart(self):
         db = FakeSupabase()
@@ -2488,10 +2503,13 @@ class LocationAndD1ParityTests(Base):
         b1_locs = [
             "Belfast, Northern Ireland",
             "Washington, Tyne and Wear",
+            "Washington, Tyne & Wear",
             "London or New York",
             "London, New York",
             "London, UK or New York, US",
             "Remote, UK or US",
+            "London, UK & US",
+            "London, UK / US",
             "London, United Kingdom & Ireland",
         ]
         for b_loc in b1_locs:
@@ -2533,13 +2551,28 @@ class LocationAndD1ParityTests(Base):
         self.assertEqual(len(sync_d1.prepare_uk_records(db_b1.db["jobs"], "2026-12-30")), len(b1_locs))
 
         # 3. Foreign relocations MUST be rejected on BOTH insert (is_uk_location) AND stored path (NEVER relabelled as UK!)
-        for foreign_loc in (
+        all_50_us_codes = (
+            "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "ID", "IL", "IN", "IA",
+            "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+            "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT",
+            "VA", "WA", "WV", "WI", "WY", "DC",
+        )
+        foreign_sweep = [
             "Cambridge, MA", "Durham, NC", "Boston, MA", "London, ON", "Birmingham, AL",
             "Remote - US", "Raleigh, NC", "Durham, North Carolina", "Worcester, Massachusetts",
             "Birmingham, United States", "Cambridge, USA", "New York, US",
             "Durham, New Hampshire", "London, Kentucky", "Bangor, Maine",
             "Manchester, New York", "Sydney, New South Wales, Australia",
-        ):
+            # Regression sweep: Oregon ', OR', bare ', US', and '<city> - / <STATE>' forms
+            "London, OR", "Cambridge, OR", "Newport, OR", "Newport, OR, USA",
+            "Newport, OR - Remote", "Newport, OR; Seattle, WA",
+            "Cambridge, US", "London, US", "Durham, US", "Derby, US", "Oxford, US", "London (US)",
+            "London - US", "US - London", "London/US", "Cambridge/MA", "Cambridge-MA", "London/NY",
+            "Cambridge - MA", "Cambridge / MA", "Durham - NC", "Durham / NC",
+            "Birmingham - AL", "Birmingham / AL", "London - ON", "London / ON",
+            "London - NY", "Newcastle - NSW", "Worcester - MA", "Newport - OR",
+        ] + [f"London, {code}" for code in all_50_us_codes]
+        for foreign_loc in foreign_sweep:
             self.assertFalse(
                 engine.is_uk_location(foreign_loc, url="https://boards.greenhouse.io/acme/jobs/1"),
                 f"is_uk_location must reject foreign homonym on insert: {foreign_loc!r}",
@@ -2548,8 +2581,8 @@ class LocationAndD1ParityTests(Base):
             self.assertTrue(is_foreign, f"Must be treated as foreign relocation: {foreign_loc!r} (got {out_loc!r})")
             self.assertIsNone(out_loc)
 
-        # 4. Weak/ambiguous hints keep stored_loc without appending ', UK'
-        for weak in ("EMEA", "Global", "Boston", "Gdynia"):
+        # 4. Weak/ambiguous hints (incl. lowercase English 'us') keep stored_loc without appending ', UK'
+        for weak in ("EMEA", "Global", "Boston", "Gdynia", "Work with us - Remote"):
             out_loc, is_foreign = engine._normalize_stored_location_for_d1(weak, "London, UK", "https://boards.greenhouse.io/acme/jobs/1", company="Acme Ltd")
             self.assertFalse(is_foreign, weak)
             self.assertEqual(out_loc, "London, UK", weak)
@@ -2557,6 +2590,8 @@ class LocationAndD1ParityTests(Base):
         # 5. Parity test: _passes_d1_uk_check(loc, url, company) == sync_d1.is_uk_job(row) including \bnhs\b!
         parity_cases = [
             ("London, UK", "https://boards.greenhouse.io/a/jobs/1", "Acme"),
+            ("Washington, Tyne & Wear", "https://boards.greenhouse.io/a/jobs/1", "Acme"),
+            ("Washington, Tyne and Wear", "https://boards.greenhouse.io/a/jobs/1", "Acme"),
             ("Harlow", "https://boards.greenhouse.io/a/jobs/1", "Acme"),
             ("Harwell", "https://boards.greenhouse.io/a/jobs/1", "Acme"),
             ("Harwell, UK", "https://boards.greenhouse.io/a/jobs/1", "Acme"),

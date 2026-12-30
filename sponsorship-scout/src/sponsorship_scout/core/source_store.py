@@ -11,6 +11,7 @@ import os
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Iterable, List, Optional, Set, Tuple
+from urllib.parse import urlsplit
 
 from .sponsorship_filter import get_verdict_rules_version
 
@@ -52,15 +53,15 @@ _BOARD_URL = [
 ]
 
 _JOB_URL = [
-    ("workday", re.compile(r"https?://([^./]+)\.(wd\d+)\.myworkdayjobs\.com/([^/?]+)/", re.I), "{0}|{1}|{2}"),
-    ("workable", re.compile(r"https?://apply\.workable\.com/([^/?]+)/j/", re.I), "{0}"),
-    ("teamtailor", re.compile(r"https?://([^/?]+\.teamtailor\.com)/jobs/", re.I), "{0}"),
-    ("oracle", re.compile(r"https?://([^/?]+\.oraclecloud\.com)/hcmUI/CandidateExperience/[^/]+/sites/([^/?]+)/job/", re.I), "{0}|{1}"),
-    ("greenhouse", re.compile(r"https?://(?:boards|job-boards(?:\.eu)?)\.greenhouse\.io/([^/?]+)/jobs/", re.I), "{0}"),
-    ("lever", re.compile(r"https?://jobs(?:\.eu)?\.lever\.co/([^/?]+)/", re.I), "{0}"),
-    ("ashby", re.compile(r"https?://jobs\.ashbyhq\.com/([^/?]+)/", re.I), "{0}"),
-    ("smartrecruiters", re.compile(r"https?://jobs\.smartrecruiters\.com/([^/?]+)/", re.I), "{0}"),
-    ("rippling", re.compile(r"https?://ats\.rippling\.com/([^/?]+)/jobs/", re.I), "{0}"),
+    ("workday", re.compile(r"^https?://([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\.(wd\d+)\.myworkdayjobs\.com/([a-z0-9][a-z0-9._-]*)/", re.I), "{0}|{1}|{2}"),
+    ("workable", re.compile(r"^https?://apply\.workable\.com/([a-z0-9][a-z0-9._-]*)/j/", re.I), "{0}"),
+    ("teamtailor", re.compile(r"^https?://([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.teamtailor\.com)/jobs/", re.I), "{0}"),
+    ("oracle", re.compile(r"^https?://([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.oraclecloud\.com)/hcmUI/CandidateExperience/[a-z0-9_-]+/sites/([a-z0-9][a-z0-9._-]*)/job/", re.I), "{0}|{1}"),
+    ("greenhouse", re.compile(r"^https?://(?:boards|job-boards(?:\.eu)?)\.greenhouse\.io/([a-z0-9][a-z0-9._-]*)/jobs/", re.I), "{0}"),
+    ("lever", re.compile(r"^https?://jobs(?:\.eu)?\.lever\.co/([a-z0-9][a-z0-9._-]*)/", re.I), "{0}"),
+    ("ashby", re.compile(r"^https?://jobs\.ashbyhq\.com/([a-z0-9][a-z0-9._-]*)/", re.I), "{0}"),
+    ("smartrecruiters", re.compile(r"^https?://jobs\.smartrecruiters\.com/([a-z0-9][a-z0-9._-]*)/", re.I), "{0}"),
+    ("rippling", re.compile(r"^https?://ats\.rippling\.com/([a-z0-9][a-z0-9._-]*)/jobs/", re.I), "{0}"),
 ]
 
 _PORTAL_URL_DOMAINS = (
@@ -73,19 +74,22 @@ _PORTAL_URL_DOMAINS = (
 
 
 def board_from_job_url(url: str) -> Optional[Tuple[str, str]]:
-    """Which board or portal a stored job came from."""
+    """Which board or portal a stored job came from (strict host/slug parsing; rejects '#', '@', ':', whitespace)."""
     u = (url or "").strip()
-    if not u:
+    if not u or any(ch in u for ch in (" ", "\t", "\r", "\n", "\\")):
         return None
     for platform, pattern, shape in _JOB_URL:
-        m = pattern.search(u)
+        m = pattern.match(u)
         if m:
             return platform, shape.format(*m.groups()).lower()
-    u_low = u.lower()
+    parsed = urlsplit(u)
+    host = (parsed.hostname or "").lower()
+    if not host or "@" in (parsed.netloc or "") or parsed.scheme.lower() not in ("http", "https"):
+        return None
     for domain in _PORTAL_URL_DOMAINS:
-        if domain in u_low:
+        if host == domain or host.endswith(f".{domain}"):
             return "portal", domain
-    if "jobs.nhs.uk" in u_low:
+    if host == "jobs.nhs.uk" or host.endswith(".jobs.nhs.uk"):
         return "tracjobs", "nhs_england"
     return None
 

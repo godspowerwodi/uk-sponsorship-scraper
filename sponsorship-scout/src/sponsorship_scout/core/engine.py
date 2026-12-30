@@ -23,11 +23,12 @@ from .location_filter import (
     is_uk_location,
     _NON_UK_HOMONYM_RE,
     _US_STATE_CODE_RE,
+    _BARE_US_CODE_RE,
     _FOREIGN_RE,
     _UK_COUNTRY_RE,
     _UK_CITY_REGION_RE,
     _UK_POSTCODE_RE,
-    _MULTI_LOC_SPLIT_RE,
+    _split_multi_locations,
     _strip_safe_uk_phrases_for_foreign,
     _is_comma_multi_hub_uk,
 )
@@ -122,7 +123,7 @@ _D1_UK_LOC_RE = re.compile(
     r"berkshire|hampshire|hertfordshire|devon|cornwall|somerset|dorset|wiltshire|oxfordshire|"
     r"cambridgeshire|norfolk|suffolk|yorkshire|lancashire|cheshire|staffordshire|warwickshire|"
     r"buckinghamshire|bedfordshire|northamptonshire|leicestershire|nottinghamshire|derbyshire|"
-    r"gloucestershire|worcestershire|shropshire|cumbria|northumberland|tyne and wear|merseyside|"
+    r"gloucestershire|worcestershire|shropshire|cumbria|northumberland|tyne\s+(?:and|&)\s+wear|merseyside|"
     r"west midlands|greater manchester|west yorkshire|south yorkshire)\b",
     re.IGNORECASE,
 )
@@ -156,9 +157,9 @@ _FULL_US_STATE_RE = re.compile(
 )
 _BARE_WASHINGTON_RE = re.compile(r"\bwashington\b", re.IGNORECASE)
 
-# Explicit closed foreign countries/major foreign cities for Step 2 (NEVER matches EMEA, Global, or bare Boston!)
+# Explicit closed foreign countries/major foreign cities for Step 2 (NEVER matches EMEA, Global, bare Boston, or lowercase English 'us'!)
 _EXPLICIT_FOREIGN_RE = re.compile(
-    r"\b(?:united\s+states|u\.s\.a\.?|usa|us|canada|germany|france|netherlands|holland|"
+    r"\b(?:united\s+states|u\.s\.a\.?|usa|canada|germany|france|netherlands|holland|"
     r"spain|italy|poland|sweden|norway|denmark|finland|switzerland|austria|belgium|portugal|"
     r"ireland|republic\s+of\s+ireland|australia|new\s+zealand|singapore|india|japan|china|"
     r"hong\s+kong|south\s+korea|brazil|mexico|argentina|south\s+africa|uae|dubai|israel|"
@@ -171,7 +172,7 @@ _EXPLICIT_FOREIGN_RE = re.compile(
     r"manhattan|brooklyn)\b",
     re.IGNORECASE,
 )
-_BARE_US_RE = re.compile(r"(?:^|[\s,\-/|])(?:us|usa|u\.s\.a\.?)(?=$|[\s,\-/|])", re.IGNORECASE)
+_BARE_US_RE = re.compile(r"(?:^|[\s,\-/|(])(?:usa|u\.s\.a\.?)(?=$|[\s,\-/|)])", re.IGNORECASE)
 
 
 def _strip_org_group_tags(location: str) -> str:
@@ -222,7 +223,7 @@ def _segment_has_foreign_veto(seg: str) -> bool:
         return True
     if _FULL_US_STATE_RE.search(s_foreign) or _has_us_washington_signal(s):
         return True
-    if _BARE_US_RE.search(s_foreign):
+    if _BARE_US_RE.search(s_foreign) or _BARE_US_CODE_RE.search(s_foreign):
         return True
     if "," in s:
         tail = _strip_safe_uk_phrases_for_foreign(s.rsplit(",", 1)[-1].strip())
@@ -272,7 +273,7 @@ def _normalize_stored_location_for_d1(
     is_uk_portal = any(d in u_low for d in _UK_PORTAL_DOMAINS)
 
     # Step 1: UK-only portal, unified is_uk_location() parity, OR any safe UK segment
-    segments = [p.strip() for p in _MULTI_LOC_SPLIT_RE.split(cleaned_loc) if p.strip()]
+    segments = _split_multi_locations(cleaned_loc)
     any_safe_uk_seg = any(_segment_is_safe_uk(seg, url, company) for seg in segments)
     whole_safe_uk = is_uk_location(cleaned_loc, url=url, company=company)
 
@@ -290,6 +291,7 @@ def _normalize_stored_location_for_d1(
         _NON_UK_HOMONYM_RE.search(cleaned_loc)
         or _US_STATE_CODE_RE.search(cleaned_loc)
         or _BARE_US_RE.search(foreign_view)
+        or _BARE_US_CODE_RE.search(foreign_view)
         or _FULL_US_STATE_RE.search(foreign_view)
         or _has_us_washington_signal(cleaned_loc)
         or _EXPLICIT_FOREIGN_RE.search(foreign_view)
@@ -1203,9 +1205,9 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                             or (raw_comp == raw_comp.lower() and stored_comp != stored_comp.lower())
                         )
                     ):
-                        st_db, _ = _check_company(stored_comp)
+                        st_db, rts_db = _check_company(stored_comp)
                         if st_db == "licensed":
-                            return st, rts, stored_comp, True
+                            return st_db, rts_db, stored_comp, True
                     return st, rts, raw_comp, False
                 if stored_comp and stored_comp.lower() != raw_comp.lower():
                     st2, rts2 = _check_company(stored_comp)

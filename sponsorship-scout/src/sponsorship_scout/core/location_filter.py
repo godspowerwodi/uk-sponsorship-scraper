@@ -37,7 +37,7 @@ _UK_CITY_REGION_RE = re.compile(
     r'cornwall|norfolk|suffolk|dorset|somerset|wiltshire|gloucestershire|'
     r'buckinghamshire|bedfordshire|northamptonshire|leicestershire|'
     r'nottinghamshire|derbyshire|staffordshire|shropshire|worcestershire|'
-    r'herefordshire|cumbria|northumberland|merseyside|tyne and wear|'
+    r'herefordshire|cumbria|northumberland|merseyside|tyne\s+(?:and|&)\s+wear|'
     r'west midlands|east midlands|home counties|thames valley|greater london|'
     r'greater manchester'
     r')\b',
@@ -107,14 +107,28 @@ _FOREIGN_RE = re.compile(
     re.IGNORECASE,
 )
 
-# US 2-letter state codes (matched strictly after comma or dash, e.g. ", CA", ", MA", "- NY")
-# Prevents false positives on English words like "in", "or", "me", "hi", "al", "de"
+# US 2-letter state codes (case-sensitive UPPERCASE after comma, dash, slash, or '(' — safe against lowercase 'in', 'or', 'and/or')
 _US_STATE_CODE_RE = re.compile(
-    r'(?:,\s*|\s[-/]\s|\()(?:'
+    r'(?:,\s*|\s*[-–—/]\s*|\()(?:'
     r'AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|'
     r'MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|'
     r'SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|ON|QC|BC|AB|NSW|QLD|VIC'
     r')(?:\b|\))'
+)
+
+# Case-sensitive bare 'US' country code (e.g. 'Cambridge, US', 'London/US', 'London (US)'; never lowercase English 'us')
+_BARE_US_CODE_RE = re.compile(
+    r'(?:^|,\s*|\s*[-–—/]\s*|\()US(?=$|[\s,;\-/|)])'
+)
+
+# Detects '<city> - <STATE/US>' or '<city> / <STATE/US>' or '<US> - <city>' so slash/dash splitting never tears them apart
+_DASH_SLASH_FOREIGN_CODE_RE = re.compile(
+    r'(?:\s[-–—]\s|\s*/\s*)(?:'
+    r'AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|'
+    r'MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|'
+    r'SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|ON|QC|BC|AB|NSW|QLD|VIC|US|USA'
+    r')(?=$|[\s,;\)|])'
+    r'|^(?:US|USA)(?:\s[-–—]\s|\s*/\s*)',
 )
 
 # Ambiguous city names that exist in North America / Australia (e.g., London ON, Cambridge MA, Birmingham AL)
@@ -182,8 +196,12 @@ _SAFE_UK_PHRASE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Multi-location delimiters (split BEFORE checking individual segments)
-_MULTI_LOC_SPLIT_RE = re.compile(r'[;|/]+|\s+[-–—]\s+|\bor\b|\s*&\s*', re.IGNORECASE)
+# Primary multi-location delimiters (case-sensitive on 'or'/'Or' so Oregon ', OR' NEVER splits!)
+_PRIMARY_MULTI_LOC_SPLIT_RE = re.compile(
+    r'[;|]+|(?<![,(\-/])\s+(?:or|Or|OR(?=\s+[A-Z][a-z]))\s+|\s*&\s*'
+)
+_SECONDARY_MULTI_LOC_SPLIT_RE = re.compile(r'\s+[-–—]\s+|\s*/\s*')
+_TYNE_AMP_WEAR_RE = re.compile(r'\btyne\s*&\s*wear\b', re.IGNORECASE)
 
 # Org-unit / reporting-group tags appended by ATS feeds (e.g. "Warsaw; Group - London")
 # that describe the parent office/org rather than the job's actual physical location.
@@ -196,6 +214,28 @@ _ORG_GROUP_TAG_RE = re.compile(
 def _strip_safe_uk_phrases_for_foreign(text: str) -> str:
     """Remove UK phrases containing foreign substrings ('Northern Ireland', 'Canada Water', 'Victoria, London')."""
     return _SAFE_UK_PHRASE_RE.sub("", text or "")
+
+
+def _split_multi_locations(raw: str) -> list:
+    """Split multi-office location strings cleanly without tearing US state codes (', OR', ' - MA', ' / NC') or 'Tyne & Wear'."""
+    if not raw:
+        return []
+    # Preserve 'Tyne & Wear' across '&' splitting
+    protected = _TYNE_AMP_WEAR_RE.sub("Tyne and Wear", raw)
+    primary = [p.strip() for p in _PRIMARY_MULTI_LOC_SPLIT_RE.split(protected) if p.strip()]
+    out = []
+    for piece in primary:
+        if _SECONDARY_MULTI_LOC_SPLIT_RE.search(piece):
+            # Do NOT split '<city> - <STATE/US>' or '<city> / <STATE/US>' unless an explicit UK country marker is present
+            # (keeps 'London, UK / US' and 'Remote - UK / EMEA' splittable while keeping 'Cambridge - MA' / 'London - US' intact!)
+            uk_view = _NON_UK_HOMONYM_RE.sub("", piece)
+            if _DASH_SLASH_FOREIGN_CODE_RE.search(piece) and not _UK_COUNTRY_RE.search(uk_view):
+                out.append(piece)
+                continue
+            out.extend(s.strip() for s in _SECONDARY_MULTI_LOC_SPLIT_RE.split(piece) if s.strip())
+        else:
+            out.append(piece)
+    return out
 
 
 def _is_comma_multi_hub_uk(raw: str) -> bool:
@@ -227,6 +267,7 @@ def _single_segment_is_uk(seg: str) -> bool:
     has_foreign = (
         bool(_NON_UK_HOMONYM_RE.search(s))
         or bool(_US_STATE_CODE_RE.search(s))
+        or bool(_BARE_US_CODE_RE.search(s))
         or bool(_FOREIGN_RE.search(foreign_view))
     )
 
@@ -245,10 +286,9 @@ def is_uk_location(location: str, url: str = "", company: str = "") -> bool:
     - Always accepts UK-only portals (jobs.nhs.uk, jobs.ac.uk).
     - Strips org-unit tags like '; Group - London' so 'Warsaw; Group - London' is not misclassified as UK.
     - Strips 'Northern Ireland', 'Canada Water', and 'Victoria, London' before foreign-marker checks.
-    - Splits multi-office strings on ';', '|', '/', ' - ', ' or ', and '&', plus comma-separated hub lists
-      like 'London, New York', accepting iff at least one segment is cleanly UK.
-    - Rejects foreign countries/cities/US states (including 'Durham, New Hampshire', 'London, Kentucky',
-      'Bangor, Maine', 'Cambridge, MA') and ambiguous bare 'Remote' with no UK indicator.
+    - Splits multi-office strings cleanly without tearing US postal codes (', OR', ' - MA', ' / NC') or 'Tyne & Wear'.
+    - Rejects foreign countries/cities/US states (including 'Cambridge, US', 'London, OR', 'Durham, New Hampshire',
+      'London, Kentucky', 'Bangor, Maine', 'Cambridge, MA') and ambiguous bare 'Remote' with no UK indicator.
     """
     url_lower = (url or "").lower()
     if any(
@@ -275,17 +315,17 @@ def is_uk_location(location: str, url: str = "", company: str = "") -> bool:
     if not raw:
         return False
 
-    # 1. Whole string cleanly UK (handles 'Belfast, Northern Ireland', 'Washington, Tyne and Wear',
+    # 1. Whole string cleanly UK (handles 'Belfast, Northern Ireland', 'Washington, Tyne & Wear',
     #    'Canada Water, London', 'Victoria, London', 'London, New York', etc.)
     if _single_segment_is_uk(raw):
         return True
 
-    # 2. Multi-office international posting separated by ';', '|', '/', ' - ', ' or ', or '&'
-    #    (e.g. 'London, UK; New York', 'London or New York', 'London, UK or New York, US',
-    #     'Remote, UK or US', 'London, United Kingdom & Ireland', 'Reading; Dublin',
-    #     'Stevenage / Philadelphia', 'Remote - UK / EMEA')
-    if _MULTI_LOC_SPLIT_RE.search(raw):
-        for seg in _MULTI_LOC_SPLIT_RE.split(raw):
+    # 2. Multi-office international posting (e.g. 'London, UK; New York', 'London or New York',
+    #    'London, UK or New York, US', 'Remote, UK or US', 'London, United Kingdom & Ireland',
+    #    'Reading; Dublin', 'Stevenage / Philadelphia', 'Remote - UK / EMEA')
+    segments = _split_multi_locations(raw)
+    if len(segments) > 1:
+        for seg in segments:
             if _single_segment_is_uk(seg):
                 return True
 
