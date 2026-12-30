@@ -1,0 +1,271 @@
+"""Oracle Recruiting: the public job list behind an employer's own careers site (M&S and many councils)."""
+import asyncio
+import re
+from typing import Dict, List, Optional, Set, Tuple
+
+import aiohttp
+
+from ._polite import USER_AGENT, jitter, retry_after_seconds
+from .html_utils import sanitize_jd_html
+from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted_at
+from ..core.db_cache import get_job_id_from_url
+from ..core.location_filter import is_uk_location
+from ..core.sponsorship_filter import parse_date_to_iso
+from ..core.source_store import get_store
+
+PAGE_SIZE = 25
+MAX_PAGES = 40
+MAX_NEW_DETAILS_PER_SITE = 60
+MAX_WAIT_SECONDS = 120
+
+
+def job_page_url(host: str, site: str, job_id: str) -> str:
+    return f"https://{host}/hcmUI/CandidateExperience/en/sites/{site}/job/{job_id}"
+
+
+def is_uk_posting(row: Dict) -> bool:
+    country = str(row.get("PrimaryLocationCountry") or "").upper()
+    if country == "GB":
+        return True
+    others = row.get("secondaryLocations") or []
+    if any(str(o.get("CountryCode") or "").upper() == "GB" for o in others if isinstance(o, dict)):
+        return True
+    return not country and is_uk_location(str(row.get("PrimaryLocation") or ""))
+
+
+def job_from_detail(detail: Dict, url: str, company: str) -> Optional[Dict]:
+    """Builds the job, or returns None when the advert has no usable text."""
+    if not isinstance(detail, dict):
+        return None
+    parts = []
+    for field, heading in (
+        ("ExternalDescriptionStr", ""),
+        ("ExternalResponsibilitiesStr", "Responsibilities"),
+        ("ExternalQualificationsStr", "Requirements"),
+    ):
+        text = sanitize_jd_html(str(detail.get(field) or ""), is_full_page=False)
+        if text:
+            parts.append(f"<h3>{heading}</h3>\n{text}" if heading else text)
+    description = "\n".join(parts).strip()
+    if len(description) < 80:
+        return None
+    place = clean_whitespace(str(detail.get("PrimaryLocation") or ""))
+    office = next((o for o in detail.get("workLocation") or [] if isinstance(o, dict) and str(o.get("Country") or "").upper() == "GB"), {})
+    town = clean_whitespace(str(office.get("TownOrCity") or ""))
+    if place.lower() in ("", "united kingdom", "uk") and town:
+        place = town
+    if "united kingdom" not in place.lower() and not re.search(r"\buk\b", place, re.I):
+        place = f"{place}, UK" if place else "United Kingdom"
+    if str(detail.get("WorkplaceTypeCode") or "").upper() == "ORA_REMOTE":
+        place += " (Remote)"
+    return {
+        "title": clean_whitespace(str(detail.get("Title") or "")),
+        "company": company,
+        "location": place,
+        "url": url,
+        "salary": extract_gbp_salary(description),
+        "closing_date": parse_date_to_iso(str(detail.get("ExternalPostedEndDate") or "")[:10]) or "",
+        "posted_at": normalize_posted_at(detail.get("ExternalPostedStartDate")),
+        "description": description,
+        "_source_platform": "oracle",
+    }
+
+
+async def _get_json(session, url: str, state: Dict) -> Tuple[Optional[Dict], int]:
+    for attempt in range(2):
+        await asyncio.sleep(jitter(0.9, 1.5))
+        try:
+            async with session.get(
+                url,
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+                timeout=aiohttp.ClientTimeout(total=30),
+            ) as resp:
+                if resp.status == 200:
+                    return await resp.json(content_type=None), 200
+                if resp.status != 429:
+                    return None, resp.status
+                wait = retry_after_seconds(resp.headers, 30)
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+            return None, 0
+        if attempt or wait > MAX_WAIT_SECONDS:
+            state["stopped"] = True
+            return None, 429
+        await asyncio.sleep(wait)
+    return None, 429
+
+
+async def fetch_oracle(
+    session: aiohttp.ClientSession,
+    board: str,
+    company: str,
+    existing_ids: Optional[Set[str]] = None,
+    all_stored_ids: Optional[Set[str]] = None,
+    reread_ids: Optional[Set[str]] = None,
+) -> Tuple[str, List[Dict]]:
+    """board is `host|site`, for example fa-eqid-saasfaprod1.fa.ocs.oraclecloud.com|CX_1."""
+    host, _, site = board.partition("|")
+    if not re.fullmatch(r"[a-z0-9.-]+\.oraclecloud\.com", host, re.I) or not re.fullmatch(r"[A-Za-z0-9_-]+", site):
+        print(f"[Oracle] Skipping {board!r}: expected host|site.")
+        return company, []
+    store = get_store()
+    state: Dict = {}
+    known = set(existing_ids or ())
+    stored_set = known | set(all_stored_ids or ())
+    reread_set = set(reread_ids or ())
+    key = f"{host}|{site}".lower()
+    api = f"https://{host}/hcmRestApi/resources/latest"
+
+    rows: Dict[str, Dict] = {}
+    max_total = 0
+    had_error = False
+    had_overlap = False
+    hit_cap = False
+    final_status = 200
+
+    for page in range(MAX_PAGES):
+        data, status = await _get_json(
+            session,
+            f"{api}/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations"
+            f"&finder=findReqs;siteNumber={site},limit={PAGE_SIZE},offset={page * PAGE_SIZE},sortBy=POSTING_DATES_DESC",
+            state,
+        )
+        if data is None or not isinstance(data, dict) or not isinstance(data.get("items"), list) or not data["items"]:
+            final_status = 0 if data is not None else status
+            had_error = True
+            break
+        result = data["items"][0]
+        if (
+            not isinstance(result, dict)
+            or not isinstance(result.get("requisitionList"), list)
+            or not isinstance(result.get("TotalJobsCount"), int)
+            or isinstance(result.get("TotalJobsCount"), bool)
+            or result["TotalJobsCount"] < 0
+        ):
+            final_status = 0
+            had_error = True
+            break
+        total_jobs = result["TotalJobsCount"]
+        if total_jobs > max_total:
+            max_total = total_jobs
+        batch = result["requisitionList"]
+        for row in batch:
+            if not isinstance(row, dict) or not row.get("Id"):
+                continue
+            rid = str(row["Id"])
+            if rid in rows:
+                had_overlap = True
+                continue
+            rows[rid] = row
+        if not batch or len(rows) >= max_total:
+            break
+    else:
+        if len(rows) < max_total:
+            hit_cap = True
+
+    complete = (not had_error) and (not hit_cap) and (not had_overlap) and (len(rows) >= max_total)
+
+    turned_down = store.rejected_ids(host)
+    jobs: List[Dict] = []
+    fetched = 0
+
+    # Check stored IDs BEFORE is_uk_posting so stored UK jobs are never dropped!
+    uk_rows: Dict[str, Dict] = {}
+    for req_id, row in rows.items():
+        url = job_page_url(host, site, req_id)
+        hashed = get_job_id_from_url(url)
+        if hashed in stored_set or is_uk_posting(row):
+            uk_rows[req_id] = row
+
+    reread_items: List[Tuple[str, Dict, str]] = []
+    new_items: List[Tuple[str, Dict, str]] = []
+
+    for req_id, row in uk_rows.items():
+        url = job_page_url(host, site, req_id)
+        hashed = get_job_id_from_url(url)
+        is_stored = hashed in stored_set
+        if hashed in turned_down and not is_stored:
+            continue
+        if hashed in reread_set:
+            reread_items.append((req_id, row, url))
+            continue
+        if hashed in known:
+            jobs.append({
+                "title": clean_whitespace(str(row.get("Title") or "")),
+                "company": company,
+                "location": "United Kingdom",
+                "url": url,
+                "salary": "",
+                "description": "",
+                "_already_in_db": True,
+                "_source_platform": "oracle",
+            })
+            continue
+        new_items.append((req_id, row, url))
+
+    # Execute re-reads BEFORE new-advert backfill
+    for req_id, row, url in reread_items:
+        if state.get("stopped"):
+            jobs.append({
+                "title": clean_whitespace(str(row.get("Title") or "")),
+                "company": company,
+                "location": "United Kingdom",
+                "url": url,
+                "salary": "",
+                "description": "",
+                "_already_in_db": True,
+                "_source_platform": "oracle",
+            })
+            continue
+        data, _ = await _get_json(
+            session,
+            f"{api}/recruitingCEJobRequisitionDetails?expand=all&onlyData=true"
+            f"&finder=ById;Id=%22{req_id}%22,siteNumber={site}",
+            state,
+        )
+        items = (data or {}).get("items") or []
+        job = job_from_detail(items[0], url, company) if items else None
+        if job and job["title"]:
+            job["_is_reread"] = True
+            job["_reread_attempted"] = True
+            jobs.append(job)
+        else:
+            jobs.append({
+                "title": clean_whitespace(str(row.get("Title") or "")),
+                "company": company,
+                "location": "United Kingdom",
+                "url": url,
+                "salary": "",
+                "description": "",
+                "_already_in_db": True,
+                "_reread_attempted": True,
+                "_source_platform": "oracle",
+            })
+
+    for req_id, row, url in new_items:
+        if fetched >= MAX_NEW_DETAILS_PER_SITE or state.get("stopped"):
+            continue
+        fetched += 1
+        data, _ = await _get_json(
+            session,
+            f"{api}/recruitingCEJobRequisitionDetails?expand=all&onlyData=true"
+            f"&finder=ById;Id=%22{req_id}%22,siteNumber={site}",
+            state,
+        )
+        items = (data or {}).get("items") or []
+        job = job_from_detail(items[0], url, company) if items else None
+        if job and job["title"]:
+            jobs.append(job)
+
+    extra: Dict = {"company": company}
+    if hit_cap:
+        extra["capped"] = True
+    store.note_board(
+        "oracle",
+        key,
+        final_status if had_error else 200,
+        uk_jobs=len(uk_rows),
+        extra=extra,
+        complete=complete,
+    )
+    print(f"[Oracle] {company}: {len(uk_rows)} UK jobs listed, {fetched} new adverts read.")
+    return company, jobs

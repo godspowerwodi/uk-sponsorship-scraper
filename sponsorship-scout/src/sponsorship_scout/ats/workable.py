@@ -1,21 +1,261 @@
+"""Workable: one request returns every job at a company with its full advert."""
 import asyncio
-import random
+from typing import Dict, List, Optional, Set, Tuple
+
 import aiohttp
-from typing import List, Tuple, Dict, Optional, Set
+
+from ._polite import USER_AGENT, jitter, retry_after_seconds
 from .html_utils import sanitize_jd_html
-from .salary_utils import extract_gbp_salary, clean_whitespace, normalize_posted_at
+from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted_at
 from ..core.db_cache import get_job_id_from_url
+from ..core.licence_gate import employer_is_licensed
+from ..core.location_filter import is_uk_location
+from ..core.source_store import get_store
 from ..core.sponsorship_filter import excludes_visa_sponsorship, excludes_visa_sponsorship_in_form
 
+MAX_WAIT_SECONDS = 120
+MAX_FORMS_PER_RUN = 60
 
-def _parse_retry_after(resp: aiohttp.ClientResponse, default_seconds: float) -> float:
-    raw = (resp.headers.get("Retry-After") or "").strip()
-    if raw:
+
+async def _get_json(session, url: str, state: Dict, pause: Tuple[float, float]):
+    """Waits the full time Workable asks for, once. A second refusal stops Workable for this run."""
+    for attempt in range(2):
+        if state.get("aborted"):
+            return None, 429
+        await asyncio.sleep(jitter(*pause))
         try:
-            return max(2.0, min(30.0, float(raw)))
-        except ValueError:
-            pass
-    return default_seconds
+            async with session.get(
+                url,
+                headers={"User-Agent": USER_AGENT},
+                timeout=aiohttp.ClientTimeout(total=25),
+            ) as resp:
+                if resp.status == 200:
+                    return await resp.json(content_type=None), 200
+                if resp.status != 429:
+                    return None, resp.status
+                wait = retry_after_seconds(resp.headers, 60)
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+            return None, 0
+        if attempt or wait > MAX_WAIT_SECONDS:
+            state["aborted"] = True
+            print(f"[Workable] Asked to slow down (wait {wait:.0f}s). Leaving the rest for the next run.")
+            return None, 429
+        print(f"[Workable] Asked to wait {wait:.0f}s. Waiting the full time.")
+        await asyncio.sleep(wait)
+    return None, 429
+
+
+def parse_account(
+    data: Dict,
+    company: str,
+    stored_ids: Optional[Set[str]] = None,
+) -> Tuple[List[Dict], bool]:
+    """Parse Workable account payload; returns (jobs, had_overlap)."""
+    stored_set = set(stored_ids or ())
+    jobs: List[Dict] = []
+    seen_codes: Set[str] = set()
+    had_overlap = False
+    raw_items = data.get("jobs") if isinstance(data.get("jobs"), list) else data.get("results")
+    for j in raw_items or []:
+        if not isinstance(j, dict):
+            continue
+        code = str(j.get("shortcode") or "").strip()
+        if not code:
+            continue
+        if code in seen_codes:
+            had_overlap = True
+            continue
+        seen_codes.add(code)
+        url = f"https://apply.workable.com/{company}/j/{code}/"
+        jid = get_job_id_from_url(url)
+        is_stored = jid in stored_set
+        places = [p for p in j.get("locations") or [] if isinstance(p, dict)]
+        uk = [p for p in places if str(p.get("countryCode") or "").upper() == "GB"]
+        if not places and is_uk_location(", ".join(str(j.get(k) or "") for k in ("city", "country"))):
+            uk = [j]
+        if not uk and not is_stored:
+            continue
+        cities = "; ".join(dict.fromkeys(clean_whitespace(str(p.get("city") or "")) for p in uk if p.get("city")))
+        remote = bool(j.get("telecommuting"))
+        if uk:
+            location = f"{cities}, UK{' (Remote)' if remote else ''}" if cities else ("Remote, UK" if remote else "United Kingdom")
+        else:
+            raw_loc = ", ".join(clean_whitespace(str(j.get(k) or "")) for k in ("city", "country") if j.get(k))
+            location = raw_loc or "United Kingdom"
+        description = sanitize_jd_html(j.get("description") or "", is_full_page=False)
+        jobs.append({
+            "title": clean_whitespace(j.get("title") or ""),
+            "company": company,
+            "location": location,
+            "url": url,
+            "salary": extract_gbp_salary(description),
+            "posted_at": normalize_posted_at(j.get("published_on") or j.get("created_at")),
+            "description": description,
+            "_code": code,
+            "_source_platform": "workable",
+        })
+    return jobs, had_overlap
+
+
+async def list_workable_board(
+    session: aiohttp.ClientSession,
+    company: str,
+    all_stored_ids: Optional[Set[str]] = None,
+    state: Optional[Dict] = None,
+    discovery: bool = False,
+    reprobe: bool = False,
+) -> Tuple[str, List[Dict]]:
+    """Phase 1: fetch Workable board listing & validate JSON shape ONCE post-parse."""
+    state = state if state is not None else {}
+    store = get_store()
+    if state.get("aborted"):
+        return company, []
+    data, status = await _get_json(
+        session,
+        f"https://apply.workable.com/api/v1/widget/accounts/{company}?details=true",
+        state,
+        (2.5, 4.0),
+    )
+    if data is None or not isinstance(data, dict) or (
+        not isinstance(data.get("jobs"), list) and not isinstance(data.get("results"), list)
+    ):
+        store.note_board("workable", company, 0 if data is not None else status, complete=False, discovery=discovery, reprobe=reprobe)
+        return company, []
+
+    listed, had_overlap = parse_account(data, company, stored_ids=all_stored_ids)
+    has_next = bool(data.get("nextPage"))
+    complete = (not had_overlap) and (not has_next)
+    raw_items = data.get("jobs") if isinstance(data.get("jobs"), list) else data.get("results")
+    if raw_items:
+        store.note_board("workable", company, 200, uk_jobs=len(listed), complete=complete, discovery=discovery, reprobe=reprobe)
+    else:
+        store.note_board(
+            "workable",
+            company,
+            200,
+            uk_jobs=0 if store.get("workable", company) else None,
+            complete=complete,
+            discovery=discovery,
+            reprobe=reprobe,
+        )
+    return company, listed
+
+
+async def screen_workable_jobs(
+    session: aiohttp.ClientSession,
+    company: str,
+    listed: List[Dict],
+    existing_ids: Optional[Set[str]] = None,
+    all_stored_ids: Optional[Set[str]] = None,
+    reread_ids: Optional[Set[str]] = None,
+    state: Optional[Dict] = None,
+) -> List[Dict]:
+    """Phase 2: run selected re-reads FIRST (propagating stored refusals!), then new-advert form checks."""
+    state = state if state is not None else {}
+    known = set(existing_ids or ())
+    stored_set = known | set(all_stored_ids or ())
+    reread_set = set(reread_ids or ())
+    store = get_store()
+    turned_down = store.rejected_ids("apply.workable.com")
+
+    # Partition so re-reads run BEFORE new-advert form checks
+    reread_items: List[Dict] = []
+    other_items: List[Dict] = []
+    for job in listed:
+        jid = get_job_id_from_url(job["url"])
+        if jid in reread_set:
+            reread_items.append(job)
+        else:
+            other_items.append(job)
+
+    kept: List[Dict] = []
+
+    for job in reread_items:
+        code = job.pop("_code", "")
+        jid = get_job_id_from_url(job["url"])
+        job["_is_reread"] = True
+        if len(str(job.get("description") or "").strip()) < 80:
+            job["_already_in_db"] = True
+            job["_reread_attempted"] = True
+            kept.append(job)
+            continue
+        if excludes_visa_sponsorship(job["description"], title=job["title"]):
+            job["_reread_attempted"] = True
+            job["_confirmed_refusal"] = True
+            job["_refusal_reason"] = "advert refuses sponsorship"
+            kept.append(job)
+            continue
+        if state.get("aborted") or state.get("forms", 0) >= MAX_FORMS_PER_RUN or not code:
+            job["_already_in_db"] = True
+            kept.append(job)
+            continue
+        state["forms"] = state.get("forms", 0) + 1
+        job["_reread_attempted"] = True
+        sections, form_status = await _get_json(
+            session,
+            f"https://apply.workable.com/api/v1/jobs/{code}/form",
+            state,
+            (0.8, 1.4),
+        )
+        if form_status not in (200, 404):
+            job["_already_in_db"] = True
+            kept.append(job)
+            continue
+        fields = (
+            [f for s in sections or [] if isinstance(s, dict) for f in s.get("fields") or []]
+            if isinstance(sections, list)
+            else []
+        )
+        if excludes_visa_sponsorship_in_form(fields, title=job["title"]):
+            job["_confirmed_refusal"] = True
+            job["_refusal_reason"] = "application form refuses sponsorship"
+            print(f"[Workable] Stored job now refuses: {company} - {job['title']} (application form)")
+            kept.append(job)
+            continue
+        kept.append(job)
+
+    for job in other_items:
+        code = job.pop("_code", "")
+        jid = get_job_id_from_url(job["url"])
+        is_stored = jid in stored_set
+        if jid in turned_down and not is_stored:
+            continue
+        if jid in known:
+            job["_already_in_db"] = True
+            kept.append(job)
+            continue
+        if excludes_visa_sponsorship(job["description"], title=job["title"]) or not employer_is_licensed(company):
+            kept.append(job)
+            continue
+        if state.get("aborted") or state.get("forms", 0) >= MAX_FORMS_PER_RUN:
+            state["waiting"] = state.get("waiting", 0) + 1
+            continue
+        state["forms"] = state.get("forms", 0) + 1
+        sections, form_status = await _get_json(
+            session,
+            f"https://apply.workable.com/api/v1/jobs/{code}/form",
+            state,
+            (0.8, 1.4),
+        )
+        if form_status not in (200, 404):
+            state["waiting"] = state.get("waiting", 0) + 1
+            continue
+        fields = (
+            [f for s in sections or [] if isinstance(s, dict) for f in s.get("fields") or []]
+            if isinstance(sections, list)
+            else []
+        )
+        if excludes_visa_sponsorship_in_form(fields, title=job["title"]):
+            if is_stored:
+                job["_confirmed_refusal"] = True
+                job["_refusal_reason"] = "application form refuses sponsorship"
+                kept.append(job)
+            else:
+                store.reject(jid, job["url"], "application form refuses sponsorship")
+                print(f"[Workable] Turned down {company} - {job['title']} (application form refuses sponsorship)")
+            continue
+        kept.append(job)
+    return kept
 
 
 async def fetch_workable(
@@ -23,195 +263,28 @@ async def fetch_workable(
     company: str,
     existing_ids: Optional[Set[str]] = None,
     state: Optional[Dict] = None,
+    all_stored_ids: Optional[Set[str]] = None,
+    reread_ids: Optional[Set[str]] = None,
+    discovery: bool = False,
+    reprobe: bool = False,
 ) -> Tuple[str, List[Dict]]:
-    """
-    Scrape UK-only live jobs from Workable's single-host public API (apply.workable.com).
-    Uses strict sequential pacing, DB-cached detail skipping (reduces Workable requests ~85%),
-    application-form sponsorship screening for brand-new roles, Retry-After backoff, and a
-    shared circuit-breaker when Workable's per-IP window fills.
-    """
-    if state and state.get("aborted"):
+    _, listed = await list_workable_board(
+        session,
+        company,
+        all_stored_ids=all_stored_ids or existing_ids,
+        state=state,
+        discovery=discovery,
+        reprobe=reprobe,
+    )
+    if not listed:
         return company, []
-
-    known_ids = existing_ids or set()
-    jobs: List[Dict] = []
-    seen_codes = set()
-    next_page = None
-    max_pages = 8
-
-    try:
-        hit_429_on_company = False
-        for _ in range(max_pages):
-            if state and state.get("aborted"):
-                break
-
-            payload = {"query": "", "location": [{"countryCode": "GB"}]}
-            if next_page:
-                payload["token"] = next_page
-
-            data = None
-            for attempt in range(2):
-                await asyncio.sleep(random.uniform(0.7, 1.15))
-                async with session.post(
-                    f"https://apply.workable.com/api/v3/accounts/{company}/jobs",
-                    json=payload,
-                    timeout=15,
-                    ssl=False,
-                ) as resp:
-                    if resp.status == 429:
-                        hit_429_on_company = True
-                        wait_s = _parse_retry_after(resp, 8.0 * (attempt + 1)) + random.uniform(0.5, 1.5)
-                        print(f"[Workable] Rate-limited (429) on {company} (attempt {attempt + 1}/2); backing off {wait_s:.1f}s.")
-                        await asyncio.sleep(wait_s)
-                        continue
-                    if resp.status != 200:
-                        data = None
-                        break
-                    hit_429_on_company = False
-                    if state is not None:
-                        state["consecutive_429_companies"] = 0
-                    data = await resp.json()
-                    break
-
-            if not data:
-                if hit_429_on_company and state is not None:
-                    state["consecutive_429_companies"] = state.get("consecutive_429_companies", 0) + 1
-                    if state["consecutive_429_companies"] >= 2:
-                        state["aborted"] = True
-                        print("[Workable] Circuit breaker tripped (2 consecutive rate-limited companies); pausing Workable for this run.")
-                break
-
-            results = data.get("results") or []
-            if not results:
-                break
-
-            for j in results:
-                sc = j.get("shortcode") or ""
-                if not sc or sc in seen_codes:
-                    continue
-                seen_codes.add(sc)
-
-                loc = j.get("location") or {}
-                city = clean_whitespace(loc.get("city") or "")
-                is_remote = bool(j.get("remote")) or str(j.get("workplace") or "").lower() == "remote"
-                if city:
-                    loc_name = f"{city}, UK (Remote)" if is_remote else f"{city}, UK"
-                else:
-                    loc_name = "Remote, UK" if is_remote else "United Kingdom"
-
-                url = f"https://apply.workable.com/{company}/j/{sc}/"
-                already_cached = get_job_id_from_url(url) in known_ids
-                job_entry = {
-                    "title": clean_whitespace(j.get("title") or ""),
-                    "location": loc_name,
-                    "url": url,
-                    "salary": "",
-                    "posted_at": normalize_posted_at(j.get("published") or j.get("published_on")),
-                    "description": "",
-                    "_sc": "" if already_cached else sc,
-                }
-                if already_cached:
-                    job_entry["_already_in_db"] = True
-                jobs.append(job_entry)
-
-            next_page = data.get("nextPage")
-            if not next_page:
-                break
-
-        if not jobs:
-            return company, []
-
-        # Fetch full JD + application form questions sequentially ONLY for brand-new jobs not yet in Supabase
-        consecutive_detail_429 = 0
-        detail_budget = 20  # Preserve Workable's per-IP window across sponsors
-        fetched_details = 0
-        kept_jobs: List[Dict] = []
-        for job in jobs:
-            sc = job.pop("_sc", "")
-            if not sc or fetched_details >= detail_budget or consecutive_detail_429 >= 2 or (state and state.get("aborted")):
-                kept_jobs.append(job)
-                continue
-
-            fetched_details += 1
-            for attempt in range(2):
-                await asyncio.sleep(random.uniform(0.45, 0.8))
-                try:
-                    async with session.get(
-                        f"https://apply.workable.com/api/v2/accounts/{company}/jobs/{sc}",
-                        timeout=10,
-                        ssl=False,
-                    ) as r:
-                        if r.status == 429:
-                            consecutive_detail_429 += 1
-                            wait_s = _parse_retry_after(r, 6.0 * (attempt + 1)) + random.uniform(0.5, 1.5)
-                            print(f"[Workable] Detail 429 on {company}/{sc}; cooling down {wait_s:.1f}s.")
-                            await asyncio.sleep(wait_s)
-                            continue
-                        if r.status == 200:
-                            consecutive_detail_429 = 0
-                            detail = await r.json()
-                            if not job.get("posted_at"):
-                                job["posted_at"] = normalize_posted_at(
-                                    detail.get("published_on") or detail.get("published")
-                                )
-                            parts = []
-                            for field, label in (("description", ""), ("requirements", "Requirements"), ("benefits", "Benefits")):
-                                val = detail.get(field)
-                                if val:
-                                    sec_html = sanitize_jd_html(val, is_full_page=False)
-                                    if sec_html:
-                                        if label and not sec_html.lstrip().lower().startswith(('<h2', '<h3', '<h4')):
-                                            parts.append(f"<h3>{label}</h3>\n{sec_html}")
-                                        else:
-                                            parts.append(sec_html)
-                            full_desc = "\n".join(parts).strip()
-                            if full_desc:
-                                job["description"] = full_desc
-                                job["salary"] = extract_gbp_salary(full_desc)
-                        break
-                except Exception:
-                    break
-
-            # If JD already explicitly excludes sponsorship, drop immediately without a /form request
-            if excludes_visa_sponsorship(job.get("description") or "", title=job.get("title") or ""):
-                continue
-
-            # Check application form questions for hidden no-sponsorship disclaimers (e.g. "unable to offer visa sponsorship")
-            excluded_by_form = False
-            if consecutive_detail_429 < 2 and not (state and state.get("aborted")):
-                for attempt in range(2):
-                    await asyncio.sleep(random.uniform(0.4, 0.7))
-                    try:
-                        async with session.get(
-                            f"https://apply.workable.com/api/v1/jobs/{sc}/form",
-                            timeout=10,
-                            ssl=False,
-                        ) as rf:
-                            if rf.status == 429:
-                                consecutive_detail_429 += 1
-                                wait_s = _parse_retry_after(rf, 6.0 * (attempt + 1)) + random.uniform(0.5, 1.5)
-                                print(f"[Workable] Form 429 on {company}/{sc}; cooling down {wait_s:.1f}s.")
-                                await asyncio.sleep(wait_s)
-                                continue
-                            if rf.status == 200:
-                                consecutive_detail_429 = 0
-                                form_sections = await rf.json()
-                                form_fields = []
-                                if isinstance(form_sections, list):
-                                    for sec in form_sections:
-                                        if isinstance(sec, dict) and isinstance(sec.get("fields"), list):
-                                            form_fields.extend(sec["fields"])
-                                if excludes_visa_sponsorship_in_form(form_fields, title=job.get("title") or ""):
-                                    excluded_by_form = True
-                                    print(f"[Workable] Excluded {company} - {job.get('title')} (application form excludes visa sponsorship)")
-                            break
-                    except Exception:
-                        break
-
-            if not excluded_by_form:
-                kept_jobs.append(job)
-
-        return company, kept_jobs
-    except Exception:
-        pass
-    return company, []
+    kept = await screen_workable_jobs(
+        session,
+        company,
+        listed,
+        existing_ids=existing_ids,
+        all_stored_ids=all_stored_ids,
+        reread_ids=reread_ids,
+        state=state,
+    )
+    return company, kept

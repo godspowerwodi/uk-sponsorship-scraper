@@ -2,7 +2,7 @@ import asyncio
 import os
 import random
 import re
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 import aiohttp
 from .html_utils import sanitize_jd_html
 from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted_at
@@ -10,7 +10,6 @@ from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted
 REED_SEARCH_URL = "https://www.reed.co.uk/api/1.0/search"
 REED_DETAIL_URL = "https://www.reed.co.uk/api/1.0/jobs"
 
-# Targeted UK Skilled Worker high-demand queries (direct employers only via postedByDirectEmployer=true)
 REED_QUERIES = [
     "visa sponsorship",
     "skilled worker sponsorship",
@@ -59,7 +58,6 @@ REED_QUERIES = [
 
 MAX_UNCACHED_DETAILS_PER_RUN = 450
 
-# Strict third-party recruitment agency / staffing firm exclusion patterns
 AGENCY_NAME_RE = re.compile(
     r"\b(?:"
     r"recruitment|recruiting|recruiters?|staffing|resourcing|headhunt(?:ing|ers?)|"
@@ -116,23 +114,31 @@ def _parse_reed_date_ddmmyyyy(raw: str) -> str:
     return f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
 
 
-async def fetch_reed_api(session: aiohttp.ClientSession, search_terms: List[str]) -> Tuple[str, List[Dict]]:
-    """
-    Fetch direct-employer UK roles from the official Reed.co.uk Jobseeker API (1.0).
-    Requires REED_API_KEY env var; skips gracefully when unset.
-    Excludes third-party recruitment agencies; every role is still verified against the
-    UK Home Office Register of Licensed Sponsors by core/engine.py.
-    """
+async def fetch_reed_api(
+    session: aiohttp.ClientSession,
+    search_terms: List[str],
+    reread_budget=None,
+    all_stored_ids: Optional[Set[str]] = None,
+) -> Tuple[str, List[Dict]]:
+    """Fetch direct-employer UK roles from the official Reed.co.uk Jobseeker API (1.0)."""
     api_key = (os.environ.get("REED_API_KEY") or "").strip()
     if not api_key:
         print("[Reed API] REED_API_KEY not set — skipping Reed API.")
         return "Reed API", []
 
     from ..core.db_cache import get_existing_job_ids_with_desc, get_job_id_from_url
+    from ..core.licence_gate import employer_is_licensed
+    from ..core.source_store import get_store
+
+    store = get_store()
+    existing_ids = get_existing_job_ids_with_desc("reed.co.uk")
+    stored_set = existing_ids | set(all_stored_ids or ())
 
     auth = aiohttp.BasicAuth(login=api_key, password="")
     by_id: Dict[str, Dict] = {}
     rate_limited = False
+    had_listing_error = False
+    last_error_status = 0
 
     for kw in REED_QUERIES:
         if rate_limited:
@@ -143,30 +149,40 @@ async def fetch_reed_api(session: aiohttp.ClientSession, search_terms: List[str]
             "postedByDirectEmployer": "true",
         }
         try:
-            async with session.get(REED_SEARCH_URL, params=params, auth=auth, timeout=15, ssl=False) as resp:
+            async with session.get(REED_SEARCH_URL, params=params, auth=auth, timeout=15) as resp:
                 if resp.status in (401, 403):
+                    store.note_board("reed", "api", resp.status, complete=False)
                     print(f"[Reed API] Auth failed (HTTP {resp.status}) — check REED_API_KEY.")
                     return "Reed API", []
                 if resp.status == 429:
                     rate_limited = True
+                    had_listing_error = True
+                    last_error_status = 429
                     print("[Reed API] Rate-limited (429); stopping search queries for this run.")
                     break
                 if resp.status != 200:
+                    had_listing_error = True
+                    last_error_status = resp.status
                     continue
-                payload = await resp.json()
-                results = payload.get("results") if isinstance(payload, dict) else []
-                for item in results or []:
+                payload = await resp.json(content_type=None)
+                if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+                    had_listing_error = True
+                    last_error_status = 0
+                    continue
+                for item in payload["results"]:
                     if not isinstance(item, dict):
                         continue
                     jid = str(item.get("jobId") or "").strip()
                     if not jid or jid in by_id:
                         continue
-                    employer = clean_whitespace(item.get("employerName") or "")
-                    if is_recruitment_agency(employer):
-                        continue
-                    title = clean_whitespace(item.get("jobTitle") or "")
                     url = clean_whitespace(item.get("jobUrl") or "").split("?", 1)[0]
+                    title = clean_whitespace(item.get("jobTitle") or "")
                     if not title or not url:
+                        continue
+                    hashed = get_job_id_from_url(url)
+                    is_stored = hashed in stored_set
+                    employer = clean_whitespace(item.get("employerName") or "")
+                    if not is_stored and is_recruitment_agency(employer):
                         continue
                     loc = clean_whitespace(item.get("locationName") or "")
                     location = f"{loc}, UK" if loc and "uk" not in loc.lower() else (loc or "United Kingdom")
@@ -183,57 +199,105 @@ async def fetch_reed_api(session: aiohttp.ClientSession, search_terms: List[str]
                         "closing_date": closing,
                         "posted_at": posted_at,
                         "_reed_id": jid,
+                        "_source_platform": "reed",
                     }
         except Exception:
+            had_listing_error = True
+            last_error_status = 0
             continue
         await asyncio.sleep(random.uniform(0.25, 0.5))
+
+    is_complete = (not had_listing_error) and (not rate_limited)
+    store.note_board(
+        "reed",
+        "api",
+        last_error_status if not is_complete else 200,
+        uk_jobs=len(by_id),
+        complete=is_complete,
+    )
 
     if not by_id:
         print("[Reed API] Found 0 direct-employer candidates.")
         return "Reed API", []
 
-    # Prefetch existing Reed job IDs (ID-only query = minimal Supabase egress; all new rows fetch full JD)
-    existing_ids = get_existing_job_ids_with_desc("reed.co.uk")
+    turned_down = store.rejected_ids("reed.co.uk")
+    listed_cached_ids = [
+        get_job_id_from_url(j["url"])
+        for j in by_id.values()
+        if get_job_id_from_url(j["url"]) in existing_ids
+    ]
+    selected_rereads: Set[str] = (
+        set(reread_budget.select_for_platform("reed", listed_cached_ids))
+        if reread_budget is not None
+        else set()
+    )
+
     cached_jobs: List[Dict] = []
+    reread_jobs: List[Dict] = []
     to_fetch: List[Dict] = []
+    unlicensed = remembered = 0
 
     for job in by_id.values():
-        if get_job_id_from_url(job["url"]) in existing_ids:
+        hashed = get_job_id_from_url(job["url"])
+        is_stored = hashed in stored_set
+        if hashed in turned_down and not is_stored:
+            remembered += 1
+            continue
+        if hashed in selected_rereads:
+            job["_is_reread"] = True
+            reread_jobs.append(job)
+            continue
+        if hashed in existing_ids:
             job.pop("_reed_id", None)
             job["_already_in_db"] = True
             cached_jobs.append(job)
-        else:
-            to_fetch.append(job)
+            continue
+        if not employer_is_licensed(job["company"]):
+            unlicensed += 1
+            continue
+        to_fetch.append(job)
 
     sem = asyncio.Semaphore(5)
     fetched_jobs: List[Dict] = []
 
     async def fetch_detail(job: Dict):
         rid = job.pop("_reed_id", "")
+        is_reread = bool(job.get("_is_reread"))
         if not rid or rate_limited:
+            if is_reread:
+                job["_already_in_db"] = True
+                cached_jobs.append(job)
             return
         async with sem:
             await asyncio.sleep(random.uniform(0.18, 0.38))
+            if is_reread:
+                job["_reread_attempted"] = True
             try:
-                async with session.get(f"{REED_DETAIL_URL}/{rid}", auth=auth, timeout=12, ssl=False) as r:
+                async with session.get(f"{REED_DETAIL_URL}/{rid}", auth=auth, timeout=12) as r:
                     if r.status == 200:
-                        detail = await r.json()
-                        raw_desc = detail.get("jobDescription") or ""
-                        clean_desc = sanitize_jd_html(raw_desc, is_full_page=False)
-                        if clean_desc and len(clean_desc) >= 80:
-                            job["description"] = clean_desc
-                            if not job["salary"]:
-                                job["salary"] = extract_gbp_salary(clean_desc)
-                            fetched_jobs.append(job)
+                        detail = await r.json(content_type=None)
+                        if isinstance(detail, dict):
+                            raw_desc = detail.get("jobDescription") or ""
+                            clean_desc = sanitize_jd_html(raw_desc, is_full_page=False)
+                            if clean_desc and len(clean_desc) >= 80:
+                                job["description"] = clean_desc
+                                if not job["salary"]:
+                                    job["salary"] = extract_gbp_salary(clean_desc)
+                                fetched_jobs.append(job)
+                                return
             except Exception:
                 pass
+            if is_reread:
+                job["_already_in_db"] = True
+                cached_jobs.append(job)
 
+    if reread_jobs:
+        await asyncio.gather(*(fetch_detail(j) for j in reread_jobs))
     await asyncio.gather(*(fetch_detail(j) for j in to_fetch[:MAX_UNCACHED_DETAILS_PER_RUN]))
 
-    # NEVER save un-fetched Reed roles with truncated search snippets; remaining candidates are fetched on subsequent runs
     combined = fetched_jobs + cached_jobs
     print(
-        f"[Reed API] Found {len(by_id)} direct-employer roles -> "
+        f"[Reed API] Found {len(by_id)} direct-employer roles: {unlicensed} without a licence and {remembered} turned down before -> "
         f"{len(fetched_jobs)} full JDs fetched (cap {MAX_UNCACHED_DETAILS_PER_RUN}) + {len(cached_jobs)} cached."
     )
     return "Reed API", combined
