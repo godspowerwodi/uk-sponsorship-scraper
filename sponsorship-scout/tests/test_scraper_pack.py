@@ -2283,25 +2283,39 @@ class ReReadAndCompletenessTests(Base):
         run(teaching_vacancies.fetch_teaching_vacancies(s_tv, []))
         self.assertFalse(self.store.read_since("portal", "teaching-vacancies.service.gov.uk", ago(days=2)))
 
-        # Cross-page overlap and missing total on jobs.ac.uk & Teaching Vacancies fail closed (complete=False)!
+        # Cross-page overlap on Teaching Vacancies fails closed (complete=False) on an isolated store!
         tv_dup_p1 = '<html><body><main>2 jobs found<a href="/jobs/math-teacher-1">Math</a></main></body></html>'
         tv_dup_p2 = '<html><body><main>2 jobs found<a href="/jobs/math-teacher-1">Math</a><a href="/jobs/chem-teacher-2">Chem</a></main></body></html>'
-        self.store = SourceStore()
-        set_store(self.store)
+        dup_store = SourceStore()
+        set_store(dup_store)
         s_tv_dup = FakeSession(lambda u, p: FakeResponse(200, tv_dup_p1 if "page=1" in u else (tv_dup_p2 if "page=2" in u else '<html><body><main>0 jobs found</main></body></html>')))
         run(teaching_vacancies.fetch_teaching_vacancies(s_tv_dup, []))
-        self.assertFalse(self.store.read_since("portal", "teaching-vacancies.service.gov.uk", ago(days=2)))
+        self.assertFalse(dup_store.read_since("portal", "teaching-vacancies.service.gov.uk", ago(days=2)))
+        # Restore main self.store so jobs.ac.uk and teaching_vacancies shell results remain intact for deletion check!
+        set_store(self.store)
 
-        # TracJobs HTML-200 shell mid-listing + 1,340-page ceiling (> NHS_CEILING_JOBS -> complete=False, capped=True)!
+        # TracJobs mid-listing HTML-200 shell (page 1 OK, page 2 Cloudflare shell) -> complete=False!
+        nhs_p1 = (
+            '<html><body><h1>50 jobs found</h1><ul class="nhsuk-list search-results">'
+            '<li data-test="search-result"><a data-test="search-result-job-title" href="/candidate/jobadvert/C1">Nurse</a></li></ul></body></html>'
+        )
+        s_nhs_shell = FakeSession(lambda u, p: FakeResponse(200, nhs_p1 if "page=1&" in u or u.endswith("page=1") else shell))
+        run(tracjobs.fetch_tracjobs(s_nhs_shell, []))
+        self.assertFalse(any(self.store.read_since("tracjobs", f"slice_{i}", ago(days=2)) for i in (0, 1, 2)))
+
+        # TracJobs 1,340-page ceiling (> NHS_CEILING_JOBS -> complete=False, capped=True)!
         nhs_ceiling_p1 = (
             '<html><body><h1>15,000 jobs found</h1><ul class="nhsuk-list search-results">'
             '<li data-test="search-result"><a data-test="search-result-job-title" href="/candidate/jobadvert/C1">Nurse</a></li></ul></body></html>'
         )
+        ceil_store = SourceStore()
+        set_store(ceil_store)
         s_nhs_ceil = FakeSession(lambda u, p: FakeResponse(200, nhs_ceiling_p1 if "page=1" in u else '<html><body><ul class="nhsuk-list search-results"></ul></body></html>'))
         self.swap(tracjobs, "MAX_NHS_JOBS", 9000)
         run(tracjobs.fetch_tracjobs(s_nhs_ceil, []))
-        self.assertTrue(self.store.get("tracjobs", "nhs_england")["extra"].get("capped"))
-        self.assertFalse(any(self.store.read_since("tracjobs", f"slice_{i}", ago(days=2)) for i in (0, 1, 2)))
+        self.assertTrue(ceil_store.get("tracjobs", "nhs_england")["extra"].get("capped"))
+        self.assertFalse(any(ceil_store.read_since("tracjobs", f"slice_{i}", ago(days=2)) for i in (0, 1, 2)))
+        set_store(self.store)
 
         # Verify send_to_supabase preserves unseen jobs past 26h/84h when portals failed with HTML-200 shells!
         stored_portals = [
@@ -2511,6 +2525,26 @@ class LocationAndD1ParityTests(Base):
             "London, UK & US",
             "London, UK / US",
             "London, United Kingdom & Ireland",
+            # Round 2 B1.1: UK hyphenated towns, County Durham, and '(ON-SITE)' must NEVER trip state codes!
+            "STOKE-ON-TRENT, UK",
+            "BARROW-IN-FURNESS, UK",
+            "DARLINGTON, CO DURHAM, UK",
+            "London, UK (ON-SITE)",
+            # Round 2 B1.2: Comma & 'and' multi-location lists with UK component
+            "London, UK, Dublin, Ireland",
+            "London, United Kingdom, New York, United States",
+            "London, UK and New York, USA",
+            "UK, Ireland",
+            "London, New York, Remote",
+            "London and New York",
+            # Round 2 B1.3: UK towns sharing a foreign name with explicit UK marker
+            "Perth, UK",
+            "Perth, Scotland",
+            "Boston, Lincolnshire, UK",
+            "Waterloo, London, UK",
+            "Wellington, Somerset, UK",
+            "UK and Ireland",
+            "London, UK, EMEA",
         ]
         for b_loc in b1_locs:
             self.assertTrue(engine.is_uk_location(b_loc, url="https://boards.greenhouse.io/acme/jobs/1"), f"is_uk_location must accept {b_loc!r}")
@@ -2549,6 +2583,26 @@ class LocationAndD1ParityTests(Base):
         self.assertEqual(len(db_b1.db["jobs"]), len(b1_locs))
         self.assertTrue(all(r["created_at"] == "2026-12-20T10:00:00+00:00" for r in db_b1.db["jobs"]))
         self.assertEqual(len(sync_d1.prepare_uk_records(db_b1.db["jobs"], "2026-12-30")), len(b1_locs))
+
+        # 2c. Base-vs-new non-regression comparison: every legitimate UK string accepted by the original base filter
+        #     MUST still be accepted by is_uk_location() AND survive _normalize_stored_location_for_d1()!
+        base_uk_corpus = b1_locs + [
+            "London", "Manchester", "Edinburgh", "Cardiff", "Glasgow", "Bristol", "Leeds", "Sheffield",
+            "Birmingham", "Oxford", "Cambridge", "Reading", "Brighton", "Nottingham", "Leicester",
+            "EC2A 4NE", "SW1A 1AA", "M1 1AE", "EH1 1YZ",
+            "Remote - UK", "Remote - UK / EMEA", "London, UK; Berlin, Germany", "Munich - London",
+            "London / Berlin", "London; New York", "United Kingdom", "England", "Scotland", "Wales",
+            "Northern Ireland", "Greater London", "Greater Manchester", "West Midlands", "Tyne and Wear",
+            "Stoke-on-Trent", "Canary Wharf", "Shoreditch", "Croydon", "Milton Keynes", "Milton Keynes, UK",
+            "Perth, UK", "Boston, UK", "Waterloo, UK", "Wellington, UK", "Melbourne, Derbyshire, UK",
+            "Portland, Dorset, UK", "London, UK (Hybrid)", "Manchester, UK (On-Site)",
+            "London, United Kingdom; Amsterdam, Netherlands", "Bristol, England, United Kingdom",
+        ]
+        for uk_str in base_uk_corpus:
+            self.assertTrue(engine.is_uk_location(uk_str, url="https://boards.greenhouse.io/acme/jobs/1"), f"Base UK string regressed on insert: {uk_str!r}")
+            norm_u, is_f = engine._normalize_stored_location_for_d1(uk_str, uk_str, "https://boards.greenhouse.io/acme/jobs/1", company="Acme Ltd")
+            self.assertFalse(is_f, f"Base UK string regressed on stored path: {uk_str!r}")
+            self.assertTrue(norm_u)
 
         # 3. Foreign relocations MUST be rejected on BOTH insert (is_uk_location) AND stored path (NEVER relabelled as UK!)
         all_50_us_codes = (

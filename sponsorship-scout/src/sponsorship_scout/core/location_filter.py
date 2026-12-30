@@ -107,18 +107,20 @@ _FOREIGN_RE = re.compile(
     re.IGNORECASE,
 )
 
-# US 2-letter state codes (case-sensitive UPPERCASE after comma, dash, slash, or '(' — safe against lowercase 'in', 'or', 'and/or')
+# US/CA/AU 2-3 letter state/province codes — matched ONLY as a complete standalone token!
+# Never matches inside hyphenated UK towns ('STOKE-ON-TRENT', 'BARROW-IN-FURNESS'),
+# work modes ('(ON-SITE)'), or UK county abbreviations ('DARLINGTON, CO DURHAM, UK').
 _US_STATE_CODE_RE = re.compile(
     r'(?:,\s*|\s*[-–—/]\s*|\()(?:'
     r'AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|'
     r'MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|'
     r'SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|ON|QC|BC|AB|NSW|QLD|VIC'
-    r')(?:\b|\))'
+    r')(?=$|[,;\)/|]|\s+[-–—]\s|\s+\d{5}\b|\s+\(|\s+(?:USA?|United\s+States|Canada|Australia)\b)'
 )
 
 # Case-sensitive bare 'US' country code (e.g. 'Cambridge, US', 'London/US', 'London (US)'; never lowercase English 'us')
 _BARE_US_CODE_RE = re.compile(
-    r'(?:^|,\s*|\s*[-–—/]\s*|\()US(?=$|[\s,;\-/|)])'
+    r'(?:^|,\s*|\s*[-–—/]\s*|\()US(?=$|[,;\)/|]|\s+[-–—]\s|\s+\()'
 )
 
 # Detects '<city> - <STATE/US>' or '<city> / <STATE/US>' or '<US> - <city>' so slash/dash splitting never tears them apart
@@ -190,6 +192,11 @@ _COMMA_FOREIGN_HUB_CITY_RE = re.compile(
     re.IGNORECASE,
 )
 
+_COMMA_NEUTRAL_MODE_RE = re.compile(
+    r'^(?:remote|hybrid|on[\s-]?site|onsite|flexible)$',
+    re.IGNORECASE,
+)
+
 # Safe UK place phrases whose words collide with foreign names (stripped ONLY before foreign checks)
 _SAFE_UK_PHRASE_RE = re.compile(
     r'\b(?:northern\s+ireland|canada\s+water)\b|\bvictoria(?=\s*,\s*london\b)',
@@ -198,10 +205,13 @@ _SAFE_UK_PHRASE_RE = re.compile(
 
 # Primary multi-location delimiters (case-sensitive on 'or'/'Or' so Oregon ', OR' NEVER splits!)
 _PRIMARY_MULTI_LOC_SPLIT_RE = re.compile(
-    r'[;|]+|(?<![,(\-/])\s+(?:or|Or|OR(?=\s+[A-Z][a-z]))\s+|\s*&\s*'
+    r'[;|]+|(?<![,(\-/])\s+(?:or|Or|OR(?=\s+[A-Z][a-z]))\s+|\s+(?:and|And)\s+|\s*&\s*'
 )
 _SECONDARY_MULTI_LOC_SPLIT_RE = re.compile(r'\s+[-–—]\s+|\s*/\s*')
-_TYNE_AMP_WEAR_RE = re.compile(r'\btyne\s*&\s*wear\b', re.IGNORECASE)
+_UK_COMPOUND_AND_RE = re.compile(
+    r'\b(tyne)\s*(?:and|&)\s*(wear)\b|\b(brighton)\s*(?:and|&)\s*(hove)\b',
+    re.IGNORECASE,
+)
 
 # Org-unit / reporting-group tags appended by ATS feeds (e.g. "Warsaw; Group - London")
 # that describe the parent office/org rather than the job's actual physical location.
@@ -220,9 +230,12 @@ def _split_multi_locations(raw: str) -> list:
     """Split multi-office location strings cleanly without tearing US state codes (', OR', ' - MA', ' / NC') or 'Tyne & Wear'."""
     if not raw:
         return []
-    # Preserve 'Tyne & Wear' across '&' splitting
-    protected = _TYNE_AMP_WEAR_RE.sub("Tyne and Wear", raw)
-    primary = [p.strip() for p in _PRIMARY_MULTI_LOC_SPLIT_RE.split(protected) if p.strip()]
+    # Preserve UK compound names ('Tyne & Wear', 'Tyne and Wear', 'Brighton & Hove') across 'and'/'&' splitting
+    protected = _UK_COMPOUND_AND_RE.sub(
+        lambda m: f"{m.group(1) or m.group(3)}__AND__{m.group(2) or m.group(4)}",
+        raw,
+    )
+    primary = [p.replace("__AND__", " and ").strip() for p in _PRIMARY_MULTI_LOC_SPLIT_RE.split(protected) if p.strip()]
     out = []
     for piece in primary:
         if _SECONDARY_MULTI_LOC_SPLIT_RE.search(piece):
@@ -239,9 +252,9 @@ def _split_multi_locations(raw: str) -> list:
 
 
 def _is_comma_multi_hub_uk(raw: str) -> bool:
-    """True for comma-separated global hub lists like 'London, New York' or 'London, Paris, Berlin'.
+    """True for comma-separated global hub lists like 'London, New York' or 'London, New York, Remote'.
 
-    Never matches city+state/country pairs like 'London, Kentucky', 'London, ON', or 'Durham, New Hampshire'.
+    Never matches city+state/country pairs like 'London, Kentucky', 'London, Ontario', or 'Durham, New Hampshire'.
     """
     parts = [p.strip() for p in raw.split(",") if p.strip()]
     if len(parts) < 2:
@@ -249,11 +262,19 @@ def _is_comma_multi_hub_uk(raw: str) -> bool:
     has_uk_hub = any(_COMMA_UK_HUB_RE.match(p) for p in parts)
     if not has_uk_hub:
         return False
-    return all(_COMMA_UK_HUB_RE.match(p) or _COMMA_FOREIGN_HUB_CITY_RE.match(p) for p in parts)
+    return all(
+        _COMMA_UK_HUB_RE.match(p) or _COMMA_FOREIGN_HUB_CITY_RE.match(p) or _COMMA_NEUTRAL_MODE_RE.match(p)
+        for p in parts
+    )
 
 
 def _single_segment_is_uk(seg: str) -> bool:
-    """Return True iff one location segment is cleanly UK without foreign contradiction."""
+    """Return True iff one location segment is cleanly UK.
+
+    An explicit UK country/nation marker (after stripping 'New South Wales'/'New England') or UK postcode
+    always outweighs homonym town names ('Perth, UK', 'Boston, Lincolnshire, UK', 'Waterloo, London, UK',
+    'Wellington, Somerset, UK', 'London, UK, EMEA', 'London, UK, Dublin, Ireland').
+    """
     s = (seg or "").strip(" ,;-–—")
     if not s:
         return False
@@ -262,19 +283,21 @@ def _single_segment_is_uk(seg: str) -> bool:
 
     # Strip non-UK homonyms ONLY for UK pattern detection (never erase foreign markers!)
     uk_view = _NON_UK_HOMONYM_RE.sub("", s)
-    foreign_view = _strip_safe_uk_phrases_for_foreign(s)
 
+    # 1. Explicit UK country/nation marker or UK postcode ALWAYS wins (matching original base behaviour!)
+    if _UK_COUNTRY_RE.search(uk_view):
+        return True
+    if _UK_POSTCODE_RE.search(uk_view):
+        return True
+
+    # 2. Without an explicit UK country marker or postcode, require zero foreign contradiction
+    foreign_view = _strip_safe_uk_phrases_for_foreign(s)
     has_foreign = (
         bool(_NON_UK_HOMONYM_RE.search(s))
         or bool(_US_STATE_CODE_RE.search(s))
         or bool(_BARE_US_CODE_RE.search(s))
         or bool(_FOREIGN_RE.search(foreign_view))
     )
-
-    if _UK_COUNTRY_RE.search(uk_view) and not has_foreign:
-        return True
-    if _UK_POSTCODE_RE.search(uk_view) and not has_foreign:
-        return True
     if not has_foreign and _UK_CITY_REGION_RE.search(uk_view):
         return True
     return False

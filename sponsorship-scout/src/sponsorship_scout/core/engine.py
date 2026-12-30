@@ -210,11 +210,14 @@ def _has_us_washington_signal(text: str) -> bool:
 
 
 def _segment_has_foreign_veto(seg: str) -> bool:
-    """Foreign veto protecting Step 1 against US/CA homonyms while preserving Northern Ireland & UK Washington."""
+    """Foreign veto protecting Step 1 against US/CA homonyms while letting explicit UK markers/postcodes win."""
     s = (seg or "").strip()
     if not s:
         return False
     if _is_comma_multi_hub_uk(s):
+        return False
+    uk_view = _NON_UK_HOMONYM_RE.sub("", s)
+    if _UK_COUNTRY_RE.search(uk_view) or _UK_POSTCODE_RE.search(uk_view):
         return False
     s_foreign = _strip_safe_uk_phrases_for_foreign(s)
     if _NON_UK_HOMONYM_RE.search(s):
