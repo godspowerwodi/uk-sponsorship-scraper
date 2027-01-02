@@ -505,7 +505,7 @@ def _normalize_org_text(text: str) -> str:
     s = _fold_punctuation(text)
     s = _HR_SUFFIX_RE.sub("", s).strip()
     s = re.sub(r"\bnational\s+health\s+service\b", "nhs", s)
-    s = re.sub(r"\bnhs\s+foundation\s+trust\b", "nhs trust", s)
+    s = re.sub(r"\b(?:nhs\s+foundation|foundation\s+nhs)\s+trust\b", "nhs trust", s)
     s = re.sub(r"\s*&\s*", " and ", s)
     s = re.sub(r"\s+", " ", s).strip(" ,;-")
     if s.startswith("the ") and len(s) > 4:
@@ -660,7 +660,7 @@ class _SponsorIndex:
                 self.legal_norm_to_core.setdefault(legal_norm, set()).add(legal_core)
 
             if re.search(r"\bnhs\b", legal_core) and re.search(r"\btrust$", legal_core):
-                omitted_nhs = re.sub(r"\bnhs\s+trust$", "trust", legal_core).replace("'", "")
+                omitted_nhs = re.sub(r"\b(?:foundation\s+)?nhs\s+trust$", "trust", legal_core).replace("'", "")
                 if omitted_nhs != legal_core and len(re.findall(r"[a-z0-9]+", omitted_nhs)) >= 3:
                     self.nhs_trust_cores.setdefault(omitted_nhs, {}).setdefault(legal_core, set()).update(rset)
 

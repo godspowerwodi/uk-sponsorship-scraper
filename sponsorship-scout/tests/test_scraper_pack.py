@@ -3182,6 +3182,7 @@ class MatcherHydrationNhsAndAggregatorTests(Base):
             "oxford health nhs foundation trust": {"Skilled Worker"},
             "royal cornwall hospitals nhs trust": {"Skilled Worker"},
             "somerset university hospitals nhs foundation trust": {"Skilled Worker", "Global Business Mobility"},
+            "birmingham & solihull mental health foundation nhs trust": {"Skilled Worker"},
             "imperial college healthcare nhs trust": {"Skilled Worker"},
             "kings college hospital nhs foundation trust": {"Skilled Worker"},
             "university college london hospitals nhs foundation trust": {"Skilled Worker"},
@@ -3199,6 +3200,27 @@ class MatcherHydrationNhsAndAggregatorTests(Base):
         self.assertEqual(
             uk_sponsors.match_sponsor("Oxford Health Foundation Trust", sponsors),
             ("licensed", ["Skilled Worker"]),
+        )
+        # Inverted 'Foundation NHS Trust' register entry (matching live GOV.UK register spelling)
+        for bs_variant in (
+            "Birmingham and Solihull Mental Health Foundation Trust",
+            "Birmingham & Solihull Mental Health Foundation Trust",
+            "Birmingham and Solihull Mental Health NHS Foundation Trust",
+            "Birmingham and Solihull Mental Health Trust",
+        ):
+            self.assertEqual(
+                uk_sponsors.match_sponsor(bs_variant, sponsors),
+                ("licensed", ["Skilled Worker"]),
+                bs_variant,
+            )
+        # Collision guard on inverted Foundation NHS Trust when a private entity trades as the 'Foundation Trust' spelling
+        sponsors_bs_clash = {
+            "birmingham & solihull mental health foundation nhs trust": {"Skilled Worker"},
+            "unrelated corp ltd t/a birmingham and solihull mental health foundation trust": {"Skilled Worker"},
+        }
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Birmingham and Solihull Mental Health Foundation Trust", sponsors_bs_clash),
+            ("ambiguous", []),
         )
         # Narrow college exception for hospital/healthcare NHS trusts
         for hospital_trust in (
