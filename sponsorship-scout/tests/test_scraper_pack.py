@@ -1,4 +1,6 @@
 import asyncio
+import contextlib
+import io
 import json
 import os
 import re
@@ -1458,6 +1460,7 @@ class EngineTests(Base):
 
     def test_greenhouse_mass_mismatch_and_per_portal_breaker_abort_before_writes(self):
         # 1. Global >15% revocation across 50 stored Greenhouse jobs -> aborts BEFORE store.save() or send_to_supabase()
+        #    and prints stored-revocation-only top20 absent employers (never polluted by brand-new absent jobs!).
         stored_50 = [
             {"id": jid(f"https://boards.greenhouse.io/bad{i}/jobs/1"), "title": "Eng", "company": f"Revoked Co {i} Ltd",
              "location": "London, UK", "url": f"https://boards.greenhouse.io/bad{i}/jobs/1", "visa_routes": "Skilled Worker",
@@ -1465,28 +1468,77 @@ class EngineTests(Base):
             for i in range(50)
         ]
         db = FakeSupabase(jobs=list(stored_50))
-        items = [self.job(r["url"], comp=r["company"]) for r in stored_50]
-        with self.assertRaises(SystemExit):
+        brand_new_absent = [
+            self.job(f"https://boards.greenhouse.io/newbad/{i}", comp="Brand New Unlicensed Ltd")
+            for i in range(100)
+        ]
+        items = [self.job(r["url"], comp=r["company"]) for r in stored_50] + brand_new_absent
+        with self.assertRaises(SystemExit) as cm:
             self.go({("greenhouse", "acme"): items}, {"acme"}, sponsors={"acme limited": {"Skilled Worker"}}, db=db)
+        msg = str(cm.exception)
+        self.assertIn("Global revocation share tripped: 50/50", msg)
+        self.assertIn("Top absent:", msg)
+        self.assertIn("Revoked Co", msg)
+        self.assertNotIn("Brand New Unlicensed Ltd", msg)
         self.assertIsNone(self.store.get_meta("register_count").get("count"))
 
-        # 2. Single-portal jobs.ac.uk >25% across >=20 checked and >=3 employers while global <15% -> aborts!
-        uni_rows = [
-            {"id": jid(f"https://www.jobs.ac.uk/job/{i}"), "title": "Lecturer", "company": f"Unlisted Uni {i % 5}",
+        # 2. Single-portal jobs.ac.uk >25% across >=20 checked and >=3 employers while global <=15% ->
+        #    quarantines ONLY jobs.ac.uk, logs absent/checked counts + top20, preserves stored rows as touches
+        #    (even if present in history & duplicated in incoming rows!), writes zero rejected_jobs,
+        #    keeps newly scraped absent jobs excluded, and lets healthy portals succeed!
+        old_seen = ago(hours=6)
+        uni_absent_rows = [
+            {"id": jid(f"https://www.jobs.ac.uk/job/{i}"), "title": "Lecturer", "company": f"Unlisted Uni {i % 4}",
              "location": "London, UK", "url": f"https://www.jobs.ac.uk/job/{i}", "visa_routes": "Skilled Worker",
-             "description": LONG, "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": ago(hours=2)}
+             "description": LONG, "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": old_seen}
             for i in range(20)
+        ]
+        uni_ok_rows = [
+            {"id": jid(f"https://www.jobs.ac.uk/job/ok-{i}"), "title": "Researcher", "company": f"Licensed Uni {i % 2}",
+             "location": "London, UK", "url": f"https://www.jobs.ac.uk/job/ok-{i}", "visa_routes": "Skilled Worker",
+             "description": LONG, "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": old_seen}
+            for i in range(10)
         ]
         gh_ok_rows = [
             {"id": jid(f"https://boards.greenhouse.io/acme/jobs/{i}"), "title": "Eng", "company": "Acme Limited",
              "location": "London, UK", "url": f"https://boards.greenhouse.io/acme/jobs/{i}", "visa_routes": "Skilled Worker",
-             "description": LONG, "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": ago(hours=2)}
+             "description": LONG, "created_at": "2026-12-20T10:00:00+00:00", "last_seen_at": old_seen}
             for i in range(200)
         ]
-        db2 = FakeSupabase(jobs=uni_rows + gh_ok_rows)
-        all_items = [self.job(r["url"], comp=r["company"]) for r in uni_rows + gh_ok_rows]
-        with self.assertRaises(SystemExit):
-            self.go({("greenhouse", "acme"): all_items}, {"acme"}, sponsors={"acme limited": {"Skilled Worker"}}, db=db2)
+        db2 = FakeSupabase(jobs=uni_absent_rows + uni_ok_rows + gh_ok_rows)
+        brand_new_uni_absent = self.job("https://www.jobs.ac.uk/job/new-absent-1", comp="Brand New Unlisted Uni")
+        brand_new_gh_ok = self.job("https://boards.greenhouse.io/acme/jobs/new-ok-1", comp="Acme Limited")
+        dup_absent_item = self.job(uni_absent_rows[0]["url"], comp=uni_absent_rows[0]["company"])
+        all_items = (
+            [self.job(r["url"], comp=r["company"]) for r in uni_absent_rows + uni_ok_rows + gh_ok_rows]
+            + [dup_absent_item, brand_new_uni_absent, brand_new_gh_ok]
+        )
+        sponsors_2 = {
+            "acme limited": {"Skilled Worker"},
+            "licensed uni 0": {"Skilled Worker"},
+            "licensed uni 1": {"Skilled Worker"},
+        }
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.go({("greenhouse", "acme"): all_items}, {"acme"}, sponsors=sponsors_2, db=db2)
+        out = buf.getvalue()
+        self.assertIn(
+            "[Breaker] QUARANTINED revocation portal=jobs_ac_uk: 21/31 across 4/6 absent/checked employers (67.7% > 25%). "
+            "Preserving stored rows as touches; healthy portals continue. Top absent:",
+            out,
+        )
+        self.assertIn("Unlisted Uni 0", out)
+        self.assertIn("Refreshed last_seen_at for 20/20 existing cached jobs", out)
+        by_id = {r["id"]: r for r in db2.db["jobs"]}
+        # Quarantined stored rows + healthy stored rows all preserved and touched!
+        self.assertEqual(len(by_id), 231)
+        self.assertIn(jid(brand_new_gh_ok["url"]), by_id)
+        self.assertNotIn(jid(brand_new_uni_absent["url"]), by_id)
+        for r in uni_absent_rows + uni_ok_rows + gh_ok_rows:
+            self.assertGreater(by_id[r["id"]]["last_seen_at"], old_seen, r["id"])
+            self.assertEqual(by_id[r["id"]]["created_at"], "2026-12-20T10:00:00+00:00", r["id"])
+        self.assertEqual(self.store.rejected_ids("jobs.ac.uk"), set())
+        self.assertEqual(self.store.get_meta("register_count").get("count"), len(sponsors_2))
 
     def test_revocation_breaker_recovers_after_deleting_unlicensed_rows(self):
         # Removing the confirmed-unlicensed rows lets the next run pass cleanly without any env bypass flag!
@@ -3130,14 +3182,35 @@ class MatcherHydrationNhsAndAggregatorTests(Base):
             "oxford health nhs foundation trust": {"Skilled Worker"},
             "royal cornwall hospitals nhs trust": {"Skilled Worker"},
             "somerset university hospitals nhs foundation trust": {"Skilled Worker", "Global Business Mobility"},
+            "imperial college healthcare nhs trust": {"Skilled Worker"},
+            "kings college hospital nhs foundation trust": {"Skilled Worker"},
+            "university college london hospitals nhs foundation trust": {"Skilled Worker"},
             "royal cornwall academy nhs trust": {"Skilled Worker"},
+            "oxford college nhs trust": {"Skilled Worker"},
+            "royal college nhs trust": {"Skilled Worker"},
+            "king's college nhs trust": {"Skilled Worker"},
             "oxford nhs trust": {"Skilled Worker"},
         }
-        # Foundation Trust <-> NHS Trust folding
+        # Foundation Trust <-> NHS Trust folding & omitted-NHS Foundation Trust lookup
         self.assertEqual(
             uk_sponsors.match_sponsor("Oxford Health NHS Trust", sponsors),
             ("licensed", ["Skilled Worker"]),
         )
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Oxford Health Foundation Trust", sponsors),
+            ("licensed", ["Skilled Worker"]),
+        )
+        # Narrow college exception for hospital/healthcare NHS trusts
+        for hospital_trust in (
+            "Imperial College Healthcare Trust",
+            "King's College Hospital Trust",
+            "University College London Hospitals Trust",
+        ):
+            self.assertEqual(
+                uk_sponsors.match_sponsor(hospital_trust, sponsors),
+                ("licensed", ["Skilled Worker"]),
+                hospital_trust,
+            )
         # Omitted NHS -> returns visa routes (NEVER org name!)
         self.assertEqual(
             uk_sponsors.match_sponsor("Royal Cornwall Hospitals Trust", sponsors),
@@ -3147,13 +3220,21 @@ class MatcherHydrationNhsAndAggregatorTests(Base):
             uk_sponsors.match_sponsor("Somerset University Hospitals Trust", sponsors),
             ("licensed", ["Global Business Mobility", "Skilled Worker"]),
         )
-        # Private legal suffix & non-NHS exclusion guards stay absent
-        self.assertEqual(uk_sponsors.match_sponsor("Royal Cornwall Hospitals Trust Ltd", sponsors), ("absent", []))
-        self.assertEqual(uk_sponsors.match_sponsor("Royal Cornwall Academy Trust", sponsors), ("absent", []))
-        # <3 token omitted NHS trust is never indexed
+        # Private legal suffix & non-NHS exclusion guards (incl. pure educational colleges!) stay absent
+        for excluded in (
+            "Royal Cornwall Hospitals Trust Ltd",
+            "Oxford Health Foundation Trust Ltd",
+            "Royal Cornwall Academy Trust",
+            "Oxford College Trust",
+            "Royal College Trust",
+            "King's College Trust",
+        ):
+            self.assertEqual(uk_sponsors.match_sponsor(excluded, sponsors), ("absent", []), excluded)
+        # <3 token omitted NHS trust is never indexed (incl. after 'foundation trust' -> 'trust')
         self.assertEqual(uk_sponsors.match_sponsor("Oxford Trust", sponsors), ("absent", []))
+        self.assertEqual(uk_sponsors.match_sponsor("Oxford Foundation Trust", sponsors), ("absent", []))
 
-        # Cross-entity trading_cores collision -> ambiguous
+        # Cross-entity trading_cores collision (for both 'Trust' and 'Foundation Trust' forms) -> ambiguous
         sponsors_trading_clash = {
             "royal cornwall hospitals nhs trust": {"Skilled Worker"},
             "unrelated corp ltd t/a royal cornwall hospitals trust": {"Skilled Worker"},
@@ -3162,14 +3243,38 @@ class MatcherHydrationNhsAndAggregatorTests(Base):
             uk_sponsors.match_sponsor("Royal Cornwall Hospitals Trust", sponsors_trading_clash),
             ("ambiguous", []),
         )
+        sponsors_ft_trading_clash = {
+            "oxford health nhs foundation trust": {"Skilled Worker"},
+            "unrelated corp ltd t/a oxford health foundation trust": {"Skilled Worker"},
+        }
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Oxford Health Foundation Trust", sponsors_ft_trading_clash),
+            ("ambiguous", []),
+        )
 
-        # Cross-entity secondary_cores collision -> ambiguous
+        # Cross-entity legal_cores & secondary_cores collision -> ambiguous
+        sponsors_legal_clash = {
+            "oxford health nhs foundation trust": {"Skilled Worker"},
+            "oxford health trust": {"Skilled Worker"},
+        }
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Oxford Health Foundation Trust", sponsors_legal_clash),
+            ("ambiguous", []),
+        )
         sponsors_sec_clash = {
             "royal cornwall hospitals nhs trust": {"Skilled Worker"},
             "royal cornwall hospitals trust uk limited": {"Skilled Worker"},
         }
         self.assertEqual(
             uk_sponsors.match_sponsor("Royal Cornwall Hospitals Trust", sponsors_sec_clash),
+            ("ambiguous", []),
+        )
+        sponsors_ft_sec_clash = {
+            "oxford health nhs foundation trust": {"Skilled Worker"},
+            "oxford health trust uk limited": {"Skilled Worker"},
+        }
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Oxford Health Foundation Trust", sponsors_ft_sec_clash),
             ("ambiguous", []),
         )
 
@@ -3217,6 +3322,7 @@ class MatcherHydrationNhsAndAggregatorTests(Base):
     def test_job_board_aggregator_detection_and_stored_exclusion_in_reed_and_adzuna(self):
         positives = (
             "eFinancialCareers",
+            "e-FinancialCareers",
             "e-Financial Careers",
             "Totaljobs",
             "Totaljobs Group",

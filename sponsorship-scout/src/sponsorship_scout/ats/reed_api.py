@@ -83,7 +83,7 @@ AGENCY_NAME_RE = re.compile(
 AGGREGATOR_NAME_RE = re.compile(
     r"(?:"
     r"\b(?:"
-    r"efinancialcareers|e-financial\s+careers|totaljobs(?:\s+group)?|cv[\s-]?library|"
+    r"efinancialcareers|e-financialcareers|e-financial\s+careers|totaljobs(?:\s+group)?|cv[\s-]?library|"
     r"jobsite|adzuna|glassdoor|ziprecruiter|jooble|jobrapido|cwjobs|milkround|fish4jobs|"
     r"reed\.co\.uk|reed\s+online|reed\s+global|indeed\s+flex|indeed\.(?:com|co\.uk)|"
     r"monster\.(?:com|co\.uk)"

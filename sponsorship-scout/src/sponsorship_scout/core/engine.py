@@ -1195,9 +1195,13 @@ async def run_engine(config: Config, search_terms: List[str] = None):
         # Observability & circuit-breaker accumulators
         stored_checked = 0
         stored_revoked = 0
+        stored_absent_counter: Counter = Counter()
         rev_bucket_checked: Dict[str, int] = {}
         rev_bucket_revoked: Dict[str, int] = {}
         rev_bucket_employers: Dict[str, Set[str]] = {}
+        rev_bucket_absent_counter: Dict[str, Counter] = {}
+        rev_bucket_absent_employers: Dict[str, Set[str]] = {}
+        rev_bucket_absent_jobs: Dict[str, List[Dict]] = {}
 
         full_screen_checked = 0
         ref_bucket_checked: Dict[str, int] = {}
@@ -1296,6 +1300,10 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                     if st == "absent":
                         stored_revoked += 1
                         rev_bucket_revoked[bucket] = rev_bucket_revoked.get(bucket, 0) + 1
+                        stored_absent_counter[eff_company] += 1
+                        rev_bucket_absent_counter.setdefault(bucket, Counter())[eff_company] += 1
+                        rev_bucket_absent_employers.setdefault(bucket, set()).add(eff_company.lower())
+                        rev_bucket_absent_jobs.setdefault(bucket, []).append(job)
                         refused_absent_counter[eff_company] += 1
                         if bucket == "teaching_vacancies":
                             refused_tv_schools.add(eff_company)
@@ -1464,21 +1472,38 @@ async def run_engine(config: Config, search_terms: List[str] = None):
                 if bucket == "teaching_vacancies":
                     refused_tv_schools.add(company)
 
-        # ---- CIRCUIT BREAKER 1: Revoked-Share Breaker (Global >15% OR Multi-Employer Portal >25%) ----
+        # ---- CIRCUIT BREAKER 1: Revoked-Share Breaker (Global >15% abort; Single-Portal >25% quarantine!) ----
         if stored_checked >= 50 and (stored_revoked / stored_checked) > 0.15:
-            top20 = refused_absent_counter.most_common(20)
+            top20 = (stored_absent_counter or refused_absent_counter).most_common(20)
             raise SystemExit(
                 f"[Breaker] Global revocation share tripped: {stored_revoked}/{stored_checked} "
                 f"({stored_revoked / stored_checked:.1%} > 15%). Top absent: {top20}. Aborting before any writes."
             )
+        new_job_ids = {
+            get_job_id_from_url((j.get("url") or "").strip())
+            for j in new_jobs
+            if (j.get("url") or "").strip()
+        }
         for bkt, b_chk in sorted(rev_bucket_checked.items()):
             b_rev = rev_bucket_revoked.get(bkt, 0)
             b_emp = len(rev_bucket_employers.get(bkt, set()))
             if b_chk >= 20 and b_emp >= 3 and (b_rev / b_chk) > 0.25:
-                raise SystemExit(
-                    f"[Breaker] Per-portal revocation share tripped on {bkt}: {b_rev}/{b_chk} "
-                    f"across {b_emp} employers ({b_rev / b_chk:.1%} > 25%). Aborting before any writes."
+                b_abs_emp = len(rev_bucket_absent_employers.get(bkt, set()))
+                top20 = rev_bucket_absent_counter.get(bkt, Counter()).most_common(20)
+                print(
+                    f"[Breaker] QUARANTINED revocation portal={bkt}: {b_rev}/{b_chk} "
+                    f"across {b_abs_emp}/{b_emp} absent/checked employers ({b_rev / b_chk:.1%} > 25%). "
+                    f"Preserving stored rows as touches; healthy portals continue. Top absent: {top20}"
                 )
+                for j in rev_bucket_absent_jobs.get(bkt, []):
+                    j_url = (j.get("url") or "").strip()
+                    j_id = get_job_id_from_url(j_url) if j_url else ""
+                    if j_id and j_id in new_job_ids:
+                        continue
+                    j["_already_in_db"] = True
+                    new_jobs.append(j)
+                    if j_id:
+                        new_job_ids.add(j_id)
 
         # ---- CIRCUIT BREAKER 2: Refusal-Spike Breaker (Global >15% abort; Single-Platform >25% quarantine!) ----
         if full_screen_checked >= 20 and (len(ref_candidates) / full_screen_checked) > 0.15:

@@ -487,7 +487,9 @@ _GLUED_TA_RE = re.compile(
     re.IGNORECASE,
 )
 _NON_NHS_TRUST_EXCLUSION_RE = re.compile(
-    r"\b(?:academy|academies|school|schools|college|colleges|charity|charitable|pension|pensions|investment|investments)\b",
+    r"\b(?:academy|academies|school|schools|"
+    r"college(?!\s+(?:hospital|hospitals|london\s+hospitals|healthcare)\b)|colleges|"
+    r"charity|charitable|pension|pensions|investment|investments)\b",
     re.IGNORECASE,
 )
 
@@ -658,7 +660,7 @@ class _SponsorIndex:
                 self.legal_norm_to_core.setdefault(legal_norm, set()).add(legal_core)
 
             if re.search(r"\bnhs\b", legal_core) and re.search(r"\btrust$", legal_core):
-                omitted_nhs = re.sub(r"\bnhs\s+trust$", "trust", legal_core)
+                omitted_nhs = re.sub(r"\bnhs\s+trust$", "trust", legal_core).replace("'", "")
                 if omitted_nhs != legal_core and len(re.findall(r"[a-z0-9]+", omitted_nhs)) >= 3:
                     self.nhs_trust_cores.setdefault(omitted_nhs, {}).setdefault(legal_core, set()).update(rset)
 
@@ -789,18 +791,22 @@ def match_sponsor(company_name: str, sponsors_dict: Dict[str, Set[str]]) -> Tupl
                 return "ambiguous", []
         return "licensed", _sorted_routes(idx.legal_cores[q_core])
 
-    # Step 2.5: Unambiguous NHS-omitted trust lookup (e.g. 'Royal Cornwall Hospitals Trust' -> '... NHS Trust')
+    # Step 2.5: Unambiguous NHS-omitted trust lookup (e.g. 'Royal Cornwall Hospitals Trust' / 'Oxford Health Foundation Trust')
+    q_trust_no_ft = re.sub(r"\bfoundation\s+trust$", "trust", q_core)
+    q_trust_key = q_trust_no_ft.replace("'", "")
     if (
         not q_has_legal_suffix
-        and q_core.endswith(" trust")
-        and not _NON_NHS_TRUST_EXCLUSION_RE.search(q_core)
-        and q_core in idx.nhs_trust_cores
+        and q_trust_key.endswith(" trust")
+        and not _NON_NHS_TRUST_EXCLUSION_RE.search(q_trust_key)
+        and q_trust_key in idx.nhs_trust_cores
     ):
-        nhs_owners = idx.nhs_trust_cores[q_core]
+        nhs_owners = idx.nhs_trust_cores[q_trust_key]
         nhs_owner_keys = set(nhs_owners.keys())
-        colliding_trading = set(idx.trading_cores.get(q_core, {}).keys()) - nhs_owner_keys
-        colliding_secondary = set(idx.secondary_cores.get(q_core, {}).keys()) - nhs_owner_keys
-        if len(nhs_owners) == 1 and not colliding_trading and not colliding_secondary:
+        check_keys = {q_core, q_trust_no_ft, q_trust_key}
+        colliding_trading = set().union(*(idx.trading_cores.get(k, {}).keys() for k in check_keys)) - nhs_owner_keys
+        colliding_secondary = set().union(*(idx.secondary_cores.get(k, {}).keys() for k in check_keys)) - nhs_owner_keys
+        colliding_legal = any(k != q_core and k in idx.legal_cores for k in check_keys)
+        if len(nhs_owners) == 1 and not colliding_trading and not colliding_secondary and not colliding_legal:
             only_routes = next(iter(nhs_owners.values()))
             return "licensed", _sorted_routes(only_routes)
         return "ambiguous", []
