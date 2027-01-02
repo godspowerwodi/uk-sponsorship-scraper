@@ -71,6 +71,12 @@ class Base(unittest.TestCase):
         self.store = SourceStore()
         set_store(self.store)
         licence_gate.set_sponsors(None)
+        self._saved_private_mapping = dict(uk_sponsors.PRIVATE_COMPANY_MAPPING)
+        self._saved_warned_stale = set(uk_sponsors._WARNED_STALE_PRIVATE_MAPPINGS)
+        self.swap(uk_sponsors, "_PRIVATE_SOURCES_LOADED", uk_sponsors._PRIVATE_SOURCES_LOADED)
+        self.swap(uk_sponsors, "_LAST_PRIVATE_SOURCES_COUNT", uk_sponsors._LAST_PRIVATE_SOURCES_COUNT)
+        uk_sponsors.PRIVATE_COMPANY_MAPPING.clear()
+        uk_sponsors._WARNED_STALE_PRIVATE_MAPPINGS.clear()
         self.clock = FakeClock()
         for mod in (teamtailor, oracle, workable, reed_api, adzuna_api, tracjobs, jobs_ac_uk, nhs_scotland, teaching_vacancies, moj_justice):
             self.swap(
@@ -97,6 +103,10 @@ class Base(unittest.TestCase):
         setattr(mod, name, value)
 
     def tearDown(self):
+        uk_sponsors.PRIVATE_COMPANY_MAPPING.clear()
+        uk_sponsors.PRIVATE_COMPANY_MAPPING.update(self._saved_private_mapping)
+        uk_sponsors._WARNED_STALE_PRIVATE_MAPPINGS.clear()
+        uk_sponsors._WARNED_STALE_PRIVATE_MAPPINGS.update(self._saved_warned_stale)
         for mod, name, value in reversed(self._real):
             setattr(mod, name, value)
         set_store(None)
@@ -1902,6 +1912,7 @@ class StrictMatcherTests(Base):
         }
         # Stub curated lists cleanly so curated check isolates the refusal & hydration assertions
         self.swap(scout_cli, "CUSTOM_COMPANY_MAPPING", {})
+        self.swap(scout_cli, "PRIVATE_COMPANY_MAPPING", {})
         self.swap(scout_cli, "PRIORITY_TENANTS", set())
         self.swap(scout_cli, "WORKABLE_PRIORITY_TENANTS", set())
         self.swap(scout_cli, "WORKDAY_BOARDS", [{"company": "Acme Limited"}])
@@ -2984,6 +2995,333 @@ class SecurityContractsTests(Base):
         self.assertIn("CAPPED_MAX_UNSEEN_DAYS", readme)
         self.assertNotIn("FinOps Budget", readme)
         self.assertNotIn("Phase 0 SEO", readme)
+
+    def test_scrape_workflow_security_and_unbuffered_logging(self):
+        wf = (Path(REPO_ROOT) / ".github" / "workflows" / "scrape.yml").read_text(encoding="utf-8")
+        self.assertIn("permissions: {}", wf)
+        self.assertIn("contents: read", wf)
+        self.assertIn("persist-credentials: false", wf)
+        self.assertIn("actions/checkout@11d5960a326750d5838078e36cf38b85af677262", wf)
+        self.assertIn("ref: main", wf)
+        self.assertIn("astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86", wf)
+        self.assertNotIn('version: "latest"', wf)
+        self.assertNotIn("version: 'latest'", wf)
+        self.assertIn('PYTHONUNBUFFERED: "1"', wf)
+        self.assertIn("if: success()", wf)
+
+
+# ------------------------------------------------------------------ Matcher Hydration, NHS Trusts & Aggregators
+class MatcherHydrationNhsAndAggregatorTests(Base):
+    def test_private_mapping_stale_fallthrough_ta_override_rehydration_and_failed_supabase_guard(self):
+        sponsors = {
+            "jane street europe limited": {"Skilled Worker"},
+            "anthropic limited": {"Skilled Worker"},
+            "rubrik uk ltd": {"Skilled Worker"},
+            "anduril industries uk limited": {"Skilled Worker"},
+            "roofoods ltd t/a deliveroo": {"Skilled Worker"},
+            "acme holdings ltd t/a acme brand": {"Skilled Worker"},
+        }
+        rows = [
+            {"source_kind": "priority", "slug": "janestreet", "legal_name": "jane street", "is_active": True},
+            {"source_kind": "priority", "slug": "anthropic", "legal_name": "anthropic uk", "is_active": True},
+            {"source_kind": "priority", "slug": "rubrik", "legal_name": "rubrik inc", "is_active": True},
+            {"source_kind": "priority", "slug": "andurilindustries", "legal_name": "anduril", "is_active": True},
+            {"source_kind": "priority", "slug": "deliveroo", "legal_name": "roofoods ltd t/a deliveroo", "is_active": True},
+            {"source_kind": "priority", "slug": "acme-brand", "legal_name": "acme holdings ltd t/a acme brand", "is_active": True},
+        ]
+        self.swap(uk_sponsors, "PRIORITY_TENANTS", set(uk_sponsors.PRIORITY_TENANTS))
+        db = FakeSupabase(scraper_sources=rows)
+        install_supabase(db)
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            loaded = uk_sponsors.hydrate_private_sponsor_sources(force=True, store=self.store)
+            self.assertGreaterEqual(loaded, len(rows))
+        finally:
+            os.environ.pop("SUPABASE_URL", None)
+            os.environ.pop("SUPABASE_KEY", None)
+
+        # Built-in CUSTOM_COMPANY_MAPPING must NEVER be overwritten by Supabase rows!
+        self.assertEqual(uk_sponsors.CUSTOM_COMPANY_MAPPING["janestreet"], "jane street europe limited")
+        self.assertEqual(uk_sponsors.CUSTOM_COMPANY_MAPPING["anthropic"], "anthropic limited")
+
+        # All 4 stale private mappings fall through and resolve as licensed!
+        for company in ("janestreet", "anthropic", "rubrik", "andurilindustries"):
+            self.assertEqual(uk_sponsors.match_sponsor(company, sponsors), ("licensed", ["Skilled Worker"]), company)
+        # Valid verbatim t/a overrides resolve cleanly via _resolve_mapped_target!
+        self.assertEqual(uk_sponsors.match_sponsor("deliveroo", sponsors), ("licensed", ["Skilled Worker"]))
+        self.assertEqual(uk_sponsors.match_sponsor("acme-brand", sponsors), ("licensed", ["Skilled Worker"]))
+        self.assertIn(("janestreet", "jane street"), uk_sponsors._WARNED_STALE_PRIVATE_MAPPINGS)
+        self.assertIn(("rubrik", "rubrik inc"), uk_sponsors._WARNED_STALE_PRIVATE_MAPPINGS)
+
+        # Failed zero-row RLS guard must NOT wipe already-loaded PRIVATE_COMPANY_MAPPING!
+        self.store.set_meta("private_sources_count", {"count": 10})
+        install_supabase(FakeSupabase(scraper_sources=[]))
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            with self.assertRaises(RuntimeError):
+                uk_sponsors.hydrate_private_sponsor_sources(force=True, store=self.store)
+        finally:
+            os.environ.pop("SUPABASE_URL", None)
+            os.environ.pop("SUPABASE_KEY", None)
+        self.assertIn("acme-brand", uk_sponsors.PRIVATE_COMPANY_MAPPING)
+        self.assertIn(("janestreet", "jane street"), uk_sponsors._WARNED_STALE_PRIVATE_MAPPINGS)
+
+        # Re-hydrating with a smaller set clears removed keys & stale warning dedupe cache!
+        smaller_rows = [
+            {"source_kind": "priority", "slug": "deliveroo", "legal_name": "roofoods ltd t/a deliveroo", "is_active": True},
+        ]
+        install_supabase(FakeSupabase(scraper_sources=smaller_rows))
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x")
+        try:
+            uk_sponsors.hydrate_private_sponsor_sources(force=True, store=self.store)
+        finally:
+            os.environ.pop("SUPABASE_URL", None)
+            os.environ.pop("SUPABASE_KEY", None)
+        self.assertEqual(uk_sponsors.PRIVATE_COMPANY_MAPPING, {"deliveroo": "roofoods ltd t/a deliveroo"})
+        self.assertEqual(uk_sponsors._WARNED_STALE_PRIVATE_MAPPINGS, set())
+
+    def test_audit_matcher_private_mapping_rescued_warning_vs_unrescued_failure(self):
+        sponsors = {
+            "jane street europe limited": {"Skilled Worker"},
+            "roofoods ltd t/a deliveroo": {"Skilled Worker"},
+            "acme limited": {"Skilled Worker"},
+        }
+        stored = {
+            "id1": {
+                "id": "id1",
+                "company": "Acme Limited",
+                "url": "https://boards.greenhouse.io/acme/jobs/1",
+                "title": "Software Engineer",
+                "location": "London, UK",
+                "description": LONG,
+                "created_at": ago(days=2),
+            },
+        }
+        self.swap(scout_cli, "CUSTOM_COMPANY_MAPPING", {"janestreet": "jane street europe limited"})
+        self.swap(scout_cli, "PRIORITY_TENANTS", set())
+        self.swap(scout_cli, "WORKABLE_PRIORITY_TENANTS", set())
+        self.swap(scout_cli, "WORKDAY_BOARDS", [])
+        self.swap(scout_cli, "FEED_BOARDS", {"teamtailor": [], "oracle": []})
+
+        # 1. Rescued stale PRIVATE_COMPANY_MAPPING -> warning in stale_private_mappings, passed=True!
+        uk_sponsors.PRIVATE_COMPANY_MAPPING.clear()
+        uk_sponsors.PRIVATE_COMPANY_MAPPING.update({
+            "janestreet": "jane street",
+            "deliveroo": "roofoods ltd t/a deliveroo",
+        })
+        res_ok = scout_cli.run_audit_matcher(sponsors=sponsors, stored_jobs=stored)
+        self.assertTrue(res_ok["passed"])
+        self.assertEqual(res_ok["bad_curated"], [])
+        self.assertEqual(res_ok["stale_private_mappings"], [("janestreet", "jane street")])
+
+        # 2. Unrescued stale PRIVATE_COMPANY_MAPPING -> fails in bad_curated with passed=False!
+        uk_sponsors.PRIVATE_COMPANY_MAPPING.clear()
+        uk_sponsors.PRIVATE_COMPANY_MAPPING.update({
+            "janestreet": "jane street",
+            "ghostco": "ghostco uk",
+        })
+        res_fail = scout_cli.run_audit_matcher(sponsors=sponsors, stored_jobs=stored)
+        self.assertFalse(res_fail["passed"])
+        self.assertEqual(res_fail["stale_private_mappings"], [("janestreet", "jane street")])
+        self.assertIn(("PRIVATE_COMPANY_MAPPING", "ghostco", "absent"), res_fail["bad_curated"])
+
+    def test_nhs_trust_normalisation_and_collision_guards(self):
+        sponsors = {
+            "oxford health nhs foundation trust": {"Skilled Worker"},
+            "royal cornwall hospitals nhs trust": {"Skilled Worker"},
+            "somerset university hospitals nhs foundation trust": {"Skilled Worker", "Global Business Mobility"},
+            "royal cornwall academy nhs trust": {"Skilled Worker"},
+            "oxford nhs trust": {"Skilled Worker"},
+        }
+        # Foundation Trust <-> NHS Trust folding
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Oxford Health NHS Trust", sponsors),
+            ("licensed", ["Skilled Worker"]),
+        )
+        # Omitted NHS -> returns visa routes (NEVER org name!)
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Royal Cornwall Hospitals Trust", sponsors),
+            ("licensed", ["Skilled Worker"]),
+        )
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Somerset University Hospitals Trust", sponsors),
+            ("licensed", ["Global Business Mobility", "Skilled Worker"]),
+        )
+        # Private legal suffix & non-NHS exclusion guards stay absent
+        self.assertEqual(uk_sponsors.match_sponsor("Royal Cornwall Hospitals Trust Ltd", sponsors), ("absent", []))
+        self.assertEqual(uk_sponsors.match_sponsor("Royal Cornwall Academy Trust", sponsors), ("absent", []))
+        # <3 token omitted NHS trust is never indexed
+        self.assertEqual(uk_sponsors.match_sponsor("Oxford Trust", sponsors), ("absent", []))
+
+        # Cross-entity trading_cores collision -> ambiguous
+        sponsors_trading_clash = {
+            "royal cornwall hospitals nhs trust": {"Skilled Worker"},
+            "unrelated corp ltd t/a royal cornwall hospitals trust": {"Skilled Worker"},
+        }
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Royal Cornwall Hospitals Trust", sponsors_trading_clash),
+            ("ambiguous", []),
+        )
+
+        # Cross-entity secondary_cores collision -> ambiguous
+        sponsors_sec_clash = {
+            "royal cornwall hospitals nhs trust": {"Skilled Worker"},
+            "royal cornwall hospitals trust uk limited": {"Skilled Worker"},
+        }
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Royal Cornwall Hospitals Trust", sponsors_sec_clash),
+            ("ambiguous", []),
+        )
+
+        # Multi-owner nhs_trust_cores collision -> ambiguous
+        sponsors_multi_nhs = {"royal cornwall hospitals nhs trust": {"Skilled Worker"}}
+        idx = uk_sponsors._get_sponsor_index(sponsors_multi_nhs)
+        idx.nhs_trust_cores["royal cornwall hospitals trust"]["royal cornwall hospitals alt nhs trust"] = {"Skilled Worker"}
+        self.assertEqual(
+            uk_sponsors.match_sponsor("Royal Cornwall Hospitals Trust", sponsors_multi_nhs),
+            ("ambiguous", []),
+        )
+
+    def test_seven_verified_uk_sponsor_aliases(self):
+        sponsors = {
+            "entain marketing (uk) limited": {"Skilled Worker"},
+            "pa holdings limited": {"Skilled Worker"},
+            "version 1 solutions limited": {"Skilled Worker"},
+            "capital one (europe) plc": {"Skilled Worker"},
+            "university college london": {"Skilled Worker"},
+            "practice plus group health and rehabilitation services limited": {"Skilled Worker"},
+            "priory group": {"Skilled Worker"},
+        }
+        for alias in (
+            "Entain",
+            "PA Consulting",
+            "Version 1",
+            "Capital One",
+            "UCL",
+            "Practice Plus Group - Health in Justice",
+            "Priory Healthcare",
+        ):
+            self.assertEqual(uk_sponsors.match_sponsor(alias, sponsors), ("licensed", ["Skilled Worker"]), alias)
+
+        # Genuinely absent entities remain intentionally unaliased
+        for unaliased in (
+            "xi'an jiaotong - liverpool university",
+            "gitlab",
+            "nhs professionals limited",
+            "primary care careers",
+            "aria care",
+            "avery healthcare group ltd.",
+        ):
+            self.assertNotIn(unaliased, uk_sponsors.CUSTOM_COMPANY_MAPPING)
+
+    def test_job_board_aggregator_detection_and_stored_exclusion_in_reed_and_adzuna(self):
+        positives = (
+            "eFinancialCareers",
+            "e-Financial Careers",
+            "Totaljobs",
+            "Totaljobs Group",
+            "CV-Library",
+            "Indeed",
+            "Indeed.co.uk",
+            "Monster",
+            "Monster.com",
+            "Jobsite",
+            "Reed",
+            "Reed.co.uk",
+            "Reed Online",
+            "Adzuna",
+            "Glassdoor",
+            "ZipRecruiter",
+            "Jooble",
+            "Jobrapido",
+            "Primary Care Careers",
+        )
+        for name in positives:
+            self.assertTrue(reed_api.is_job_board_aggregator(name), f"Expected aggregator: {name!r}")
+            self.assertTrue(reed_api.is_recruitment_agency(name), f"Expected agency/aggregator: {name!r}")
+
+        negatives = (
+            "",
+            " ",
+            "A",
+            "Reed Smith LLP",
+            "Monster Energy UK",
+            "Indeed Labs",
+            "Macquarie Group",
+            "Oxford Health NHS Trust",
+        )
+        for name in negatives:
+            self.assertFalse(reed_api.is_job_board_aggregator(name), f"False positive aggregator: {name!r}")
+        for direct in ("Reed Smith LLP", "Monster Energy UK", "Indeed Labs", "Macquarie Group", "Oxford Health NHS Trust"):
+            self.assertFalse(reed_api.is_recruitment_agency(direct), f"False positive agency: {direct!r}")
+
+        # End-to-end Reed API test: stored eFinancialCareers excluded, stored blank employer preserved!
+        stored_efc_url = "https://www.reed.co.uk/jobs/quant/101"
+        stored_blank_url = "https://www.reed.co.uk/jobs/lawyer/102"
+        new_totaljobs_url = "https://www.reed.co.uk/jobs/analyst/103"
+        new_direct_url = "https://www.reed.co.uk/jobs/associate/104"
+
+        db = FakeSupabase(jobs=[
+            {"id": jid(stored_efc_url), "title": "Quant", "company": "eFinancialCareers", "location": "London, UK",
+             "url": stored_efc_url, "description": LONG, "created_at": ago(days=5)},
+            {"id": jid(stored_blank_url), "title": "Lawyer", "company": "Macquarie Group", "location": "London, UK",
+             "url": stored_blank_url, "description": LONG, "created_at": ago(days=5)},
+        ])
+        install_supabase(db)
+        licence_gate.set_sponsors({"reed smith llp": {"Skilled Worker"}, "efinancialcareers ltd": {"Skilled Worker"}})
+        reed_rows = [
+            {"jobId": 101, "employerName": "eFinancialCareers", "jobTitle": "Quant", "jobUrl": stored_efc_url, "locationName": "London"},
+            {"jobId": 102, "employerName": "", "jobTitle": "Lawyer", "jobUrl": stored_blank_url, "locationName": "London"},
+            {"jobId": 103, "employerName": "Totaljobs", "jobTitle": "Analyst", "jobUrl": new_totaljobs_url, "locationName": "London"},
+            {"jobId": 104, "employerName": "Reed Smith LLP", "jobTitle": "Associate", "jobUrl": new_direct_url, "locationName": "London"},
+        ]
+        s_reed = FakeSession(lambda u, p: FakeResponse(200, {"jobDescription": LONG} if "/jobs/" in u else {"results": reed_rows}))
+        self.swap(reed_api, "REED_QUERIES", ["finance"])
+        os.environ.update(SUPABASE_URL="x", SUPABASE_KEY="x", REED_API_KEY="test")
+        try:
+            _, reed_jobs = run(
+                reed_api.fetch_reed_api(
+                    s_reed,
+                    [],
+                    all_stored_ids={jid(stored_efc_url), jid(stored_blank_url)},
+                )
+            )
+        finally:
+            for k in ("SUPABASE_URL", "SUPABASE_KEY", "REED_API_KEY"):
+                os.environ.pop(k, None)
+
+        reed_urls = {j["url"] for j in reed_jobs}
+        self.assertNotIn(stored_efc_url, reed_urls)
+        self.assertNotIn(new_totaljobs_url, reed_urls)
+        self.assertIn(stored_blank_url, reed_urls)
+        self.assertIn(new_direct_url, reed_urls)
+
+        # End-to-end Adzuna API test: stored eFinancialCareers excluded, stored blank employer preserved!
+        adz_efc_url = "https://www.adzuna.co.uk/land/ad/9001?se=old1"
+        adz_blank_url = "https://www.adzuna.co.uk/land/ad/9002?se=old2"
+        adz_total_url = "https://www.adzuna.co.uk/land/ad/9003?se=new3"
+        adz_direct_url = "https://www.adzuna.co.uk/land/ad/9004?se=new4"
+        adz_map = {"9001": adz_efc_url, "9002": adz_blank_url}
+        adz_rows = [
+            {"id": "9001", "title": "Quant", "company": {"display_name": "eFinancialCareers"}, "location": {"display_name": "London"}, "redirect_url": "https://www.adzuna.co.uk/land/ad/9001?se=rot1", "description": LONG},
+            {"id": "9002", "title": "Lawyer", "company": {"display_name": ""}, "location": {"display_name": "London"}, "redirect_url": "https://www.adzuna.co.uk/land/ad/9002?se=rot2", "description": LONG},
+            {"id": "9003", "title": "Analyst", "company": {"display_name": "Totaljobs Group"}, "location": {"display_name": "London"}, "redirect_url": adz_total_url, "description": LONG},
+            {"id": "9004", "title": "Manager", "company": {"display_name": "Monster Energy UK"}, "location": {"display_name": "London"}, "redirect_url": adz_direct_url, "description": LONG},
+        ]
+        s_adz = FakeSession(lambda u, p: FakeResponse(200, {"results": adz_rows}))
+        self.swap(adzuna_api, "ADZUNA_QUERIES", ["finance"])
+        os.environ.update(ADZUNA_APP_ID="id", ADZUNA_APP_KEY="key")
+        try:
+            _, adz_jobs = run(adzuna_api.fetch_adzuna_api(s_adz, [], stored_adzuna_by_ad_id=adz_map))
+        finally:
+            for k in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY"):
+                os.environ.pop(k, None)
+
+        adz_urls = {j["url"] for j in adz_jobs}
+        self.assertNotIn(adz_efc_url, adz_urls)
+        self.assertNotIn(adz_total_url, adz_urls)
+        self.assertIn(adz_blank_url, adz_urls)
+        self.assertIn(adz_direct_url, adz_urls)
 
 
 if __name__ == "__main__":

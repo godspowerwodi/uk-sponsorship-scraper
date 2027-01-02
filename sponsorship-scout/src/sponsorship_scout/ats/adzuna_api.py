@@ -4,7 +4,7 @@ import random
 import re
 from typing import Dict, List, Optional, Tuple
 import aiohttp
-from .reed_api import is_recruitment_agency
+from .reed_api import is_job_board_aggregator, is_recruitment_agency
 from .salary_utils import clean_whitespace, extract_gbp_salary, normalize_posted_at
 
 ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs/gb/search"
@@ -155,7 +155,7 @@ async def fetch_adzuna_api(
                     company = clean_whitespace(
                         comp_obj.get("display_name") if isinstance(comp_obj, dict) else str(comp_obj or "")
                     )
-                    if not is_stored and is_recruitment_agency(company):
+                    if is_job_board_aggregator(company) or (not is_stored and is_recruitment_agency(company)):
                         continue
                     loc_obj = item.get("location") or {}
                     loc_display = clean_whitespace(

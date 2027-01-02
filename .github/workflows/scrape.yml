@@ -5,17 +5,22 @@ on:
     - cron: '17 */6 * * *'
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   scrape-prod:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      PYTHONUNBUFFERED: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
+          persist-credentials: false
       - name: Install uv
-        uses: astral-sh/setup-uv@v3
-        with:
-          version: "latest"
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
       - name: Install dependencies
         run: cd sponsorship-scout && uv venv && uv pip install -e .
       - name: Run Verdict & D1 Sync Unit Tests

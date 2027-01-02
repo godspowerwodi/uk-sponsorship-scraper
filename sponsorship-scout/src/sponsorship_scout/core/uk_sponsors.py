@@ -225,7 +225,17 @@ CUSTOM_COMPANY_MAPPING: Dict[str, str] = {
     "ulster university": "university of ulster",
     "soas university of london": "school of oriental and african studies",
     "university of hertfordshire": "university of hertfordshire higher education corporation",
+    "entain": "entain marketing (uk) limited",
+    "pa consulting": "pa holdings limited",
+    "version 1": "version 1 solutions limited",
+    "capital one": "capital one (europe) plc",
+    "ucl": "university college london",
+    "practice plus group - health in justice": "practice plus group health and rehabilitation services limited",
+    "priory healthcare": "priory group",
 }
+
+PRIVATE_COMPANY_MAPPING: Dict[str, str] = {}
+_WARNED_STALE_PRIVATE_MAPPINGS: Set[Tuple[str, str]] = set()
 
 
 def hydrate_private_sponsor_sources(force: bool = False, store=None) -> int:
@@ -265,8 +275,10 @@ def hydrate_private_sponsor_sources(force: bool = False, store=None) -> int:
         PRIORITY_TENANTS.update(extra_priority)
     if extra_workable:
         WORKABLE_PRIORITY_TENANTS.update(extra_workable)
+    PRIVATE_COMPANY_MAPPING.clear()
+    _WARNED_STALE_PRIVATE_MAPPINGS.clear()
     if extra_mappings:
-        CUSTOM_COMPANY_MAPPING.update(extra_mappings)
+        PRIVATE_COMPANY_MAPPING.update(extra_mappings)
     if extra_workday:
         existing_wd = {(b.get("tenant"), b.get("wd"), b.get("site")) for b in WORKDAY_BOARDS}
         for b in extra_workday:
@@ -474,6 +486,10 @@ _GLUED_TA_RE = re.compile(
     r"[\s.,;:/-]+(?<!\.)\bt\s*[/\\]\s*a(?:s)?(?=[a-z])",
     re.IGNORECASE,
 )
+_NON_NHS_TRUST_EXCLUSION_RE = re.compile(
+    r"\b(?:academy|academies|school|schools|college|colleges|charity|charitable|pension|pensions|investment|investments)\b",
+    re.IGNORECASE,
+)
 
 
 def _fold_punctuation(text: str) -> str:
@@ -487,6 +503,7 @@ def _normalize_org_text(text: str) -> str:
     s = _fold_punctuation(text)
     s = _HR_SUFFIX_RE.sub("", s).strip()
     s = re.sub(r"\bnational\s+health\s+service\b", "nhs", s)
+    s = re.sub(r"\bnhs\s+foundation\s+trust\b", "nhs trust", s)
     s = re.sub(r"\s*&\s*", " and ", s)
     s = re.sub(r"\s+", " ", s).strip(" ,;-")
     if s.startswith("the ") and len(s) > 4:
@@ -619,6 +636,8 @@ class _SponsorIndex:
         self.trading_slugs: Dict[str, Set[str]] = {}
         # slug -> dict(legal_core -> routes)
         self.slug_index: Dict[str, Dict[str, Set[str]]] = {}
+        # omitted_nhs_trust_core -> dict(legal_core -> routes)
+        self.nhs_trust_cores: Dict[str, Dict[str, Set[str]]] = {}
 
         for raw_name, routes in sponsors_dict.items():
             if not raw_name:
@@ -637,6 +656,11 @@ class _SponsorIndex:
             self.legal_cores.setdefault(legal_core, set()).update(rset)
             if legal_norm:
                 self.legal_norm_to_core.setdefault(legal_norm, set()).add(legal_core)
+
+            if re.search(r"\bnhs\b", legal_core) and re.search(r"\btrust$", legal_core):
+                omitted_nhs = re.sub(r"\bnhs\s+trust$", "trust", legal_core)
+                if omitted_nhs != legal_core and len(re.findall(r"[a-z0-9]+", omitted_nhs)) >= 3:
+                    self.nhs_trust_cores.setdefault(omitted_nhs, {}).setdefault(legal_core, set()).update(rset)
 
             sec_core = _strip_secondary_suffixes(legal_core)
             if sec_core:
@@ -678,6 +702,25 @@ def _sorted_routes(routes: Set[str]) -> List[str]:
     return sorted({r.strip() for r in routes if r and r.strip()})
 
 
+def _resolve_mapped_target(
+    mapped_target: str,
+    sponsors_dict: Dict[str, Set[str]],
+    idx: _SponsorIndex,
+) -> Optional[List[str]]:
+    mt = _fold_punctuation(mapped_target)
+    if not mt:
+        return None
+    if mt in sponsors_dict:
+        return _sorted_routes(sponsors_dict[mt])
+    mt_norm = _normalize_org_text(mt)
+    if mt_norm in idx.exact_raw:
+        return _sorted_routes(idx.exact_raw[mt_norm])
+    mt_core = _strip_pure_legal_suffix(mt_norm) or mt_norm
+    if mt_core in idx.legal_cores:
+        return _sorted_routes(idx.legal_cores[mt_core])
+    return None
+
+
 def match_sponsor(company_name: str, sponsors_dict: Dict[str, Set[str]]) -> Tuple[str, List[str]]:
     """Strict O(1) tri-state sponsor matcher: ('licensed', routes) | ('ambiguous', []) | ('absent', [])."""
     raw = (company_name or "").strip()
@@ -686,27 +729,42 @@ def match_sponsor(company_name: str, sponsors_dict: Dict[str, Set[str]]) -> Tupl
 
     folded = _fold_punctuation(raw)
     idx = _get_sponsor_index(sponsors_dict)
+    norm_key = _normalize_org_text(folded)
 
-    # Step 1: Explicit verified aliases in CUSTOM_COMPANY_MAPPING / scraper_sources
+    # Step 1.1: Private scraper_sources mappings (stale DB rows warn once and fall through!)
+    private_key = None
+    private_target = PRIVATE_COMPANY_MAPPING.get(folded)
+    if private_target is not None:
+        private_key = folded
+    elif norm_key != folded:
+        private_target = PRIVATE_COMPANY_MAPPING.get(norm_key)
+        if private_target is not None:
+            private_key = norm_key
+    if private_target is not None:
+        routes = _resolve_mapped_target(private_target, sponsors_dict, idx)
+        if routes is not None:
+            return "licensed", routes
+        warn_pair = (private_key or folded, private_target)
+        if warn_pair not in _WARNED_STALE_PRIVATE_MAPPINGS:
+            _WARNED_STALE_PRIVATE_MAPPINGS.add(warn_pair)
+            print(
+                f"[Private Sources] Warning: stale scraper_sources mapping {warn_pair[0]} -> "
+                f"{warn_pair[1]} not found on GOV.UK register; falling back to built-in matcher."
+            )
+
+    # Step 1.2: Explicit verified aliases in built-in CUSTOM_COMPANY_MAPPING
     mapped_target = CUSTOM_COMPANY_MAPPING.get(folded)
-    if mapped_target is None:
-        norm_key = _normalize_org_text(folded)
+    if mapped_target is None and norm_key != folded:
         mapped_target = CUSTOM_COMPANY_MAPPING.get(norm_key)
     if mapped_target is not None:
-        mt = _fold_punctuation(mapped_target)
-        if mt in sponsors_dict:
-            return "licensed", _sorted_routes(sponsors_dict[mt])
-        mt_norm = _normalize_org_text(mt)
-        if mt_norm in idx.exact_raw:
-            return "licensed", _sorted_routes(idx.exact_raw[mt_norm])
-        mt_core = _strip_pure_legal_suffix(mt_norm) or mt_norm
-        if mt_core in idx.legal_cores:
-            return "licensed", _sorted_routes(idx.legal_cores[mt_core])
+        routes = _resolve_mapped_target(mapped_target, sponsors_dict, idx)
+        if routes is not None:
+            return "licensed", routes
         return "absent", []
 
     # Step 2: Exact normalised register name, pre-t/a legal name & pure-legal-suffix canonical core
     q_has_legal_suffix = bool(_HAS_PURE_LEGAL_SUFFIX_RE.search(folded))
-    q_norm = _normalize_org_text(folded)
+    q_norm = norm_key
     q_core = _strip_pure_legal_suffix(q_norm) or q_norm
 
     if folded in sponsors_dict:
@@ -730,6 +788,22 @@ def match_sponsor(company_name: str, sponsors_dict: Dict[str, Set[str]]) -> Tupl
             if len(other_traders) >= 2:
                 return "ambiguous", []
         return "licensed", _sorted_routes(idx.legal_cores[q_core])
+
+    # Step 2.5: Unambiguous NHS-omitted trust lookup (e.g. 'Royal Cornwall Hospitals Trust' -> '... NHS Trust')
+    if (
+        not q_has_legal_suffix
+        and q_core.endswith(" trust")
+        and not _NON_NHS_TRUST_EXCLUSION_RE.search(q_core)
+        and q_core in idx.nhs_trust_cores
+    ):
+        nhs_owners = idx.nhs_trust_cores[q_core]
+        nhs_owner_keys = set(nhs_owners.keys())
+        colliding_trading = set(idx.trading_cores.get(q_core, {}).keys()) - nhs_owner_keys
+        colliding_secondary = set(idx.secondary_cores.get(q_core, {}).keys()) - nhs_owner_keys
+        if len(nhs_owners) == 1 and not colliding_trading and not colliding_secondary:
+            only_routes = next(iter(nhs_owners.values()))
+            return "licensed", _sorted_routes(only_routes)
+        return "ambiguous", []
 
     # Step 3: Conservative trading-name rule (same-entity secondary-suffix match only; single-franchisee -> ambiguous)
     traders = idx.trading_cores.get(q_core)
