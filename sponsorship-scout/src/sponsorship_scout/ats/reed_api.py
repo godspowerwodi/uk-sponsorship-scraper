@@ -80,9 +80,32 @@ AGENCY_NAME_RE = re.compile(
 )
 
 
+AGGREGATOR_NAME_RE = re.compile(
+    r"(?:"
+    r"\b(?:"
+    r"efinancialcareers|e-financial\s+careers|totaljobs(?:\s+group)?|cv[\s-]?library|"
+    r"jobsite|adzuna|glassdoor|ziprecruiter|jooble|jobrapido|cwjobs|milkround|fish4jobs|"
+    r"reed\.co\.uk|reed\s+online|reed\s+global|indeed\s+flex|indeed\.(?:com|co\.uk)|"
+    r"monster\.(?:com|co\.uk)"
+    r")\b|"
+    r"^(?:reed|indeed|indeed\s+uk|monster|monster\s+uk|primary\s+care\s+careers)$"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def is_job_board_aggregator(employer_name: str) -> bool:
+    name = clean_whitespace(employer_name)
+    if not name or len(name) < 2:
+        return False
+    return bool(AGGREGATOR_NAME_RE.search(name))
+
+
 def is_recruitment_agency(employer_name: str) -> bool:
     name = clean_whitespace(employer_name)
     if not name or len(name) < 2:
+        return True
+    if is_job_board_aggregator(name):
         return True
     return bool(AGENCY_NAME_RE.search(name))
 
@@ -182,7 +205,7 @@ async def fetch_reed_api(
                     hashed = get_job_id_from_url(url)
                     is_stored = hashed in stored_set
                     employer = clean_whitespace(item.get("employerName") or "")
-                    if not is_stored and is_recruitment_agency(employer):
+                    if is_job_board_aggregator(employer) or (not is_stored and is_recruitment_agency(employer)):
                         continue
                     loc = clean_whitespace(item.get("locationName") or "")
                     location = f"{loc}, UK" if loc and "uk" not in loc.lower() else (loc or "United Kingdom")

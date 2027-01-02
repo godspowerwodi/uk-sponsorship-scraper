@@ -16,6 +16,7 @@ from .core.source_store import NOW, _when
 from .core.sponsorship_filter import excludes_visa_sponsorship, is_ineligible_skilled_worker_title, confirms_visa_sponsorship
 from .core.uk_sponsors import (
     CUSTOM_COMPANY_MAPPING,
+    PRIVATE_COMPANY_MAPPING,
     PRIORITY_TENANTS,
     WORKABLE_PRIORITY_TENANTS,
     WORKDAY_BOARDS,
@@ -23,6 +24,7 @@ from .core.uk_sponsors import (
     match_sponsor,
     _get_sponsor_index,
     _normalize_org_text,
+    _resolve_mapped_target,
     _strip_pure_legal_suffix,
 )
 from .core.db_cache import FEED_BOARDS, get_audit_job_details, get_stored_jobs_index
@@ -82,10 +84,19 @@ def run_audit_matcher(
 
     # 1. Curated entries check (mappings, priority tenants, Workday & feed boards)
     bad_curated: List[Tuple[str, str, str]] = []
+    stale_private: List[Tuple[str, str]] = []
     for k in sorted(CUSTOM_COMPANY_MAPPING.keys()):
         st, _ = match_sponsor(k, sponsors)
         if st != "licensed":
             bad_curated.append(("CUSTOM_COMPANY_MAPPING", k, st))
+    for k in sorted(PRIVATE_COMPANY_MAPPING.keys()):
+        target = PRIVATE_COMPANY_MAPPING[k]
+        if _resolve_mapped_target(target, sponsors, idx) is None:
+            st, _ = match_sponsor(k, sponsors)
+            if st == "licensed":
+                stale_private.append((k, target))
+            else:
+                bad_curated.append(("PRIVATE_COMPANY_MAPPING", k, st))
     for slug in sorted(PRIORITY_TENANTS):
         st, _ = match_sponsor(slug, sponsors)
         if st != "licensed":
@@ -227,6 +238,10 @@ def run_audit_matcher(
     print(f"Curated failures (absent/ambiguous): {len(bad_curated)}")
     for src, key, st in bad_curated[:30]:
         print(f"  [CURATED FAIL] {src}: {key!r} -> {st}")
+    if stale_private:
+        print(f"Stale PRIVATE_COMPANY_MAPPING warnings (rescued by built-in matcher): {len(stale_private)}")
+        for key, target in stale_private[:30]:
+            print(f"  [STALE PRIVATE] {key!r} -> {target!r} (rescued)")
     print(
         f"Stored absent share: all={total_absent}/{total_checked} ({global_absent_share:.2%}), "
         f"recent(<7d)={recent_absent}/{recent_checked} ({recent_absent_share:.2%})"
@@ -255,6 +270,7 @@ def run_audit_matcher(
     return {
         "passed": passed,
         "bad_curated": bad_curated,
+        "stale_private_mappings": stale_private,
         "absent_rows": absent_rows,
         "ambiguous_employers": dict(ambiguous_employers),
         "trading_only_employers": dict(trading_only_employers),
